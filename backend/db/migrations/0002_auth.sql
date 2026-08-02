@@ -16,6 +16,7 @@
 -- Schema additions
 -- ---------------------------------------------------------------------------
 
+-- Intentionally nullable: kid users and pre-acceptance invite rows have no password. The login path MUST reject a NULL hash (no password = cannot log in).
 ALTER TABLE users ADD COLUMN password_hash text;
 
 CREATE TABLE sessions (
@@ -55,10 +56,12 @@ ALTER TABLE invites  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE invites  FORCE  ROW LEVEL SECURITY;
 
 CREATE POLICY session_isolation ON sessions
-    USING (household_id = current_setting('app.household_id')::uuid);
+    USING (household_id = current_setting('app.household_id')::uuid)
+    WITH CHECK (household_id = current_setting('app.household_id')::uuid);
 
 CREATE POLICY invite_isolation ON invites
-    USING (household_id = current_setting('app.household_id')::uuid);
+    USING (household_id = current_setting('app.household_id')::uuid)
+    WITH CHECK (household_id = current_setting('app.household_id')::uuid);
 
 -- ---------------------------------------------------------------------------
 -- Application role (NOLOGIN, non-owner). The API does SET ROLE to this.

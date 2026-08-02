@@ -23,8 +23,12 @@ CREATE INDEX users_household_id_idx ON users (household_id);
 ALTER TABLE households ENABLE ROW LEVEL SECURITY;
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 
+-- current_setting('app.household_id') has no second arg on purpose: fail-closed,
+-- it errors if the GUC is unset rather than leaking across rows.
 CREATE POLICY household_isolation ON households
-    USING (id = current_setting('app.household_id')::uuid);
+    USING (id = current_setting('app.household_id')::uuid)
+    WITH CHECK (id = current_setting('app.household_id')::uuid);
 
 CREATE POLICY user_isolation ON users
-    USING (household_id = current_setting('app.household_id')::uuid);
+    USING (household_id = current_setting('app.household_id')::uuid)
+    WITH CHECK (household_id = current_setting('app.household_id')::uuid);
