@@ -18,7 +18,11 @@ services:
     build: ./backend
     environment:
       API_ADDR: ":8080"
+      # The API connects with this owner role, then runs SET ROLE chalkboard_app
+      # (NOLOGIN, non-owner) per session so FORCE-enabled RLS applies. See
+      # backend/db/migrations/0002_auth.sql. SET ROLE wiring is Task 2 (Go).
       DATABASE_URL: postgres://${POSTGRES_USER:-chalkboard}:${POSTGRES_PASSWORD:-chalkboard}@db:5432/${POSTGRES_DB:-chalkboard}?sslmode=disable
+      DB_APP_ROLE: chalkboard_app
     depends_on:
       db:
         condition: service_healthy
