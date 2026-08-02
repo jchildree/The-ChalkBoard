@@ -3,14 +3,13 @@ package com.chalkboard.app.ui.auth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 
 @Composable
 fun AuthNavHost(
-    viewModel: AuthViewModel = viewModel(factory = AuthViewModel.Factory),
+    viewModel: AuthViewModel,
 ) {
     val navController = rememberNavController()
     val state by viewModel.uiState.collectAsState()
@@ -20,7 +19,10 @@ fun AuthNavHost(
             LoginScreen(
                 state = state,
                 onLogin = { email, password -> viewModel.login(email, password) },
-                onGoToSignup = { navController.navigate("signup") },
+                onGoToSignup = {
+                    viewModel.clearError()
+                    navController.navigate("signup")
+                },
             )
         }
         composable("signup") {
@@ -29,7 +31,10 @@ fun AuthNavHost(
                 onSignup = { householdName, email, displayName, password ->
                     viewModel.signup(householdName, email, displayName, password)
                 },
-                onGoToLogin = { navController.popBackStack() },
+                onGoToLogin = {
+                    viewModel.clearError()
+                    navController.popBackStack()
+                },
             )
         }
     }

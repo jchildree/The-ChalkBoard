@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.auth
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -52,6 +53,10 @@ class AuthViewModel(private val repo: AuthRepository) : ViewModel() {
         viewModelScope.launch { repo.logout() }
     }
 
+    fun clearError() {
+        _uiState.value = _uiState.value.copy(error = null)
+    }
+
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
@@ -67,5 +72,8 @@ private fun AuthResult.toErrorMessage(): String? = when (this) {
     is AuthResult.InvalidCredentials -> "Incorrect email or password"
     is AuthResult.Duplicate -> "That email is already registered"
     is AuthResult.InvalidInvite -> "Invalid invite code"
-    is AuthResult.Error -> message
+    is AuthResult.Error -> {
+        Log.w("AuthViewModel", message)
+        "Something went wrong. Please try again."
+    }
 }
