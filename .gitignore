@@ -1,0 +1,9 @@
+# Generated artifacts (per CLAUDE.md -- not source)
+**/uploads/
+**/screenshots/
+*.pdf
+*.pptx
+*.thumbnail
+
+# Transient workflow checkpoints
+.claude/state/*-progress.*

@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+html{-webkit-text-size-adjust:100%}body{margin:0;background:#E9E1F2;color:#3B2E52}a{color:#7C4DBE}a:hover{color:#5B3A9B}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</helmet>
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px 16px;font-family:'Nunito',system-ui,sans-serif;background:radial-gradient(900px 500px at 15% 10%,#F2ECFA 0%,transparent 60%),radial-gradient(800px 600px at 85% 90%,#E3D6F0 0%,transparent 55%),#E9E1F2">
+  <div style="width:402px;height:874px;background:#FAF7FC;border-radius:44px;box-shadow:0 30px 70px rgba(74,42,120,.28),0 0 0 10px #2A2233,0 0 0 12px #4a4058;overflow:hidden;display:flex;flex-direction:column;position:relative">
+
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 26px 6px; font: 700 14px 'Nunito'; color: #3B2E52; flex-shrink: 0; background-color: #C4AEDB">
+      <span>9:41</span>
+      <svg width="52" height="12" viewBox="0 0 52 12" fill="#3B2E52"><rect x="0" y="6" width="3" height="6" rx="1"></rect><rect x="5" y="4" width="3" height="8" rx="1"></rect><rect x="10" y="2" width="3" height="10" rx="1"></rect><path d="M20 5a8 8 0 0 1 10 0l-1.6 2a5.5 5.5 0 0 0-6.8 0z"></path><circle cx="25" cy="10" r="1.6"></circle><rect x="36" y="2" width="14" height="8" rx="2.5" fill="none" stroke="#3B2E52" stroke-width="1.4"></rect><rect x="38" y="4" width="8" height="4" rx="1"></rect><rect x="50.5" y="4.5" width="1.5" height="3" rx=".7"></rect></svg>
+    </div>
+
+    <sc-if value="{{ showOnboard }}" hint-placeholder-val="{{ true }}">
+      <div style="flex:1;display:flex;flex-direction:column;padding:20px 30px 34px;background:radial-gradient(500px 380px at 80% 12%,#EFE5F8 0%,transparent 65%),radial-gradient(420px 420px at 8% 85%,#E7DAF4 0%,transparent 60%)">
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+          <div style="width:118px;height:118px;border-radius:30px;background:#fff;box-shadow:0 14px 30px rgba(91,58,155,.18);display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:26px"><img src="uploads/1784235594581.png" alt="The Chalkboard badge" style="width: 198px; height: 190px; object-fit: cover"></div>
+          <div style="font:700 21px 'Caveat';color:#8A6DB5;line-height:1">The</div>
+          <div style="font: 700 58px/1 'Caveat'; color: #5B3A9B; margin: 2px 0 6px; font-size: 64px">Chalkboard</div>
+          <svg width="150" height="16" viewBox="0 0 150 16" fill="none" style="width: 188px; height: 21px"><path d="M4 10c40-7 100-7 128-3" stroke="#9A6BD9" stroke-width="4" stroke-linecap="round" opacity=".55"></path></svg>
+          <p style="font: 800 21px 'Nunito'; color: #3B2E52; margin: 26px 0 8px; line-height: 1.35; width: 235px; height: 60px">Your home.<br>Organized. Together.</p>
+          <p style="font: 600 22px 'Caveat'; color: #8A6DB5; margin: 0; line-height: 1.3; width: 231px; height: 58px">We'll handle the details,<br>so you can take a breath. 💜</p>
+        </div>
+        <button onClick="{{ startApp }}" style="height:56px;border:none;border-radius:28px;background:linear-gradient(135deg,#9A6BD9,#6C3FB5);color:#fff;font:800 17px 'Nunito';cursor:pointer;box-shadow:0 10px 24px rgba(108,63,181,.35)">Let's Get Started →</button>
+        <button onClick="{{ startApp }}" style="height:52px;border:1.5px solid #D9CBEC;border-radius:28px;background:rgba(255,255,255,.7);color:#5B3A9B;font:700 15px 'Nunito';cursor:pointer;margin-top:12px">I Already Have an Account</button>
+        <div style="text-align:center;font:600 12px 'Nunito';color:#A292BF;margin-top:16px">🔒 Your data stays private and secure.</div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ showApp }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 16px 10px; flex-shrink: 0; min-height: 44px; gap: 6px; background: linear-gradient(0deg, #F3F1F6BE, #C4AEDB)">
+        <sc-if value="{{ inSub }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ goBack }}" style="width:44px;height:44px;border:none;background:none;cursor:pointer;color:#5B3A9B;font-size:22px;text-align:left;padding:0">←</button>
+          <div style="font:800 17px 'Nunito';color:#3B2E52">{{ subTitle }}</div>
+          <div style="width:44px"></div>
+        </sc-if>
+        <sc-if value="{{ inMain }}" hint-placeholder-val="{{ true }}">
+          <div style="line-height:1;flex:1"><span style="font: 700 24px 'Caveat'; color: #5B3A9B; width: 140px; height: 34px; font-size: 36px">The Chalkboard</span> </div>
+          <button onClick="{{ openChalky }}" title="Ask Chalky" style="width:40px;height:40px;border:none;border-radius:50%;background:#F3EBFB;cursor:pointer;position:relative;padding:0;overflow:hidden"><img src="uploads/ChatGPT Image Jul 16, 2026, 09_12_43 PM.png" alt="Chalky" style="width:150%;height:150%;object-fit:cover;object-position:56% 30%;margin:-25%"></button>
+          <button onClick="{{ openReminders }}" title="Reminders" style="width: 40px; height: 40px; border: none; border-radius: 50%; cursor: pointer; position: relative; display: flex; align-items: center; justify-content: center; padding: 0; background-color: #F7EEBF"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A8853B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" stroke="#B7851B"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg><span style="position:absolute;top:-2px;right:-2px;background:#D9534F;color:#fff;border-radius:8px;font:800 9px 'Nunito';min-width:16px;height:16px;display:flex;align-items:center;justify-content:center;border:1.5px solid #FAF7FC">3</span></button>
+          <button onClick="{{ openSettings }}" title="Settings" style="width: 40px; height: 40px; border: none; border-radius: 50%; cursor: pointer; color: #7C4DBE; display: flex; align-items: center; justify-content: center; padding: 0; background-color: #F3EBFB"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h.09a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"></path></svg></button>
+        </sc-if>
+      </div>
+
+      <sc-if value="{{ showRemindersPanel }}" hint-placeholder-val="{{ false }}">
+        <div style="margin: 0 16px 8px; background: #fff; border: 1px solid #EBE2F5; border-radius: 18px; padding: 14px; box-shadow: 0 14px 34px rgba(74,42,120,.16); animation: slideUp .2s ease; flex-shrink: 0; border-color: #9772C1; border-style: dashed; border-width: 2px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font:800 12px 'Nunito';letter-spacing:.08em;color:#8B7FA6">REMINDERS</span><button onClick="{{ openReminders }}" style="border:none;background:none;color:#A292BF;cursor:pointer;font-size:14px;padding:2px">✕</button></div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;gap:10px;align-items:center;background:#FFF9EC;border-radius:10px;padding:9px 12px"><span>🥛</span><div style="flex:1;font:700 12px 'Nunito';color:#7A5A14">Milk is low — added to grocery</div></div>
+            <div style="display:flex;gap:10px;align-items:center;background:#F3EBFB;border-radius:10px;padding:9px 12px"><span>🧹</span><div style="flex:1;font:700 12px 'Nunito';color:#5B3A9B">Noah's chore: empty the dishwasher</div></div>
+            <div style="display:flex;gap:10px;align-items:center;background:#FBE9E9;border-radius:10px;padding:9px 12px"><span>🛡️</span><div style="flex:1;font:700 12px 'Nunito';color:#B04747">Robot vacuum warranty — 18 days left</div></div>
+          </div>
+        </div>
+      </sc-if>
+
+      <div style="flex: 1; overflow-y: auto; padding: 4px 18px 20px; display: flex; flex-direction: column; gap: 14px; background: linear-gradient(180deg, #EDE4F8ED, #8840B6)">
+
+        <sc-if value="{{ showHome }}" hint-placeholder-val="{{ true }}" style="background-color: #E2D3F3">
+          <div style="margin:2px 2px 0"><div style="font: 800 22px 'Nunito'; color: #3B2E52; font-size: 24px">Good morning, mama ☀️</div><div style="font: 600 14px 'Nunito'; color: #3B285C; margin-top: 2px">You've got this. Let's get through the day together.</div></div>
+          <div style="background: linear-gradient(135deg,#8A5BCB,#6C3FB5); border-radius: 20px; padding: 20px; color: #fff; box-shadow: 0 12px 28px rgba(108,63,181,.3); flex-grow: 0; align-self: flex-start">
+            <div style="font: 800 11px 'Nunito'; letter-spacing: .1em; opacity: .8; color: #FFFFFF; font-size: 12px; text-transform: capitalize">TONIGHT · 7:15 DINNER</div>
+            <div style="font:800 24px 'Nunito';margin:6px 0 4px">One-Pan Lemon Chicken</div>
+            <div style="font: 600 13px 'Nunito'; opacity: .9; font-size: 12px">✓ {{ lemonPct }} pantry match · 30 min · Peanut-safe for Noah</div>
+            <div style="display:flex;gap:10px;margin-top:14px">
+              <button onClick="{{ openRecipe }}" style="flex: 1; height: 41px; border: none; border-radius: 22px; background: #fff; color: #5B3A9B; font: 800 14px 'Nunito'; cursor: pointer">View recipe</button>
+              <button onClick="{{ goCookbook }}" style="height: 41px; padding: 0 18px; border: 1.5px solid rgba(255,255,255,.5); border-radius: 22px; background: transparent; color: #fff; font: 700 14px 'Nunito'; cursor: pointer">Swap</button>
+            </div>
+          </div>
+          <div>
+            <div style="font: 800 12px 'Nunito'; letter-spacing: .08em; color: #3B285C; margin: 2px 2px 8px">KEEP AN EYE ON</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div onClick="{{ goPantrySeg }}" style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;min-height:44px"><span style="width: 37px; height: 34px; border-radius: 10px; background: #F3EBFB; display: flex; align-items: center; justify-content: center; font-size: 15px">🥛</span><div style="flex:1"><div style="font:700 14px 'Nunito'">{{ lowStockLine }}</div><div style="font:600 12px 'Nunito';color:#8B7FA6">Tap to review the pantry tracker</div></div><span style="color:#B79ADF">›</span></div>
+              <div onClick="{{ goInboxSeg }}" style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;min-height:44px"><span style="width: 37px; height: 34px; border-radius: 10px; background: #F3EBFB; display: flex; align-items: center; justify-content: center; font-size: 15px">📥</span><div style="flex:1"><div style="font:700 14px 'Nunito'">{{ pileCount }} unsorted in the inbox</div><div style="font:600 12px 'Nunito';color:#8B7FA6">Receipts &amp; documents waiting to be filed</div></div><span style="color:#B79ADF">›</span></div>
+              <div onClick="{{ openAppt }}" style="border: 1px solid #F1E3BE; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; cursor: pointer; min-height: 44px; background-color: #E9E2D4"><span style="width: 37px; height: 35px; border-radius: 10px; background: #FBEFD2; display: flex; align-items: center; justify-content: center; font-size: 15px">🦷</span><div style="flex:1"><div style="font:700 14px 'Nunito';color:#7A5A14">Tomorrow 8:30 AM — Noah's dentist</div><div style="font:600 12px 'Nunito';color:#A8853B">Dan's driving · bring the insurance card</div></div><span style="color:#D3B366">›</span></div>
+            </div>
+          </div>
+          <div>
+            <div style="font: 800 12px 'Nunito'; letter-spacing: .08em; color: #3B285C; margin: 2px 2px 8px">QUICK ACTIONS</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+              <button onClick="{{ qaScan }}" style="min-height: 74px; border: 1px solid #EBE2F5; border-radius: 14px; background: linear-gradient(185deg, #F8F2FA, #C4AEDB); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 6px; font: 700 12px 'Nunito'; color: #5B3A9B; font-weight: 800; font-size: 12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7C4DBE" stroke-width="2" stroke-linecap="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"></path><path d="M7 12h10"></path></svg>Scan receipt</button>
+              <button onClick="{{ qaDoc }}" style="min-height: 74px; border: 1px solid #EBE2F5; border-radius: 14px; background: linear-gradient(185deg, #F8F2FA, #C4AEDB); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 6px; font: 700 12px 'Nunito'; color: #5B3A9B; font-weight: 800"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7C4DBE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path></svg>Add doc</button>
+              <button onClick="{{ qaTask }}" style="min-height: 74px; border: 1px solid #EBE2F5; border-radius: 14px; background: linear-gradient(185deg, #F8F2FA, #C4AEDB); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 6px; font: 700 12px 'Nunito'; color: #5B3A9B; font-weight: 800"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7C4DBE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>Add task</button>
+              <button onClick="{{ qaMeal }}" style="min-height: 74px; border: 1px solid #EBE2F5; border-radius: 14px; background: linear-gradient(168deg, #F8F2FA, #C4AEDB); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 6px; font: 700 12px 'Nunito'; color: #5B3A9B; font-weight: 800"><span style="font-size:20px;line-height:1">🍋</span>Plan meal</button>
+              <button onClick="{{ qaEvent }}" style="min-height: 74px; border: 1px solid #EBE2F5; border-radius: 14px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 6px; font: 700 12px 'Nunito'; color: #5B3A9B; background: linear-gradient(180deg, #F8F2FA, #C4AEDB); font-weight: 800"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7C4DBE" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"></path></svg>Add event</button>
+              <button onClick="{{ openChalky }}" style="min-height: 74px; border: 1px solid #E2D3F3; border-radius: 14px; background: linear-gradient(-181deg, #F3EBFB, #C4AEDB); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 6px; font: 800 12px 'Nunito'; color: #5B3A9B"><span style="width:26px;height:26px;border-radius:50%;overflow:hidden;display:inline-block"><img src="uploads/ChatGPT Image Jul 16, 2026, 09_12_43 PM.png" alt="" style="width:150%;height:150%;object-fit:cover;object-position:56% 30%;margin:-25%"></span>Ask Chalky</button>
+            </div>
+          </div>
+          <sc-if value="{{ chalkyOn }}" hint-placeholder-val="{{ true }}">
+            <div style="background: linear-gradient(135deg, #F3EBFB, #E9DCF7); border: 1px solid #E2D3F3; border-radius: 18px; padding: 16px; display: flex; gap: 14px; align-items: center; position: relative; height: 85px; flex-grow: 1; align-self: center">
+              <div style="width:56px;height:56px;border-radius:50%;background:#fff;box-shadow:0 6px 14px rgba(108,63,181,.18);flex-shrink:0;overflow:hidden"><img src="uploads/ChatGPT Image Jul 16, 2026, 09_12_43 PM.png" alt="Chalky" style="width:150%;height:150%;object-fit:cover;object-position:56% 30%;margin:-25%"></div>
+              <div style="flex:1"><div style="font:800 14px 'Nunito';color:#5B3A9B">Chalky's Tip 💜</div><div style="font:600 13px 'Nunito';color:#6B5C87;margin-top:2px">3 warranties expire in the next 30 days — dishwasher, weed trimmer, Noah's tablet.</div><button onClick="{{ goInboxSeg }}" style="margin-top: 0px; padding: 0 14px; border: none; border-radius: 16px; background: #fff; color: #5B3A9B; font: 800 12px 'Nunito'; cursor: pointer; width: 166px; height: 29px; text-transform: capitalize" type="button">View Tips</button></div>
+              <button onClick="{{ dismissTip }}" style="position:absolute;top:10px;right:12px;border:none;background:none;color:#A292BF;font-size:16px;cursor:pointer;width:28px;height:28px" type="button">✕</button>
+            </div>
+          </sc-if>
+          <div onClick="{{ openProjects }}" style="background: linear-gradient(135deg, #F3EBFB, #E9DCF7); border: 1px solid #EBE2F5; border-radius: 16px; padding: 16px; cursor: pointer; height: 78px">
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; width: 316px; height: 14px"><div style="font: 800 12px 'Nunito'; letter-spacing: .08em; color: #3B285C; height: 21px; width: 292px; font-size: 17px; text-align: center">FAMILY PROJECT</div><span style="color:#B79ADF">›</span></div>
+            <div style="font: 800 16px 'Nunito'; margin: 6px 0 8px; text-align: left">Backyard remodel</div><div style="height:8px;border-radius:4px;background:#EFE7F8;overflow:hidden"><div style="height:100%;width:{{ projectPct }};background:linear-gradient(90deg,#9A6BD9,#6C3FB5);border-radius:4px"></div></div>
+            <div style="font:600 12px 'Nunito';color:#8B7FA6;margin-top:6px">{{ projectSummary }}</div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ showInbox }}" hint-placeholder-val="{{ false }}" style="background-color: #E2D3F3">
+          <div style="display:flex;background:#EFE7F8;border-radius:22px;padding:4px">
+            <button onClick="{{ segInbox }}" style="flex:1;height:40px;border:none;border-radius:19px;background:{{ segInboxBg }};color:{{ segInboxColor }};font:800 13px 'Nunito';cursor:pointer">Inbox ({{ pileCount }})</button>
+            <button onClick="{{ segPantry }}" style="flex:1;height:40px;border:none;border-radius:19px;background:{{ segPantryBg }};color:{{ segPantryColor }};font:800 13px 'Nunito';cursor:pointer">Pantry</button>
+            <button onClick="{{ segGrocery }}" style="flex:1;height:40px;border:none;border-radius:19px;background:{{ segGroceryBg }};color:{{ segGroceryColor }};font:800 13px 'Nunito';cursor:pointer">Grocery</button>
+          </div>
+
+          <sc-if value="{{ showInboxSeg }}" hint-placeholder-val="{{ true }}">
+            <div onClick="{{ startScan }}" style="border:2px dashed #C9B4E6;border-radius:18px;padding:20px;text-align:center;cursor:pointer;background:#F7F2FC">
+              <div style="font-size:28px">📥</div>
+              <div style="font:800 15px 'Nunito';margin-top:6px">Drop or scan anything here</div>
+              <div style="font:600 12px 'Nunito';color:#8B7FA6;margin-top:2px">Receipts, warranties, manuals, documents &amp; recipes.</div>
+              <div style="display:inline-flex;align-items:center;gap:8px;margin-top:12px;height:40px;padding:0 18px;border-radius:20px;background:linear-gradient(135deg,#9A6BD9,#6C3FB5);color:#fff;font:800 13px 'Nunito'">{{ scanLabel }}</div>
+            </div>
+            <sc-if value="{{ scanning }}" hint-placeholder-val="{{ false }}">
+              <div style="background:#fff;border:1px solid #EBE2F5;border-radius:16px;padding:16px;display:flex;align-items:center;gap:12px"><span style="width:22px;height:22px;border:3px solid #E2D3F3;border-top-color:#6C3FB5;border-radius:50%;display:inline-block;animation:spin .8s linear infinite"></span><div style="font:700 13px 'Nunito';color:#5B3A9B">Reading your receipt…</div></div>
+            </sc-if>
+            <sc-if value="{{ hasOcr }}" hint-placeholder-val="{{ false }}">
+              <div style="background:#F2F9F3;border:1.5px solid #BFE0C6;border-radius:18px;padding:16px;animation:slideUp .3s ease">
+                <div style="display:flex;justify-content:space-between;align-items:center"><span style="font:800 13px 'Nunito';color:#3E7A4C">Review scan — Walmart · Jul 16</span><span style="font:800 10px 'Nunito';background:#DDF0E1;color:#3E7A4C;padding:3px 8px;border-radius:8px">94% CONFIDENT</span></div>
+                <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">
+                  <sc-for list="{{ ocrItems }}" as="o" hint-placeholder-count="3">
+                    <div style="background:#fff;border-radius:10px;padding:9px 12px;display:flex;justify-content:space-between;align-items:center"><span style="font:700 13px 'Nunito'">{{ o.name }}</span><span style="font:600 12px 'Nunito';color:#8B7FA6">{{ o.qty }}</span></div>
+                  </sc-for>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:12px">
+                  <button onClick="{{ confirmOcr }}" style="flex:1;height:42px;border:none;border-radius:21px;background:#3E7A4C;color:#fff;font:800 13px 'Nunito';cursor:pointer">Confirm &amp; restock pantry</button>
+                  <button onClick="{{ cancelOcr }}" style="height:42px;padding:0 16px;border:1.5px solid #D9CBEC;border-radius:21px;background:#fff;color:#5B3A9B;font:700 13px 'Nunito';cursor:pointer">Cancel</button>
+                </div>
+              </div>
+            </sc-if>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin:2px 2px 0"><span style="font: 800 12px 'Nunito'; letter-spacing: .08em; color: #4F4761">UNSORTED INBOX</span><span style="font:800 11px 'Nunito';background:#7C4DBE;color:#fff;border-radius:9px;padding:2px 8px">{{ pileCount }}</span></div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <sc-for list="{{ pileItems }}" as="p" hint-placeholder-count="3">
+                <div style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;min-height:44px">
+                  <span style="width:36px;height:36px;border-radius:10px;background:#F3EBFB;display:flex;align-items:center;justify-content:center;font-size:16px">{{ p.icon }}</span>
+                  <div style="flex:1"><div style="font:700 14px 'Nunito'">{{ p.name }}</div><div style="font:600 12px 'Nunito';color:#8B7FA6">{{ p.sub }}</div></div>
+                  <button onClick="{{ p.file }}" style="height:36px;padding:0 14px;border:none;border-radius:18px;background:{{ p.btnBg }};color:{{ p.btnColor }};font:800 12px 'Nunito';cursor:pointer">{{ p.btnLabel }}</button>
+                </div>
+              </sc-for>
+            </div>
+            <div>
+              <div style="font: 800 12px 'Nunito'; letter-spacing: .08em; color: #322D3E; margin: 2px 2px 8px">CATEGORIES</div>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+                <div style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:12px 6px;text-align:center"><div style="font-size:18px">🛡️</div><div style="font:800 12px 'Nunito';margin-top:4px">Warranties</div><div style="font:600 11px 'Nunito';color:#8B7FA6">12</div></div>
+                <div style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:12px 6px;text-align:center"><div style="font-size:18px">📘</div><div style="font:800 12px 'Nunito';margin-top:4px">Manuals</div><div style="font:600 11px 'Nunito';color:#8B7FA6">8</div></div>
+                <div style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:12px 6px;text-align:center"><div style="font-size:18px">🏠</div><div style="font:800 12px 'Nunito';margin-top:4px">Home</div><div style="font:600 11px 'Nunito';color:#8B7FA6">15</div></div>
+                <div style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:12px 6px;text-align:center"><div style="font-size:18px">🏥</div><div style="font:800 12px 'Nunito';margin-top:4px">Medical</div><div style="font:600 11px 'Nunito';color:#8B7FA6">6</div></div>
+              </div>
+            </div>
+            <div style="background:#F3EBFB;border:1px solid #E2D3F3;border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center"><span style="font-size:20px">🛡️</span><div style="font:600 13px 'Nunito';color:#6B5C87"><b style="color: #473C5C">3 warranties expire in the next 30 days</b> — dishwasher, weed trimmer, Noah's tablet.</div></div>
+          </sc-if>
+
+          <sc-if value="{{ showPantrySeg }}" hint-placeholder-val="{{ false }}">
+            <div style="font: 600 13px 'Nunito'; color: #655D77; margin: 0 2px">Tap − / + to adjust. Low items are flagged and auto-added to grocery.</div>
+            <sc-for list="{{ pantryGroups }}" as="pg" hint-placeholder-count="2">
+              <div>
+                <div style="font: 800 12px 'Nunito'; letter-spacing: .08em; color: #14111C; margin: 2px 2px 8px">{{ pg.cat }}</div>
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <sc-for list="{{ pg.items }}" as="pi" hint-placeholder-count="3">
+                    <div style="background:{{ pi.bg }};border:1px solid {{ pi.border }};border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:10px">
+                      <div style="flex:1"><div style="display:flex;align-items:center;gap:6px"><span style="font:700 14px 'Nunito'">{{ pi.name }}</span><sc-if value="{{ pi.low }}" hint-placeholder-val="{{ false }}"><span style="font:800 9px 'Nunito';background:#FBEFD2;color:#A8853B;padding:2px 7px;border-radius:8px;letter-spacing:.05em">LOW</span></sc-if></div><div style="font:600 12px 'Nunito';color:{{ pi.subColor }}">{{ pi.sub }}</div></div>
+                      <button onClick="{{ pi.dec }}" style="width:38px;height:38px;border:1.5px solid #E2D3F3;border-radius:12px;background:#FAF7FC;color:#7C4DBE;font:800 18px 'Nunito';cursor:pointer">−</button>
+                      <div style="min-width:44px;text-align:center;font:800 14px 'Nunito'">{{ pi.qty }}</div>
+                      <button onClick="{{ pi.inc }}" style="width:38px;height:38px;border:1.5px solid #E2D3F3;border-radius:12px;background:#FAF7FC;color:#7C4DBE;font:800 18px 'Nunito';cursor:pointer">+</button>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-for>
+          </sc-if>
+
+          <sc-if value="{{ showGrocerySeg }}" hint-placeholder-val="{{ false }}">
+            <div style="background:linear-gradient(135deg,#8A5BCB,#6C3FB5);border-radius:18px;padding:16px 18px;color:#fff;display:flex;justify-content:space-between;align-items:center">
+              <div><div style="font:700 24px 'Caveat';line-height:1.1">Safeway run</div><div style="font:600 12px 'Nunito';opacity:.85;margin-top:2px">{{ groceryLeft }} to grab · est. {{ groceryEst }} · shared with Dan</div></div>
+              <div style="width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font:800 15px 'Nunito'">{{ groceryPct }}</div>
+            </div>
+            <sc-for list="{{ groceryItems }}" as="g" hint-placeholder-count="5">
+              <div onClick="{{ g.toggle }}" style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;min-height:44px;opacity:{{ g.opacity }}">
+                <span style="width:26px;height:26px;border-radius:9px;border:2px solid {{ g.boxBorder }};background:{{ g.boxBg }};display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;flex-shrink:0">{{ g.check }}</span>
+                <div style="flex:1"><div style="font:700 14px 'Nunito';text-decoration:{{ g.strike }}">{{ g.name }}</div><div style="font:600 12px 'Nunito';color:#8B7FA6">{{ g.sub }}</div></div>
+                <span style="font:700 13px 'Nunito';color:#8B7FA6">{{ g.price }}</span>
+              </div>
+            </sc-for>
+            <div style="background:#FFF4F8;border:1px solid #F2D4E2;border-radius:16px;padding:14px 16px">
+              <div style="display:flex;align-items:center;gap:8px"><span style="font:800 12px 'Nunito';letter-spacing:.08em;color:#B3567F">KID REQUESTS</span><span style="font:800 10px 'Nunito';background:#F7DFEA;color:#B3567F;padding:2px 8px;border-radius:8px">NEEDS OK</span></div>
+              <div style="display:flex;align-items:center;gap:12px;margin-top:10px">
+                <span style="width:34px;height:34px;border-radius:50%;background:#F7DFEA;display:flex;align-items:center;justify-content:center;font:800 13px 'Nunito';color:#B3567F">A</span>
+                <div style="flex:1"><div style="font:700 14px 'Nunito'">Fruit snacks 🍓</div><div style="font:600 12px 'Nunito';color:#B08CA0">Addison asked yesterday · usually $2.99</div></div>
+                <button onClick="{{ approveReq }}" style="height:38px;padding:0 16px;border:none;border-radius:19px;background:#B3567F;color:#fff;font:800 13px 'Nunito';cursor:pointer">{{ reqLabel }}</button>
+              </div>
+            </div>
+            <button onClick="{{ replenish }}" style="height: 50px; border: none; border-radius: 25px; background: linear-gradient(135deg, #A379DB, #5823AD); color: #fff; font: 800 14px 'Nunito'; cursor: pointer; box-shadow: 0 8px 20px rgba(108,63,181,.3); border-color: #BB9FF77A">Restock pantry &amp; clear checked items</button>
+            <div style="font: 600 12px 'Nunito'; color: #EDEAF3; text-align: center">Prices remembered from your receipts 🧾</div>
+          </sc-if>
+        </sc-if>
+
+        <sc-if value="{{ showCookbook }}" hint-placeholder-val="{{ false }}" style="background-color: #E2D3F3">
+          <div style="background:linear-gradient(135deg,#8A5BCB,#6C3FB5);border-radius:18px;padding:18px;color:#fff"><div style="font: 700 26px 'Caveat'; line-height: 1.1; font-size: 28px; width: 314px; height: 32px; font-weight: 700">Cook. Save. Nourish your family.</div><div style="font: 600 12px 'Nunito'; opacity: .85; margin-top: 4px; font-size: 13px">Recipes matched against your pantry, allergy-safe.</div></div>
+          <div style="background: #fff; border: 1px solid #EBE2F5; border-radius: 16px; padding: 14px; width: 98%; padding-top: 9px; padding-right: 9px; padding-bottom: 9px; padding-left: 9px; margin-top: -2px; margin-bottom: -2px; margin-left: -7px; margin-right: -7px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span style="font: 800 12px 'Nunito'; letter-spacing: .08em; color: #665B7D">HOUSEHOLD ALLERGENS</span><span style="font:800 9px 'Nunito';background:#FBE2E2;color:#B04747;padding:3px 8px;border-radius:8px;letter-spacing:.05em">FILTER ON</span></div><div style="display:flex;gap:8px;flex-wrap:wrap">
+              <sc-for list="{{ allergenChips }}" as="al" hint-placeholder-count="3">
+                <button onClick="{{ al.toggle }}" style="height: 40px; padding: 0 14px; border: 1.5px solid {{ al.border }}; border-radius: 19px; background: {{ al.bg }}; color: {{ al.color }}; font: 800 13px 'Nunito'; cursor: pointer; width: 107px; font-size: 11px">{{ al.label }}</button>
+              </sc-for>
+            </div>
+            
+          </div>
+          <div style="font: 800 12px 'Nunito'; letter-spacing: .08em; color: #211D2A; margin: 2px 2px 0">MATCHED RECIPES</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <sc-for list="{{ recipeCards }}" as="r" hint-placeholder-count="3">
+              <div style="background:#fff;border:1px solid #EBE2F5;border-radius:16px;overflow:hidden">
+                <div onClick="{{ r.open }}" style="display: flex; gap: 12px; padding: 12px; cursor: pointer; align-items: center; background-color: #D7BFF0CC; border-width: 0px; border-style: dotted; border-color: #C4AEDB">
+                  <div style="width:72px;height:72px;border-radius:12px;background:{{ r.imageBg }};display:flex;align-items:center;justify-content:center;font-size:30px;flex-shrink:0">{{ r.emoji }}</div>
+                  <div style="flex:1"><div style="font: 800 15px 'Nunito'; font-size: 16px">{{ r.title }}</div><div style="font: 600 12px 'Nunito'; color: #3A148F; margin-top: 2px; font-size: 13px">{{ r.meta }}</div>
+                    <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><div style="flex:1;height:6px;border-radius:3px;background:#EFE7F8;overflow:hidden"><div style="height:100%;width:{{ r.pct }};background:{{ r.barColor }};border-radius:3px"></div></div><span style="font:800 12px 'Nunito';color:#5B3A9B">{{ r.pct }}</span></div>
+                  </div>
+                  <button onClick="{{ r.fav }}" style="border: none; background: none; font-size: 23px; cursor: pointer; padding: 4px; color: #000000; font-weight: 700; font-family: Playfair Display; flex-grow: 0; padding-top: 3px; padding-right: 3px; padding-bottom: 3px; padding-left: 3px; margin-left: 1px; margin-right: 1px; margin-top: 0px; margin-bottom: 0px; display: block">{{ r.heart }}</button>
+                </div>
+                <sc-if value="{{ r.allergyFlag }}" hint-placeholder-val="{{ false }}">
+                  <div style="background:#FFF9EC;border-top:1px solid #F1E3BE;padding:10px 14px;display:flex;align-items:center;gap:10px">
+                    <span style="font-size:15px">⚠️</span><div style="flex:1;font:700 12px 'Nunito';color:#A8853B">{{ r.allergyMsg }}</div>
+                    <button onClick="{{ r.swap }}" style="height:34px;padding:0 12px;border:none;border-radius:17px;background:linear-gradient(135deg,#9A6BD9,#6C3FB5);color:#fff;font:800 11px 'Nunito';cursor:pointer">{{ r.swapLabel }}</button>
+                  </div>
+                </sc-if>
+                <div style="background: linear-gradient(0deg, #F8F2FA, #D7BFF0); border-top: 1px solid #F0E8F8; padding: 8px 14px; display: flex; justify-content: space-between; gap: 8px">
+                  <button onClick="{{ r.pin }}" style="border:none;background:none;color:#5B3A9B;font:800 12px 'Nunito';cursor:pointer;padding:6px 0">📌 Pin to dinner</button>
+                  <button onClick="{{ r.addMissing }}" style="border: none; background: none; color: #593A78; font: 700 12px 'Nunito'; cursor: pointer; padding: 6px 0">{{ r.missingLabel }}</button>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ showCal }}" hint-placeholder-val="{{ false }}" style="background-color: #E2D3F3">
+          <div style="display:flex;background:#EFE7F8;border-radius:22px;padding:4px">
+            <button onClick="{{ segCalendar }}" style="flex:1;height:40px;border:none;border-radius:19px;background:{{ segCalBg }};color:{{ segCalColor }};font:800 13px 'Nunito';cursor:pointer">Calendar</button>
+            <button onClick="{{ segTasks }}" style="flex:1;height:40px;border:none;border-radius:19px;background:{{ segTasksBg }};color:{{ segTasksColor }};font:800 13px 'Nunito';cursor:pointer">Tasks &amp; reminders</button>
+          </div>
+          <sc-if value="{{ showCalSeg }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin:0 2px"><div style="font:800 18px 'Nunito'">July 2026</div><div style="font: 600 12px 'Nunito'; color: #423956">Google Calendar · synced ✓</div></div>
+            <div style="background:#fff;border:1px solid #EBE2F5;border-radius:16px;padding:14px">
+              <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font:800 10px 'Nunito';color:#A292BF;margin-bottom:6px"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+              <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center">
+                <sc-for list="{{ calDays }}" as="d" hint-placeholder-count="7">
+                  <div style="height:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;background:{{ d.bg }};color:{{ d.color }};font:{{ d.font }}"><span>{{ d.n }}</span><span style="width:4px;height:4px;border-radius:50%;background:{{ d.dot }};margin-top:1px"></span></div>
+                </sc-for>
+              </div>
+            </div>
+            <div style="background:#F3EBFB;border:1px solid #E2D3F3;border-radius:16px;padding:14px 16px">
+              <div style="font:800 12px 'Nunito';color:#5B3A9B">Smart conflict handling</div>
+              <div style="font:600 12px 'Nunito';color:#6B5C87;margin-top:2px">High-priority events bump lower ones automatically — try adding a doctor appointment at 2:30.</div>
+              <button onClick="{{ addConflict }}" style="margin-top:10px;height:40px;width:100%;border:none;border-radius:20px;background:linear-gradient(135deg,#9A6BD9,#6C3FB5);color:#fff;font:800 13px 'Nunito';cursor:pointer">{{ conflictLabel }}</button>
+            </div>
+            <div style="font: 800 12px 'Nunito'; letter-spacing: .08em; color: #423956; margin: 2px 2px 0">TODAY · THU JULY 16</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <sc-for list="{{ eventItems }}" as="e" hint-placeholder-count="3">
+                <div style="background:{{ e.bg }};border:1px solid {{ e.border }};border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;min-height:44px">
+                  <div style="width:4px;height:38px;border-radius:2px;background:{{ e.bar }}"></div>
+                  <div style="flex:1"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font:700 14px 'Nunito'">{{ e.title }}</span><sc-if value="{{ e.shifted }}" hint-placeholder-val="{{ false }}"><span style="font:800 9px 'Nunito';background:#FBEFD2;color:#A8853B;padding:2px 7px;border-radius:8px;letter-spacing:.05em">AUTO-SHIFTED</span></sc-if></div><div style="font:600 12px 'Nunito';color:#8B7FA6">{{ e.sub }}</div></div>
+                  <span style="font:800 13px 'Nunito';color:#5B3A9B">{{ e.time }}</span>
+                </div>
+              </sc-for>
+            </div>
+            <div style="font: 800 12px 'Nunito'; letter-spacing: .08em; color: #383149; margin: 2px 2px 0">TOMORROW · FRI JULY 17</div>
+            <div onClick="{{ openAppt }}" style="background:#fff;border:1.5px solid #D9CBEC;border-radius:14px;padding:14px;display:flex;gap:12px;align-items:flex-start;cursor:pointer;min-height:44px;flex-shrink:0">
+              <div style="width:4px;border-radius:2px;background:#6C3FB5;flex-shrink:0;align-self:stretch"></div>
+              <div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font:700 14px 'Nunito'">Dentist — Noah</span><span style="font:800 10px 'Nunito';background:#F3EBFB;color:#6C3FB5;padding:2px 8px;border-radius:8px;letter-spacing:.05em;flex-shrink:0">APPOINTMENT</span></div><div style="font:600 12px 'Nunito';color:#8B7FA6;margin-top:2px">8:30 AM · Dr. Patel, Lakewood Dental · Dan drives</div><div style="font:600 12px 'Nunito';color:#A8853B;margin-top:2px">Prep: insurance card · no breakfast after 8:00</div></div>
+              <span style="color:#B79ADF;flex-shrink:0">›</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ showTasksSeg }}" hint-placeholder-val="{{ false }}">
+            <div style="font: 600 13px 'Nunito'; color: #675D7C; margin: 0 2px">Personal tasks &amp; automatic reminders from around the house.</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <sc-for list="{{ taskItems }}" as="t" hint-placeholder-count="4">
+                <div style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;min-height:44px">
+                  <span style="width:34px;height:34px;border-radius:10px;background:{{ t.iconBg }};display:flex;align-items:center;justify-content:center;font-size:15px">{{ t.icon }}</span>
+                  <div style="flex:1"><div style="font:700 14px 'Nunito'">{{ t.name }}</div><div style="font:600 12px 'Nunito';color:#8B7FA6">{{ t.sub }}</div></div>
+                  <span style="font:800 10px 'Nunito';background:{{ t.tagBg }};color:{{ t.tagColor }};padding:3px 9px;border-radius:9px;letter-spacing:.04em">{{ t.tag }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </sc-if>
+
+        <sc-if value="{{ showHealth }}" hint-placeholder-val="{{ false }}" style="background-color: #E2D3F3">
+          <div style="background:linear-gradient(135deg,#8A5BCB,#6C3FB5);border-radius:20px;padding:20px;color:#fff;display:flex;justify-content:space-between;align-items:center">
+            <div><div style="font:800 11px 'Nunito';letter-spacing:.1em;opacity:.8">APPLE HEALTH · SYNCED ✓</div><div style="font:800 26px 'Nunito';margin:6px 0 2px">7,420 steps</div><div style="font:600 12px 'Nunito';opacity:.9">🔥 340 active kcal · ⏱️ 28 active min</div></div>
+            <div style="width:70px;height:70px;position:relative;flex-shrink:0"><svg width="70" height="70" viewBox="0 0 70 70" style="transform:rotate(-90deg)"><circle cx="35" cy="35" r="29" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="7"></circle><circle cx="35" cy="35" r="29" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="182" stroke-dashoffset="47"></circle></svg><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 15px 'Nunito'">74%</span></div>
+          </div>
+          <div style="background: #fff; border: 1px solid #EBE2F5; border-radius: 16px; padding: 16px; border-style: solid; border-width: 1px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font:800 12px 'Nunito';letter-spacing:.08em;color:#8B7FA6">WEIGHT TREND</div><div style="font:800 16px 'Nunito';margin-top:2px">{{ weightAvg }} lbs avg · goal 140.0</div></div><span style="font:800 11px 'Nunito';background:#EAF6EC;color:#3E7A4C;padding:3px 10px;border-radius:10px">{{ weightDelta }} this week</span></div>
+            <div style="display:flex;align-items:flex-end;gap:8px;height:76px;margin-top:14px;border-bottom:1px solid #EFE7F8;padding:0 4px 2px">
+              <sc-for list="{{ weightBars }}" as="wb" hint-placeholder-count="4">
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;justify-content:flex-end"><span style="font:800 10px 'Nunito';color:#5B3A9B">{{ wb.w }}</span><div style="width:100%;height:{{ wb.h }};background:linear-gradient(180deg,#B79ADF,#8A5BCB);border-radius:6px 6px 0 0"></div><span style="font:700 10px 'Nunito';color:#A292BF">{{ wb.day }}</span></div>
+              </sc-for>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <input type="number" step="0.1" value="{{ weightInput }}" onChange="{{ setWeightInput }}" style="width:86px;height:42px;border:1.5px solid #E2D3F3;border-radius:12px;background:#FAF7FC;text-align:center;font:800 14px 'Nunito';color:#3B2E52;outline:none">
+              <button onClick="{{ logWeight }}" style="flex:1;height:42px;border:none;border-radius:21px;background:linear-gradient(135deg,#9A6BD9,#6C3FB5);color:#fff;font:800 13px 'Nunito';cursor:pointer">Log weight</button>
+            </div>
+          </div>
+          <div style="background:#fff;border:1px solid #EBE2F5;border-radius:16px;padding:16px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div style="font:800 12px 'Nunito';letter-spacing:.08em;color:#8B7FA6">TODAY'S WORKOUT</div><div style="font:800 15px 'Nunito';margin-top:2px">Strength · lower body</div></div>
+              <select value="{{ equipment }}" onChange="{{ setEquipment }}" style="height:38px;border:1.5px solid #E2D3F3;border-radius:12px;background:#FAF7FC;font:700 12px 'Nunito';color:#5B3A9B;padding:0 8px;outline:none">
+                <option value="none">No equipment</option>
+                <option value="dumbbells">Dumbbells &amp; bands</option>
+                <option value="gym">Full gym</option>
+              </select>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+              <sc-for list="{{ workoutItems }}" as="ex" hint-placeholder-count="3">
+                <div style="background:#FAF7FC;border:1px solid #EFE7F8;border-radius:12px;padding:11px 13px;display:flex;align-items:center;gap:10px">
+                  <div style="flex:1"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="font:700 13px 'Nunito'">{{ ex.name }}</span><sc-if value="{{ ex.swapped }}" hint-placeholder-val="{{ false }}"><span style="font:800 9px 'Nunito';background:#F3EBFB;color:#6C3FB5;padding:2px 7px;border-radius:8px">SWAPPED</span></sc-if></div><div style="font:600 11px 'Nunito';color:#8B7FA6">{{ ex.sub }}</div></div>
+                  <button onClick="{{ ex.swap }}" style="height:34px;padding:0 12px;border:1.5px solid #E2D3F3;border-radius:17px;background:#fff;color:#5B3A9B;font:800 11px 'Nunito';cursor:pointer">Swap</button>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+          <div style="background:linear-gradient(135deg,#8A5BCB,#6C3FB5);border-radius:20px;padding:20px;color:#fff">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start">
+              <div><div style="font: 700 26px 'Caveat'; line-height: 1.1; font-size: 30px">Biscuit's week</div><div style="font:600 12px 'Nunito';opacity:.85;margin-top:4px">5 walks · 6.2 miles · 12-day streak 🔥</div></div>
+              <div style="width:44px;height:44px;border-radius:14px;background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center"><img src="uploads/1784235645025.png" alt="streak badge" style="width: 81px; height: 84px; object-fit: cover; flex-grow: 2"></div>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:16px">
+              <sc-for list="{{ walks }}" as="w" hint-placeholder-count="3">
+                <div onClick="{{ w.pick }}" style="flex:1;background:{{ w.bg }};border:1.5px solid {{ w.border }};border-radius:14px;padding:10px 6px;text-align:center;cursor:pointer">
+                  <svg width="44" height="34" viewBox="0 0 44 34" fill="none"><path d="{{ w.path }}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                  <div style="font:800 11px 'Nunito';margin-top:4px">{{ w.day }}</div>
+                </div>
+              </sc-for>
+            </div>
+            <div style="font:600 12px 'Nunito';opacity:.9;margin-top:12px;text-align:center">{{ walkCaption }}</div>
+          </div>
+          <div>
+            <div style="font: 800 12px 'Nunito'; letter-spacing: .08em; color: #2A2338; margin: 2px 2px 8px">CARE REMINDERS</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;min-height:44px"><span style="width:34px;height:34px;border-radius:10px;background:#F3EBFB;display:flex;align-items:center;justify-content:center;font-size:15px">💊</span><div style="flex:1"><div style="font:700 14px 'Nunito'">Heartworm chew — Biscuit</div><div style="font:600 12px 'Nunito';color:#8B7FA6">Due Saturday · monthly</div></div><button onClick="{{ doneToast }}" style="height:36px;padding:0 14px;border:1.5px solid #E2D3F3;border-radius:18px;background:#FAF7FC;color:#5B3A9B;font:800 12px 'Nunito';cursor:pointer">Done</button></div>
+              <div style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;min-height:44px"><span style="width:34px;height:34px;border-radius:10px;background:#F3EBFB;display:flex;align-items:center;justify-content:center;font-size:15px">🩺</span><div style="flex:1"><div style="font:700 14px 'Nunito'">Noah — allergy check-in</div><div style="font:600 12px 'Nunito';color:#8B7FA6">Refill epi-pen before August camp</div></div><span style="color:#B79ADF">›</span></div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ showRecipe }}" hint-placeholder-val="{{ false }}" style="background-color: #E2D3F3">
+          <div style="height:170px;border-radius:20px;background:linear-gradient(135deg,#F0E4C9,#E4CB8F);display:flex;align-items:center;justify-content:center;font-size:64px;position:relative">🍋<span style="position:absolute;bottom:12px;left:14px;font:800 11px 'Nunito';background:rgba(255,255,255,.9);color:#3E7A4C;padding:4px 10px;border-radius:10px">✓ {{ lemonPct }} pantry match</span></div>
+          <div><div style="font:800 24px 'Nunito'">One-Pan Lemon Chicken</div><div style="font: 600 13px 'Nunito'; color: #4F4468; margin-top: 4px">30 min · Easy · 4 servings · Peanut-safe ✓</div></div>
+          <div style="display:flex;gap:8px">
+            <button onClick="{{ cookToast }}" style="flex:1;height:48px;border:none;border-radius:24px;background:linear-gradient(135deg,#9A6BD9,#6C3FB5);color:#fff;font:800 14px 'Nunito';cursor:pointer">Start cooking</button>
+            <button onClick="{{ pinLemon }}" style="height:48px;padding:0 18px;border:1.5px solid #D9CBEC;border-radius:24px;background:#fff;color:#5B3A9B;font:700 13px 'Nunito';cursor:pointer">📌 Pin to dinner</button>
+          </div>
+          <div>
+            <div style="font: 800 12px 'Nunito'; letter-spacing: .08em; color: #4F4468; margin: 2px 2px 8px">INGREDIENTS</div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <sc-for list="{{ recipeIngredients }}" as="ing" hint-placeholder-count="5">
+                <div style="background:#fff;border:1px solid #EBE2F5;border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center"><span style="font:700 13px 'Nunito'">{{ ing.name }}</span><span style="font:600 12px 'Nunito';color:{{ ing.color }}">{{ ing.have }}</span></div>
+              </sc-for>
+            </div>
+          </div>
+          <div>
+            <div style="font: 800 12px 'Nunito'; letter-spacing: .08em; color: #4F4468; margin: 2px 2px 8px">STEPS</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="background:#fff;border:1px solid #EBE2F5;border-radius:12px;padding:12px 14px;display:flex;gap:12px"><span style="width:26px;height:26px;border-radius:50%;background:#F3EBFB;color:#6C3FB5;font:800 13px 'Nunito';display:flex;align-items:center;justify-content:center;flex-shrink:0">1</span><span style="font:600 13px 'Nunito';line-height:1.5">Preheat oven to 425°F. Toss potatoes and asparagus with olive oil on the sheet pan.</span></div>
+              <div style="background:#fff;border:1px solid #EBE2F5;border-radius:12px;padding:12px 14px;display:flex;gap:12px"><span style="width:26px;height:26px;border-radius:50%;background:#F3EBFB;color:#6C3FB5;font:800 13px 'Nunito';display:flex;align-items:center;justify-content:center;flex-shrink:0">2</span><span style="font:600 13px 'Nunito';line-height:1.5">Season chicken with lemon, garlic and thyme; nestle onto the pan.</span></div>
+              <div style="background:#fff;border:1px solid #EBE2F5;border-radius:12px;padding:12px 14px;display:flex;gap:12px"><span style="width:26px;height:26px;border-radius:50%;background:#F3EBFB;color:#6C3FB5;font:800 13px 'Nunito';display:flex;align-items:center;justify-content:center;flex-shrink:0">3</span><span style="font:600 13px 'Nunito';line-height:1.5">Roast 25 min until chicken reaches 165°F. Squeeze fresh lemon over everything.</span></div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ showAppt }}" hint-placeholder-val="{{ false }}" style="background-color: #E2D3F3">
+          <div style="background:linear-gradient(135deg,#8A5BCB,#6C3FB5);border-radius:20px;padding:20px;color:#fff">
+            <div style="font:800 11px 'Nunito';letter-spacing:.1em;opacity:.8">APPOINTMENT · TOMORROW 8:30 AM</div>
+            <div style="font:800 24px 'Nunito';margin:6px 0 4px">Dentist — Noah</div>
+            <div style="font:600 13px 'Nunito';opacity:.9">Dr. Patel · Lakewood Dental · 6-month cleaning</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:14px;display:flex;gap:12px;align-items:center"><span style="width:36px;height:36px;border-radius:10px;background:#F3EBFB;display:flex;align-items:center;justify-content:center;font-size:16px">🧑‍⚕️</span><div><div style="font:800 11px 'Nunito';letter-spacing:.08em;color:#8B7FA6">PROVIDER</div><div style="font:700 14px 'Nunito';margin-top:2px">Dr. Patel · Lakewood Dental · (555) 014-2233</div></div></div>
+            <div style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:14px;display:flex;gap:12px;align-items:center"><span style="width:36px;height:36px;border-radius:10px;background:#F3EBFB;display:flex;align-items:center;justify-content:center;font-size:16px">🚗</span><div style="flex:1"><div style="font:800 11px 'Nunito';letter-spacing:.08em;color:#8B7FA6">WHO'S DRIVING</div><div style="font:700 14px 'Nunito';margin-top:2px">Dan · leaves 8:05 · 12 min drive</div></div><button onClick="{{ swapDriver }}" style="height:36px;padding:0 14px;border:1.5px solid #E2D3F3;border-radius:18px;background:#FAF7FC;color:#5B3A9B;font:800 12px 'Nunito';cursor:pointer">Swap</button></div>
+            <div style="background:#FFF9EC;border:1px solid #F1E3BE;border-radius:14px;padding:14px;display:flex;gap:12px"><span style="width:36px;height:36px;border-radius:10px;background:#FBEFD2;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">📝</span><div><div style="font:800 11px 'Nunito';letter-spacing:.08em;color:#A8853B">PREP NOTES</div><div style="font:600 13px 'Nunito';color:#7A5A14;margin-top:2px;line-height:1.5">Bring the insurance card (it's in Documents › Medical). No breakfast after 8:00. Noah's nervous — talk it through tonight.</div></div></div>
+            <div style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:14px;display:flex;gap:12px;align-items:center"><span style="width:36px;height:36px;border-radius:10px;background:#F3EBFB;display:flex;align-items:center;justify-content:center;font-size:16px">📄</span><div style="flex:1"><div style="font:800 11px 'Nunito';letter-spacing:.08em;color:#8B7FA6">LINKED DOCUMENT</div><div style="font:700 14px 'Nunito';margin-top:2px">Delta Dental insurance card</div></div><button onClick="{{ goInboxSeg }}" style="height:36px;padding:0 14px;border:1.5px solid #E2D3F3;border-radius:18px;background:#FAF7FC;color:#5B3A9B;font:800 12px 'Nunito';cursor:pointer">View</button></div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ showProjects }}" hint-placeholder-val="{{ false }}" style="background-color: #E2D3F3">
+          <div style="background:linear-gradient(135deg,#8A5BCB,#6C3FB5);border-radius:20px;padding:20px;color:#fff">
+            <div style="font:800 11px 'Nunito';letter-spacing:.1em;opacity:.8">FAMILY PROJECT</div>
+            <div style="font:800 24px 'Nunito';margin:6px 0 8px">Backyard remodel</div>
+            <div style="height:8px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden"><div style="height:100%;width:{{ projectPct }};background:#fff;border-radius:4px"></div></div>
+            <div style="font:600 12px 'Nunito';opacity:.9;margin-top:8px">{{ projectSummary }} · budget $2,400 of $4,000</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <sc-for list="{{ projectTasks }}" as="t" hint-placeholder-count="5">
+              <div onClick="{{ t.toggle }}" style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;min-height:44px;opacity:{{ t.opacity }}">
+                <span style="width:26px;height:26px;border-radius:9px;border:2px solid {{ t.boxBorder }};background:{{ t.boxBg }};display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;flex-shrink:0">{{ t.check }}</span>
+                <div style="flex:1"><div style="font:700 14px 'Nunito';text-decoration:{{ t.strike }}">{{ t.name }}</div><div style="font:600 12px 'Nunito';color:#8B7FA6">{{ t.sub }}</div></div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="background:#F3EBFB;border:1px solid #E2D3F3;border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center"><span style="font-size:20px">🧾</span><div style="font:600 13px 'Nunito';color:#6B5C87">Home Depot receipt from May 13 (<b>$152.48</b>) is filed under this project.</div></div>
+        </sc-if>
+
+        <sc-if value="{{ showSettings }}" hint-placeholder-val="{{ false }}" style="background-color: #E2D3F3">
+          <div>
+            <div style="font: 800 12px 'Nunito'; letter-spacing: .08em; color: #3A334B; margin: 2px 2px 8px">THE FAMILY</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;min-height:44px"><span style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#9A6BD9,#6C3FB5);color:#fff;display:flex;align-items:center;justify-content:center;font:800 15px 'Nunito'">C</span><div style="flex:1"><div style="font:700 14px 'Nunito'">Christina</div><div style="font:600 12px 'Nunito';color:#8B7FA6">Admin · full access</div></div></div>
+              <div style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;min-height:44px"><span style="width:38px;height:38px;border-radius:50%;background:#E7DAF4;color:#5B3A9B;display:flex;align-items:center;justify-content:center;font:800 15px 'Nunito'">D</span><div style="flex:1"><div style="font:700 14px 'Nunito'">Dan</div><div style="font:600 12px 'Nunito';color:#8B7FA6">Adult · full access</div></div></div>
+              <div style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;min-height:44px"><span style="width:38px;height:38px;border-radius:50%;background:#F7DFEA;color:#B3567F;display:flex;align-items:center;justify-content:center;font:800 15px 'Nunito'">N</span><div style="flex:1"><div style="font:700 14px 'Nunito'">Noah, 11</div><div style="font:600 12px 'Nunito';color:#8B7FA6">Kid mode · own lists, requests need OK</div></div></div>
+              <div style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;min-height:44px"><span style="width:38px;height:38px;border-radius:50%;background:#FBEFD2;color:#A8853B;display:flex;align-items:center;justify-content:center;font:800 15px 'Nunito'">A</span><div style="flex:1"><div style="font:700 14px 'Nunito'">Addison, 7</div><div style="font:600 12px 'Nunito';color:#8B7FA6">Kid mode · own lists, requests need OK</div></div></div>
+            </div>
+          </div>
+          <div>
+            <div style="font: 800 12px 'Nunito'; letter-spacing: .08em; color: #3A304F; margin: 2px 2px 8px">YOUR PLAN</div>
+            <div style="background:linear-gradient(135deg,#8A5BCB,#6C3FB5);border-radius:18px;padding:18px;color:#fff">
+              <div style="display:flex;justify-content:space-between;align-items:center"><div style="font:800 17px 'Nunito'">Chalkboard Plus</div><span style="font:800 10px 'Nunito';background:rgba(255,255,255,.2);padding:3px 10px;border-radius:10px;letter-spacing:.05em">ACTIVE</span></div>
+              <div style="font:600 13px 'Nunito';opacity:.9;margin-top:6px">Unlimited scans · whole-family accounts · smart meal matching. $6.99/mo.</div>
+              <div style="font:600 12px 'Nunito';opacity:.75;margin-top:8px">Free plan keeps lists, calendar &amp; 10 scans a month — downgrade anytime.</div>
+            </div>
+          </div>
+          <div>
+            <div style="font: 800 12px 'Nunito'; letter-spacing: .08em; color: #1E1A27; margin: 2px 2px 8px">PREFERENCES</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;min-height:44px"><div style="flex:1"><div style="font:700 14px 'Nunito'">Chalky's tips</div><div style="font:600 12px 'Nunito';color:#8B7FA6">Gentle suggestions on your Home screen</div></div><button onClick="{{ toggleChalky }}" style="width:52px;height:30px;border:none;border-radius:15px;background:{{ chalkyTrackBg }};cursor:pointer;position:relative;padding:0"><span style="position:absolute;top:3px;left:{{ chalkyKnobLeft }};width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:left .2s"></span></button></div>
+              <div style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;min-height:44px"><div style="flex:1"><div style="font:700 14px 'Nunito'">Allergy &amp; dietary flags</div><div style="font:600 12px 'Nunito';color:#8B7FA6">Noah: peanuts · applies to recipe matching</div></div><span style="color:#B79ADF">›</span></div>
+              <div style="background:#fff;border:1px solid #EBE2F5;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;min-height:44px"><div style="flex:1"><div style="font:700 14px 'Nunito'">Privacy</div><div style="font:600 12px 'Nunito';color:#8B7FA6">Your data stays on your family's account. Never sold.</div></div><span style="color:#B79ADF">›</span></div>
+            </div>
+          </div>
+        </sc-if>
+
+      </div>
+
+      <div style="flex-shrink: 0; background: linear-gradient(180deg, #F3F1F6F5, #4B2C859B); border-top: 1px solid #EBE2F5; display: flex; padding: 8px 6px 22px">
+        <sc-for list="{{ tabs }}" as="tab" hint-placeholder-count="5">
+          <button onClick="{{ tab.go }}" style="flex:1;min-height:48px;border:none;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;color:{{ tab.color }};padding:4px 0">
+            <span style="font-size:20px;line-height:1">{{ tab.icon }}</span>
+            <span style="font: 800 10px 'Nunito'; font-size: 11px">{{ tab.label }}</span>
+          </button>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{ showChalkyChat }}" hint-placeholder-val="{{ false }}">
+        <div style="position:absolute;inset:0;background:#F5EFFB;z-index:20;display:flex;flex-direction:column;animation:slideUp .25s ease;border-radius:44px;overflow:hidden">
+          
+          <div style="background: linear-gradient(135deg, #B6A4D0, #6C3FB5); color: #fff; padding: 52px 20px 16px; display: flex; align-items: center; gap: 12px; flex-shrink: 0">
+            <div style="width:46px;height:46px;border-radius:50%;background:#fff;overflow:hidden;flex-shrink:0"><img src="uploads/ChatGPT Image Jul 16, 2026, 09_12_43 PM.png" alt="Chalky" style="object-fit: cover; object-position: 56% 30%; margin: -25%; width: 73px; height: 78px; margin-top: -28%; margin-right: -28%; margin-bottom: -28%; margin-left: -28%"></div>
+            <div style="flex:1"><div style="font: 800 16px 'Nunito'; font-size: 25px; width: 256px; height: 32px">Chalky</div><div style="font: 600 12px 'Nunito'; opacity: .85; font-size: 13px">Your household helper 💜</div></div>
+            <button onClick="{{ closeChalky }}" style="width: 40px; height: 40px; border: none; border-radius: 50%; background: rgba(255,255,255,.15); color: #fff; font-size: 16px; cursor: pointer">✕</button>
+          </div><div style="flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; justify-content: flex-end; background: linear-gradient(180deg, #F3F1F6, #5B3A9B)">
+            <sc-for list="{{ chatMsgs }}" as="m" hint-placeholder-count="2">
+              <div style="max-width:78%;align-self:{{ m.align }};background:{{ m.bg }};color:{{ m.color }};border-radius:{{ m.radius }};padding:11px 14px;font:600 13px 'Nunito';line-height:1.5;box-shadow:0 3px 10px rgba(74,42,120,.08)">{{ m.text }}</div>
+            </sc-for>
+          </div>
+          <div style="padding: 10px 14px 26px; background: linear-gradient(0deg, #fff, #5B3A9B); border-top: 1px solid #EBE2F5; display: flex; gap: 8px; flex-shrink: 0">
+            <input value="{{ chatInput }}" onChange="{{ setChatInput }}" onKeyDown="{{ chatKey }}" placeholder="Ask Chalky: 'How much milk do we have?'" style="flex:1;height:46px;border:1.5px solid #E2D3F3;border-radius:23px;background:#FAF7FC;padding:0 16px;font:600 13px 'Nunito';color:#3B2E52;outline:none">
+            <button onClick="{{ sendChat }}" style="width:46px;height:46px;border:none;border-radius:50%;background:linear-gradient(135deg,#9A6BD9,#6C3FB5);color:#fff;font-size:17px;cursor:pointer">↑</button>
+          </div>
+        </div>
+      </sc-if>
+    </sc-if>
+
+    <sc-if value="{{ toastMsg }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;bottom:104px;left:50%;transform:translate(-50%,0);background:#3B2E52;color:#fff;font:700 13px 'Nunito';padding:12px 20px;border-radius:22px;box-shadow:0 10px 24px rgba(59,46,82,.35);animation:toastIn .25s ease;white-space:nowrap;z-index:30;max-width:340px;overflow:hidden;text-overflow:ellipsis">{{ toastMsg }}</div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:480,&quot;height&quot;:940},&quot;skipOnboarding&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Prototype&quot;}}">
+class Component extends DCLogic {
+  state = {
+    screen: (this.props.skipOnboarding ?? false) ? 'home' : 'onboard',
+    sub: null, inboxSeg: 'inbox', calSeg: 'calendar', chalkyOn: true, toast: '',
+    remindersOpen: false, chatOpen: false, chatInput: '',
+    chat: [{ from: 'chalky', text: "Good morning, Christina! 💜 Your whipping cream expires in 4 days — want me to pin the Tuscan Pasta for Thursday night?" }],
+    scanning: false, ocr: null, reqApproved: false, conflictAdded: false, walkSel: 1,
+    allergies: { peanuts: true, gluten: false, dairy: false },
+    favs: {}, equipment: 'dumbbells', weightInput: '145.0',
+    weights: [{ day: 'MON', w: 146.2 }, { day: 'TUE', w: 145.8 }, { day: 'WED', w: 145.9 }, { day: 'THU', w: 145.1 }],
+    workout: [
+      { id: 1, base: 'Goblet squats', alt: 'Air squats', sub: '3 sets · 10 reps · quads & glutes', swapped: false },
+      { id: 2, base: 'Romanian deadlifts', alt: 'Glute bridges', sub: '3 sets · 12 reps · hamstrings', swapped: false },
+      { id: 3, base: 'Single-arm rows', alt: 'Towel door pulls', sub: '3 sets · 10/arm · upper back', swapped: false }
+    ],
+    pantry: {
+      milk: { name: '2% Milk', cat: 'DAIRY', qty: 2, unit: 'gal', thr: 1 },
+      eggs: { name: 'Eggs', cat: 'DAIRY', qty: 1, unit: 'dz', thr: 1 },
+      cream: { name: 'Whipping cream', cat: 'DAIRY', qty: 1, unit: 'pt', thr: 1 },
+      chicken: { name: 'Chicken breast', cat: 'FRESH', qty: 0, unit: 'lb', thr: 2 },
+      garlic: { name: 'Fresh garlic', cat: 'FRESH', qty: 2, unit: 'bulb', thr: 1 },
+      spinach: { name: 'Spinach', cat: 'FRESH', qty: 1, unit: 'bag', thr: 1 },
+      pasta: { name: 'Penne pasta', cat: 'PANTRY', qty: 3, unit: 'box', thr: 1 },
+      oil: { name: 'Olive oil', cat: 'PANTRY', qty: 1, unit: 'btl', thr: 1 },
+      pods: { name: 'Dish pods', cat: 'HOUSEHOLD', qty: 4, unit: 'pk', thr: 5 }
+    },
+    grocery: [
+      { id: 'eggs', name: 'Eggs (1 dz)', sub: 'low stock — auto-added', price: '$4.99', done: false, restock: 'eggs' },
+      { id: 'chicken', name: 'Chicken breast (3 lb)', sub: 'for tonight — usually $12.49', price: '$12.49', done: false, restock: 'chicken' },
+      { id: 'tp', name: 'Toilet paper 12-pack', sub: 'household staple', price: '$9.99', done: false },
+      { id: 'milk2', name: 'Oat milk (2)', sub: 'usually $3.49 at Safeway', price: '$6.98', done: true }
+    ],
+    pile: [
+      { id: 'w', icon: '🧾', name: 'Walmart receipt', sub: 'May 14 · $87.64 · groceries detected', filed: false },
+      { id: 'hd', icon: '🧾', name: 'Home Depot receipt', sub: 'May 13 · $152.48 · backyard project?', filed: false },
+      { id: 'ins', icon: '📄', name: 'Insurance document', sub: 'May 13 · suggested: Medical', filed: false }
+    ],
+    events: [
+      { id: 1, title: 'Soccer practice — Noah', sub: 'Riverside Field · Christina drives', time: '2:30 PM', kind: 'normal', shifted: false },
+      { id: 2, title: 'Dinner: One-Pan Lemon Chicken', sub: 'from this week\'s meal plan', time: '7:15 PM', kind: 'meal', shifted: false }
+    ],
+    recipes: [
+      { id: 'lemon', title: 'One-Pan Lemon Chicken', emoji: '🍋', imageBg: 'linear-gradient(135deg,#F0E4C9,#E4CB8F)', meta: '30 min · Easy · 4 servings', needs: ['chicken', 'garlic', 'oil'], allergens: [] },
+      { id: 'tuscan', title: 'Creamy Tuscan Pasta', emoji: '🍝', imageBg: 'linear-gradient(135deg,#F3D9C9,#E0A98A)', meta: '25 min · Easy · 4 servings', needs: ['pasta', 'cream', 'chicken'], allergens: [] },
+      { id: 'thai', title: 'Thai Peanut Noodles', emoji: '🥜', imageBg: 'linear-gradient(135deg,#D9E8D2,#A8C79B)', meta: '20 min · Medium · 2 servings', needs: ['pasta', 'oil'], allergens: ['peanuts'], swappedSafe: false }
+    ],
+    tasks: [
+      { id: 1, name: 'Get 3 paver quotes', sub: 'Dan · 2 of 3 in', done: true },
+      { id: 2, name: 'Order pavers', sub: 'Home Depot · $152.48 spent so far', done: true },
+      { id: 3, name: 'Rent the plate compactor', sub: 'this weekend', done: false },
+      { id: 4, name: 'Lay the patio base', sub: 'Dan + Noah · Saturday', done: false },
+      { id: 5, name: 'Plant the border beds', sub: 'Christina + Addison', done: false }
+    ]
+  };
+  toast(msg) {
+    this.setState({ toast: msg });
+    clearTimeout(this._tt);
+    this._tt = setTimeout(() => this.setState({ toast: '' }), 2400);
+  }
+  go(screen) { this.setState({ screen, sub: null, remindersOpen: false }); }
+  matchPct(r) {
+    const have = r.needs.filter(k => this.state.pantry[k] && this.state.pantry[k].qty > 0).length;
+    return Math.round(100 * have / r.needs.length);
+  }
+  chalkyReply(q) {
+    const t = q.toLowerCase();
+    if (t.includes('milk')) { const m = this.state.pantry.milk; return `You have ${m.qty} gallons of milk, good through July 22. Want more on the list?`; }
+    if (t.includes('peanut') || t.includes('allergy')) return "Peanut filter is on for Noah — I swapped peanut butter for SunButter in the Thai noodles. 💜";
+    if (t.includes('dinner') || t.includes('tonight') || t.includes('recipe')) return `Tonight is One-Pan Lemon Chicken — ${this.matchPct(this.state.recipes[0])}% pantry match. Want a swap?`;
+    if (t.includes('workout') || t.includes('health') || t.includes('steps')) return "You're at 7,420 steps — 74% of your goal! Today's lower-body strength is ready when you are.";
+    if (t.includes('warrant')) return "3 warranties expire within 30 days: dishwasher, weed trimmer, Noah's tablet. Want reminders set?";
+    return "I'm on it, mama! I'll check the pantry and your calendar. Anything else? 💜";
+  }
+  renderVals() {
+    const s = this.state;
+    const P = '#6C3FB5', G = '#A292BF';
+    const subTitles = { recipe: 'Recipe', appt: 'Appointment', projects: 'Backyard Remodel', settings: 'Settings' };
+    const inSub = !!s.sub, showApp = s.screen !== 'onboard';
+    const view = s.sub || s.screen;
+    const seg = (on) => ({ bg: on ? '#fff' : 'transparent', color: on ? P : G });
+    const iSeg = { inbox: seg(s.inboxSeg === 'inbox'), pantry: seg(s.inboxSeg === 'pantry'), grocery: seg(s.inboxSeg === 'grocery') };
+    const cSeg = { cal: seg(s.calSeg === 'calendar'), tasks: seg(s.calSeg === 'tasks') };
+    const lows = Object.values(s.pantry).filter(p => p.qty <= p.thr);
+    const gLeft = s.grocery.filter(g => !g.done).length;
+    const est = s.grocery.filter(g => !g.done).reduce((a, g) => a + parseFloat(g.price.slice(1)), 0);
+    const doneTasks = s.tasks.filter(t => t.done).length;
+    const walkPaths = ['M6 26 C10 8, 20 6, 24 14 S38 30, 40 12', 'M22 8 C12 8, 8 18, 16 24 C20 27, 24 27, 28 24 C36 18, 32 8, 22 8 M22 8 L22 4', 'M6 20 C12 6, 18 26, 24 12 S36 24, 40 10'];
+    const walkMeta = [{ day: 'TUE', cap: 'Tuesday · 1.1 mi · "the noodle"' }, { day: 'WED', cap: 'Yesterday · 1.4 mi · the heart loop 💜' }, { day: 'TODAY', cap: 'This morning · 1.2 mi · Biscuit picked the route' }];
+    const days = [];
+    for (let i = 0; i < 35; i++) {
+      const n = i - 3, inMonth = n >= 1 && n <= 31, isToday = n === 16, hasDot = [3, 8, 16, 17, 21, 25].indexOf(n) >= 0;
+      days.push({ n: inMonth ? String(n) : '', bg: isToday ? 'linear-gradient(135deg,#9A6BD9,#6C3FB5)' : 'transparent', color: isToday ? '#fff' : (inMonth ? '#3B2E52' : 'transparent'), font: (isToday ? '800' : '600') + " 13px 'Nunito'", dot: hasDot && !isToday ? '#9A6BD9' : 'transparent' });
+    }
+    const pantryCats = ['DAIRY', 'FRESH', 'PANTRY', 'HOUSEHOLD'];
+    const wMin = Math.min(...s.weights.map(x => x.w)), wMax = Math.max(...s.weights.map(x => x.w));
+    const avg = (s.weights.reduce((a, x) => a + x.w, 0) / s.weights.length).toFixed(1);
+    const lemonPct = this.matchPct(s.recipes[0]) + '%';
+    const alDefs = [['peanuts', '🥜 No peanuts'], ['gluten', '🍞 No gluten'], ['dairy', '🥛 No dairy']];
+    return {
+      showOnboard: s.screen === 'onboard', showApp, inSub, inMain: !inSub,
+      subTitle: subTitles[s.sub] || '',
+      showHome: view === 'home', showInbox: view === 'inbox', showCookbook: view === 'cookbook',
+      showCal: view === 'cal', showHealth: view === 'health',
+      showRecipe: view === 'recipe', showAppt: view === 'appt', showProjects: view === 'projects', showSettings: view === 'settings',
+      showInboxSeg: s.inboxSeg === 'inbox', showPantrySeg: s.inboxSeg === 'pantry', showGrocerySeg: s.inboxSeg === 'grocery',
+      showCalSeg: s.calSeg === 'calendar', showTasksSeg: s.calSeg === 'tasks',
+      showRemindersPanel: s.remindersOpen, showChalkyChat: s.chatOpen,
+      startApp: () => this.go('home'),
+      goBack: () => this.setState({ sub: null }),
+      goCookbook: () => this.go('cookbook'),
+      goPantrySeg: () => this.setState({ screen: 'inbox', sub: null, inboxSeg: 'pantry' }),
+      goInboxSeg: () => this.setState({ screen: 'inbox', sub: null, inboxSeg: 'inbox' }),
+      openRecipe: () => this.setState({ sub: 'recipe' }),
+      openAppt: () => this.setState({ sub: 'appt' }),
+      openProjects: () => this.setState({ sub: 'projects' }),
+      openSettings: () => this.setState({ sub: 'settings', remindersOpen: false }),
+      openReminders: () => this.setState({ remindersOpen: !s.remindersOpen }),
+      openChalky: () => this.setState({ chatOpen: true, remindersOpen: false }),
+      closeChalky: () => this.setState({ chatOpen: false }),
+      qaScan: () => { this.setState({ screen: 'inbox', sub: null, inboxSeg: 'inbox' }); this.toast('📷 Point at a receipt — Chalkboard files it'); },
+      qaDoc: () => { this.setState({ screen: 'inbox', sub: null, inboxSeg: 'inbox' }); this.toast('Add a document to the inbox'); },
+      qaTask: () => { this.setState({ screen: 'cal', sub: null, calSeg: 'tasks' }); this.toast('New task added to your queue ✓'); },
+      qaMeal: () => this.go('cookbook'),
+      qaEvent: () => { this.setState({ screen: 'cal', sub: null, calSeg: 'calendar' }); },
+      segInbox: () => this.setState({ inboxSeg: 'inbox' }),
+      segPantry: () => this.setState({ inboxSeg: 'pantry' }),
+      segGrocery: () => this.setState({ inboxSeg: 'grocery' }),
+      segInboxBg: iSeg.inbox.bg, segInboxColor: iSeg.inbox.color,
+      segPantryBg: iSeg.pantry.bg, segPantryColor: iSeg.pantry.color,
+      segGroceryBg: iSeg.grocery.bg, segGroceryColor: iSeg.grocery.color,
+      segCalendar: () => this.setState({ calSeg: 'calendar' }),
+      segTasks: () => this.setState({ calSeg: 'tasks' }),
+      segCalBg: cSeg.cal.bg, segCalColor: cSeg.cal.color,
+      segTasksBg: cSeg.tasks.bg, segTasksColor: cSeg.tasks.color,
+      lemonPct,
+      lowStockLine: lows.length + ' pantry items running low',
+      chalkyOn: s.chalkyOn && view === 'home',
+      dismissTip: () => this.setState({ chalkyOn: false }),
+      toggleChalky: () => this.setState({ chalkyOn: !s.chalkyOn }),
+      chalkyTrackBg: s.chalkyOn ? 'linear-gradient(135deg,#9A6BD9,#6C3FB5)' : '#D9CBEC',
+      chalkyKnobLeft: s.chalkyOn ? '25px' : '3px',
+      scanLabel: s.scanning ? 'Reading…' : '📷 Scan receipt now',
+      scanning: s.scanning, hasOcr: !!s.ocr,
+      startScan: () => {
+        if (s.scanning || s.ocr) return;
+        this.setState({ scanning: true });
+        setTimeout(() => {
+          this.setState({ scanning: false, ocr: [{ name: 'Eggs', qty: '1 dz', key: 'eggs', add: 1 }, { name: 'Chicken breast', qty: '3 lb', key: 'chicken', add: 3 }, { name: 'Dish pods', qty: '1 pk', key: 'pods', add: 1 }] });
+          this.toast('Receipt parsed — review the items ✓');
+        }, 1600);
+      },
+      ocrItems: (s.ocr || []).map(o => ({ name: o.name, qty: o.qty })),
+      confirmOcr: () => {
+        const p = { ...s.pantry };
+        (s.ocr || []).forEach(o => { if (p[o.key]) p[o.key] = { ...p[o.key], qty: p[o.key].qty + o.add }; });
+        this.setState({ pantry: p, ocr: null, inboxSeg: 'pantry' });
+        this.toast('Pantry restocked with 3 scanned items 🎉');
+      },
+      cancelOcr: () => this.setState({ ocr: null }),
+      pileCount: String(s.pile.filter(p => !p.filed).length),
+      pileItems: s.pile.map(p => ({
+        icon: p.icon, name: p.name, sub: p.sub,
+        btnLabel: p.filed ? 'Filed ✓' : 'File it',
+        btnBg: p.filed ? '#EAF6EC' : 'linear-gradient(135deg,#9A6BD9,#6C3FB5)',
+        btnColor: p.filed ? '#3E7A4C' : '#fff',
+        file: () => { if (!p.filed) { this.setState({ pile: s.pile.map(x => x.id === p.id ? { ...x, filed: true } : x) }); this.toast('Filed where it belongs ✓'); } }
+      })),
+      pantryGroups: pantryCats.map(cat => ({
+        cat,
+        items: Object.entries(s.pantry).filter(([k, p]) => p.cat === cat).map(([key, p]) => {
+          const low = p.qty <= p.thr;
+          return {
+            name: p.name, low, qty: p.qty + ' ' + p.unit,
+            sub: low ? 'below threshold — on the grocery list' : 'stocked',
+            subColor: low ? '#A8853B' : '#8B7FA6',
+            bg: low ? '#FFFCF3' : '#fff', border: low ? '#F1E3BE' : '#EBE2F5',
+            inc: () => this.setState({ pantry: { ...s.pantry, [key]: { ...p, qty: p.qty + 1 } } }),
+            dec: () => this.setState({ pantry: { ...s.pantry, [key]: { ...p, qty: Math.max(0, p.qty - 1) } } })
+          };
+        })
+      })).filter(g => g.items.length),
+      groceryItems: s.grocery.map(g => ({
+        name: g.name, sub: g.sub, price: g.price,
+        check: g.done ? '✓' : '', strike: g.done ? 'line-through' : 'none',
+        opacity: g.done ? '.55' : '1',
+        boxBorder: g.done ? '#6C3FB5' : '#D9CBEC',
+        boxBg: g.done ? 'linear-gradient(135deg,#9A6BD9,#6C3FB5)' : '#fff',
+        toggle: () => this.setState({ grocery: s.grocery.map(x => x.id === g.id ? { ...x, done: !x.done } : x) })
+      })),
+      groceryLeft: gLeft + (gLeft === 1 ? ' item' : ' items'),
+      groceryEst: '$' + est.toFixed(2),
+      groceryPct: Math.round(100 * (s.grocery.length - gLeft) / s.grocery.length) + '%',
+      approveReq: () => { if (!s.reqApproved) { this.setState({ reqApproved: true }); this.toast('Added — Addison will be thrilled 🍓'); } },
+      reqLabel: s.reqApproved ? 'Added ✓' : 'Approve',
+      replenish: () => {
+        const checked = s.grocery.filter(g => g.done);
+        if (!checked.length) { this.toast('Check off some items first!'); return; }
+        const p = { ...s.pantry };
+        checked.forEach(g => { if (g.restock && p[g.restock]) p[g.restock] = { ...p[g.restock], qty: p[g.restock].qty + 1 }; });
+        this.setState({ pantry: p, grocery: s.grocery.filter(g => !g.done) });
+        this.toast('Pantry restocked — checked items cleared ✓');
+      },
+      allergenChips: alDefs.map(([key, label]) => ({
+        label,
+        bg: s.allergies[key] ? '#FBE9E9' : '#FAF7FC', border: s.allergies[key] ? '#E8B9B9' : '#E2D3F3',
+        color: s.allergies[key] ? '#B04747' : '#8B7FA6',
+        toggle: () => { this.setState({ allergies: { ...s.allergies, [key]: !s.allergies[key] } }); this.toast('Allergen filter updated'); }
+      })),
+      recipeCards: s.recipes.map(r => {
+        const pct = this.matchPct(r);
+        const flagged = r.allergens.some(a => s.allergies[a]) && !r.swappedSafe;
+        const missing = r.needs.filter(k => !s.pantry[k] || s.pantry[k].qty === 0);
+        return {
+          title: r.title, emoji: r.emoji, imageBg: r.imageBg, meta: r.meta,
+          pct: pct + '%', barColor: pct === 100 ? '#3E7A4C' : 'linear-gradient(90deg,#9A6BD9,#6C3FB5)',
+          heart: s.favs[r.id] ? '💜' : '🤍',
+          fav: () => this.setState({ favs: { ...s.favs, [r.id]: !s.favs[r.id] } }),
+          allergyFlag: flagged,
+          allergyMsg: 'Peanut allergen — Noah. Safe swap available.',
+          swapLabel: 'Swap for SunButter',
+          swap: () => { this.setState({ recipes: s.recipes.map(x => x.id === r.id ? { ...x, swappedSafe: true } : x) }); this.toast('Swapped: peanut butter → SunButter ✓'); },
+          open: () => { if (r.id === 'lemon') this.setState({ sub: 'recipe' }); else this.toast(r.title + ' — recipe detail coming soon'); },
+          pin: () => this.toast('📌 Pinned "' + r.title + '" to dinner'),
+          missingLabel: missing.length ? '+ Add ' + missing.length + ' missing to grocery' : 'All ingredients in pantry ✓',
+          addMissing: () => { if (missing.length) this.toast('Missing ingredients added to grocery ✓'); }
+        };
+      }),
+      calDays: days,
+      addConflict: () => {
+        if (s.conflictAdded) return;
+        this.setState({ events: [{ id: 3, title: 'Doctor appt — Christina', sub: 'high priority · Lakewood Clinic', time: '2:30 PM', kind: 'high', shifted: false }, ...s.events] });
+        this.toast('Added at 2:30 — resolving conflict…');
+        setTimeout(() => {
+          this.setState({ events: this.state.events.map(e => e.id === 1 ? { ...e, time: '5:00 PM', shifted: true, sub: 'Riverside Field · auto-moved for your appt' } : e.id === 2 ? { ...e, time: '6:15 PM', shifted: true, sub: 'pushed back so dinner still happens' } : e), conflictAdded: true });
+          this.toast('⚡ Soccer & dinner auto-shifted — conflict solved');
+        }, 1500);
+      },
+      conflictLabel: s.conflictAdded ? 'Conflict resolved ✓' : '+ Add doctor appt at 2:30 PM',
+      eventItems: s.events.map(e => ({
+        title: e.title, sub: e.sub, time: e.time, shifted: e.shifted,
+        bg: e.kind === 'high' ? '#FBE9E9' : (e.shifted ? '#FFFCF3' : '#fff'),
+        border: e.kind === 'high' ? '#E8B9B9' : (e.shifted ? '#F1E3BE' : '#EBE2F5'),
+        bar: e.kind === 'high' ? '#C75454' : (e.kind === 'meal' ? '#E0A98A' : '#9A6BD9')
+      })),
+      taskItems: [
+        { icon: '🥛', iconBg: '#FBEFD2', name: 'Buy fresh milk', sub: 'triggered by the pantry tracker', tag: 'URGENT', tagBg: '#FBEFD2', tagColor: '#A8853B' },
+        { icon: '🧹', iconBg: '#F3EBFB', name: 'Noah: empty the dishwasher', sub: 'chore · syncs to his phone', tag: 'CHORE', tagBg: '#F3EBFB', tagColor: '#6C3FB5' },
+        { icon: '🛡️', iconBg: '#FBE9E9', name: 'Claim warranty: robot vacuum', sub: 'expires in 18 days', tag: 'WARRANTY', tagBg: '#FBE9E9', tagColor: '#B04747' },
+        { icon: '🧺', iconBg: '#F3EBFB', name: 'Fold laundry', sub: 'today · 10 min', tag: 'TODAY', tagBg: '#EFE7F8', tagColor: '#5B3A9B' }
+      ],
+      weightBars: s.weights.slice(-6).map(x => ({ day: x.day, w: x.w.toFixed(1), h: Math.round(14 + 40 * ((x.w - wMin) / Math.max(0.1, wMax - wMin))) + 'px' })),
+      weightAvg: avg, weightDelta: (s.weights[s.weights.length - 1].w - s.weights[0].w).toFixed(1) + ' lbs',
+      weightInput: s.weightInput,
+      setWeightInput: (e) => this.setState({ weightInput: e.target.value }),
+      logWeight: () => {
+        const v = parseFloat(s.weightInput);
+        if (isNaN(v) || v <= 0) { this.toast('Enter a valid weight'); return; }
+        this.setState({ weights: [...s.weights, { day: 'NEW', w: v }] });
+        this.toast('Logged ' + v.toFixed(1) + ' lbs — trend updated ✓');
+      },
+      equipment: s.equipment,
+      setEquipment: (e) => { this.setState({ equipment: e.target.value }); this.toast('Workout preset: ' + e.target.selectedOptions[0].text); },
+      workoutItems: s.workout.map(w => ({
+        name: w.swapped ? w.alt : w.base, sub: w.sub, swapped: w.swapped,
+        swap: () => { this.setState({ workout: s.workout.map(x => x.id === w.id ? { ...x, swapped: !x.swapped } : x) }); this.toast('Swapped: ' + (w.swapped ? w.alt + ' → ' + w.base : w.base + ' → ' + w.alt)); }
+      })),
+      walks: walkPaths.map((path, i) => ({
+        path, day: walkMeta[i].day,
+        bg: s.walkSel === i ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.08)',
+        border: s.walkSel === i ? 'rgba(255,255,255,.7)' : 'transparent',
+        pick: () => this.setState({ walkSel: i })
+      })),
+      walkCaption: walkMeta[s.walkSel].cap,
+      doneToast: () => this.toast('Nice — logged for Biscuit 🐕'),
+      cookToast: () => this.toast("Cook mode: step 1 of 3. You've got this 💜"),
+      pinLemon: () => this.toast('📌 Pinned to tonight\'s dinner ✓'),
+      swapDriver: () => this.toast('Swapped — Christina drives, Dan notified'),
+      recipeIngredients: [
+        { name: 'Chicken breast · 1.5 lb', have: s.pantry.chicken.qty > 0 ? '✓ have ' + s.pantry.chicken.qty + ' lb' : 'on grocery list', color: s.pantry.chicken.qty > 0 ? '#3E7A4C' : '#A8853B' },
+        { name: 'Fresh garlic · 1 bulb', have: '✓ have 2', color: '#3E7A4C' },
+        { name: 'Baby potatoes · 1 lb', have: '✓ stocked', color: '#3E7A4C' },
+        { name: 'Lemons · 2', have: '✓ have 3', color: '#3E7A4C' },
+        { name: 'Olive oil · 2 tbsp', have: '✓ just enough', color: '#3E7A4C' }
+      ],
+      projectPct: Math.round(100 * doneTasks / s.tasks.length) + '%',
+      projectSummary: doneTasks + ' of ' + s.tasks.length + ' steps done · next: rent the compactor',
+      projectTasks: s.tasks.map(t => ({
+        name: t.name, sub: t.sub,
+        check: t.done ? '✓' : '', strike: t.done ? 'line-through' : 'none',
+        opacity: t.done ? '.6' : '1',
+        boxBorder: t.done ? '#6C3FB5' : '#D9CBEC',
+        boxBg: t.done ? 'linear-gradient(135deg,#9A6BD9,#6C3FB5)' : '#fff',
+        toggle: () => this.setState({ tasks: s.tasks.map(x => x.id === t.id ? { ...x, done: !x.done } : x) })
+      })),
+      chatMsgs: s.chat.map(m => ({
+        text: m.text,
+        align: m.from === 'user' ? 'flex-end' : 'flex-start',
+        bg: m.from === 'user' ? 'linear-gradient(135deg,#9A6BD9,#6C3FB5)' : '#fff',
+        color: m.from === 'user' ? '#fff' : '#3B2E52',
+        radius: m.from === 'user' ? '16px 16px 4px 16px' : '16px 16px 16px 4px'
+      })),
+      chatInput: s.chatInput,
+      setChatInput: (e) => this.setState({ chatInput: e.target.value }),
+      chatKey: (e) => { if (e.key === 'Enter') this._send(); },
+      sendChat: () => this._send(),
+      tabs: [['home', 'Home', '🏠'], ['inbox', 'Inbox', '📥'], ['cookbook', 'Cookbook', '🍋'], ['cal', 'Calendar', '📅'], ['health', 'Health', '💜']].map(([id, label, icon]) => ({
+        label, icon, color: s.screen === id && !s.sub ? P : G, go: () => this.go(id)
+      })),
+      toastMsg: s.toast
+    };
+  }
+  _send() {
+    const q = this.state.chatInput.trim();
+    if (!q) return;
+    this.setState({ chat: [...this.state.chat, { from: 'user', text: q }], chatInput: '' });
+    setTimeout(() => this.setState({ chat: [...this.state.chat, { from: 'chalky', text: this.chalkyReply(q) }] }), 700);
+  }
+}
+</script>
+</body>
+</html>

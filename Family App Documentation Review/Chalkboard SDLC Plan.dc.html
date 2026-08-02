@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;color:#1E293B}
+a{color:#008080}
+a:hover{color:#00A3A3}
+doc-page:not(:defined){visibility:hidden}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font:600 11px 'Public Sans';letter-spacing:.06em;color:#64748B;padding:8px 10px;border-bottom:2px solid #E2E8F0;text-transform:uppercase}
+td{padding:10px 10px;border-bottom:1px solid #EDF1F5;vertical-align:top;font-family:'Public Sans',sans-serif}
+</style>
+<script src="./doc-page.js"></script>
+</helmet>
+<doc-page margin="0.85in" style="font-family:'Public Sans',system-ui,sans-serif;line-height:1.55;font-size:14px">
+
+  <div style="border-bottom:3px solid #008080;padding-bottom:22px;margin-bottom:30px">
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <span style="font:600 11px 'Public Sans';letter-spacing:.08em;background:#008080;color:#fff;padding:4px 10px;border-radius:4px">SDLC PLAN</span>
+      <span style="font:600 11px 'Public Sans';letter-spacing:.08em;background:#E9ECEF;color:#64748B;padding:4px 10px;border-radius:4px">DRAFT · AUGUST 1, 2026</span>
+    </div>
+    <h1 style="font:600 38px/1.15 'Newsreader',serif;margin:0 0 10px">Chalkboard — from prototype to shipped app</h1>
+    <p style="margin:0;color:#64748B;font-size:15px;max-width:640px">A full build plan tracing every screen in the working prototype (<em>The Chalkboard v2</em>) to a concrete engineering plan: native Android first, ported to iOS, on a self-hosted Go + Postgres backend. Solo build, no fixed deadline — milestones are sized in solo-developer effort, not calendar dates.</p>
+  </div>
+
+  <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:22px 26px;margin-bottom:28px;break-inside:avoid">
+    <h2 style="font:600 21px 'Newsreader',serif;margin:0 0 10px">Executive summary</h2>
+    <p style="margin:0 0 10px">The product decisions are already made — see <em>Plan Review</em> for the full rationale (read-only calendar sync, appointment subtype with driver/prep-notes, kid Requests lane, price memory, Projects tracker, simplified RBAC, "Chalkboard" naming, free + Plus monetization). This plan picks up from there and answers the engineering question: <strong>how does a solo developer, with no fixed deadline, actually build and ship it?</strong></p>
+    <p style="margin:0;background:#F0FDFA;border-radius:6px;padding:10px 14px"><strong>Stack pivot:</strong> the original review assumed Flutter + Supabase. This plan instead targets <strong>native Android (Kotlin/Compose) first, ported to native iOS (Swift/SwiftUI)</strong>, against a <strong>self-hosted Go + Postgres API on a single VPS</strong> — your call, traded off in Section B. It costs more UI code (two native codebases instead of one cross-platform tree) in exchange for platform-idiomatic UI, no framework lock-in, and full control of the backend.</p>
+  </div>
+
+  <h2 style="font:600 26px 'Newsreader',serif;margin:0 0 16px">A · Scope — what ships</h2>
+  <p style="color:#64748B;margin:0 0 14px">Ten epics, lifted directly from the working prototype's tabs and flows. All are in the MVP unless flagged.</p>
+  <table style="margin-bottom:30px">
+    <thead><tr><th style="width:20px">#</th><th>Epic</th><th>What it does</th><th style="width:90px">Status</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><strong>Onboarding &amp; household</strong></td><td>Account + household creation, invite adults/kids, allergy &amp; preference setup</td><td>MVP</td></tr>
+      <tr><td>2</td><td><strong>Home</strong></td><td>"Tonight" dinner card, low-stock &amp; warranty alerts, Chalky tip banner, quick actions</td><td>MVP</td></tr>
+      <tr><td>3</td><td><strong>Inbox / Paper Pile</strong></td><td>Drop or scan a document/receipt → AI drafts it → human confirms; pantry tracker; kid Requests lane</td><td>MVP</td></tr>
+      <tr><td>4</td><td><strong>Cookbook</strong></td><td>Recipe cards with live pantry-match %, allergy-safe filtering, steps, pin-to-dinner</td><td>MVP</td></tr>
+      <tr><td>5</td><td><strong>Calendar</strong></td><td>Month grid, native family events + read-only external sync, appointment subtype (provider/driver/prep notes), smart conflict handling, tasks &amp; reminders</td><td>MVP</td></tr>
+      <tr><td>6</td><td><strong>Health</strong></td><td>Steps/calories sync, weight trend log, workout generator with equipment swap, pet walk streaks</td><td>MVP</td></tr>
+      <tr><td>7</td><td><strong>Projects</strong></td><td>Multi-step household projects (e.g. backyard remodel) with budget and a supply list that pushes to groceries</td><td>MVP</td></tr>
+      <tr><td>8</td><td><strong>Chalky assistant</strong></td><td>Conversational entry point into the app's actions — never branded "AI" in copy</td><td>MVP</td></tr>
+      <tr><td>9</td><td><strong>Settings &amp; Plus</strong></td><td>Preferences, simplified Adults/Kids roles, subscription paywall</td><td>MVP</td></tr>
+      <tr><td>10</td><td><strong>Price memory</strong></td><td>Quiet per-item "usually $X at store Y" line, populated free from receipt scans</td><td>MVP</td></tr>
+    </tbody>
+  </table>
+
+  <h2 style="font:600 26px 'Newsreader',serif;margin:0 0 16px">B · Architecture</h2>
+
+  <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:20px 24px;margin-bottom:14px;break-inside:avoid">
+    <h3 style="font:600 17px 'Public Sans';margin:0 0 8px;color:#008080">Client — Android first, iOS port</h3>
+    <p style="margin:0 0 8px"><strong>Android (build first):</strong> Kotlin + Jetpack Compose, Material3 theme retargeted to the Chalkboard palette (Section D). Room (SQLite) as the offline-first local store and sync queue. Retrofit/OkHttp to the Go API. WorkManager for background sync. Firebase Cloud Messaging for push. Play Billing Library for Plus.</p>
+    <p style="margin:0">ic<strong>iOS (port, after Android ships):</strong> Swift + SwiftUI rebuilding the same screens against the same Go API — not a rewrite of business logic, just the client. GRDB (SQLite) for the offline store, BGTaskScheduler for sync, APNs for push, StoreKit 2 for Plus.</p>
+  </div>
+
+  <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:20px 24px;margin-bottom:14px;break-inside:avoid">
+    <h3 style="font:600 17px 'Public Sans';margin:0 0 8px;color:#008080">Backend — Go + Postgres, self-hosted VPS</h3>
+    <p style="margin:0 0 8px">A single Go service (chi router, pgx/sqlc for Postgres access, golang-migrate for schema) behind Caddy on one VPS via Docker Compose: <code>api</code>, <code>postgres</code>, object storage for receipt/document images (MinIO or a disk volume + off-box backup). Row-level security enforces household multi-tenancy at the database layer — kept from the original review, it's the right foundation regardless of stack.</p>
+    <p style="margin:0">A lightweight worker (goroutines + a Postgres job table, or asynq) handles async work: receipt/document AI extraction, calendar-sync polling, scheduled reminder notifications. Scaling path if it's ever needed: move Postgres to a managed instance and run multiple API replicas behind the same Caddy — noted, not built until there's a reason to.</p>
+  </div>
+
+  <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:20px 24px;margin-bottom:28px;break-inside:avoid">
+    <h3 style="font:600 17px 'Public Sans';margin:0 0 8px;color:#008080">Sync model &amp; integrations</h3>
+    <p style="margin:0 0 8px"><strong>Offline-first, optimistic UI:</strong> every mutation applies locally in &lt;100ms and queues for sync — non-negotiable for a kitchen/pantry app used with wet hands and bad signal. <strong>Per-field merge, not whole-row last-write-wins:</strong> grocery check-offs use a field-level "checked=true wins" rule so two people shopping the same list offline don't clobber each other (the spec bug flagged in the original review).</p>
+    <p style="margin:0">Integrations: Google Calendar via <strong>read-only</strong> OAuth (no write-sync — the riskiest subsystem in the original plan, deleted); receipt/document parsing via a server-side AI vision call inside the Paper Pile pipeline (image → draft → human confirms, never auto-applied); Apple Health / Google Fit read via each platform's native health API, aggregated fields only stored server-side.</p>
+  </div>
+
+  <h2 style="font:600 26px 'Newsreader',serif;margin:0 0 16px">C · Data model</h2>
+  <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:20px 24px;margin-bottom:28px;break-inside:avoid">
+    <p style="margin:0 0 10px"><strong>Core tables:</strong> households, users (role: adult / kid), pantry_items, canonical_items, grocery_list_items, requests, recipes, recipe_ingredients, recipe_steps, price_history (item, store, unit_price, date), calendar_events (type: event / reminder / chore / meal_pin / appointment, with provider/driver/prep_notes on the appointment subtype), projects, project_steps, project_supply_items, health_logs, workouts, pet_walks, documents, notifications, subscriptions.</p>
+    <p style="margin:0 0 10px;color:#334155;background:#FFFBEB;border-radius:6px;padding:10px 14px"><strong>Two spec bugs fixed going in:</strong> <code>recipe_steps</code> gets one primary key (<code>id</code>), with <code>(recipe_id, step_number)</code> as a UNIQUE constraint, not a second primary key. Recipe-to-pantry matching joins through the <code>canonical_items</code> table (not raw <code>ingredient_name</code> strings) so "chicken breast" and "Kirkland chicken breasts" match — without it, the flagship "What Can I Make?" feature quietly returns garbage.</p>
+    <p style="margin:0">Category enum expanded beyond the original spec to cover beverages, snacks, spices/condiments, baby, pet, and frozen-prepared — otherwise every receipt scan force-fits into "pantry."</p>
+  </div>
+
+  <h2 style="font:600 26px 'Newsreader',serif;margin:0 0 16px">D · Design system, extracted from the prototype</h2>
+  <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:20px 24px;margin-bottom:28px;break-inside:avoid">
+    <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+      <div style="width:64px"><div style="height:40px;border-radius:8px;background:#6C3FB5"></div><div style="font:600 10px 'Public Sans';margin-top:4px;text-align:center">#6C3FB5</div></div>
+      <div style="width:64px"><div style="height:40px;border-radius:8px;background:#8A5BCB"></div><div style="font:600 10px 'Public Sans';margin-top:4px;text-align:center">#8A5BCB</div></div>
+      <div style="width:64px"><div style="height:40px;border-radius:8px;background:#F3EBFB;border:1px solid #E2D3F3"></div><div style="font:600 10px 'Public Sans';margin-top:4px;text-align:center">#F3EBFB</div></div>
+      <div style="width:64px"><div style="height:40px;border-radius:8px;background:#FBEFD2"></div><div style="font:600 10px 'Public Sans';margin-top:4px;text-align:center">#FBEFD2</div></div>
+      <div style="width:64px"><div style="height:40px;border-radius:8px;background:#3B2E52"></div><div style="font:600 10px 'Public Sans';margin-top:4px;text-align:center">#3B2E52</div></div>
+    </div>
+    <p style="margin:0 0 8px"><strong>Type:</strong> Nunito (weights 600/700/800) for UI text, Caveat for the handwritten "chalkboard" accent on the wordmark and a few warm headlines. Both carry over as the native apps' type choice — Compose and SwiftUI both bundle custom fonts natively.</p>
+    <p style="margin:0">Component inventory to rebuild natively: segmented tab control, bottom nav (5 tabs), stat/agenda cards with a colored left accent bar, pill badges (status/category tags), a FAB-style quick-action row, the Chalky chat sheet, and the month calendar grid. Minimum tap target 44px throughout, carried over as a hard rule for both native builds.</p>
+  </div>
+
+  <h2 style="font:600 26px 'Newsreader',serif;margin:0 0 6px">E · Milestone backlog — Android first</h2>
+  <p style="color:#64748B;margin:0 0 14px">Sized in solo-developer effort (evenings/weekends pace shown in parentheses), not calendar deadlines. Sequence matters more than the estimate: each milestone ships something demoable in the family's real house.</p>
+  <table style="margin-bottom:10px">
+    <thead><tr><th style="width:34px">ID</th><th>Milestone</th><th>Key deliverable</th><th style="width:110px">Est. effort</th></tr></thead>
+    <tbody>
+      <tr><td>M0</td><td><strong>Discovery sign-off</strong></td><td>PRD, data model &amp; NFRs finalized from Plan Review decisions</td><td>1–2 wks (2–4 wks)</td></tr>
+      <tr><td>M1</td><td><strong>Scaffold, auth, onboarding</strong></td><td>Go API skeleton + Postgres/RLS; Android project; household sign-up/invite</td><td>2–3 wks (4–6 wks)</td></tr>
+      <tr><td>M2</td><td><strong>Offline sync engine</strong></td><td>Room store, mutation queue, per-field merge, background sync — the foundation everything else sits on</td><td>3–4 wks (6–8 wks)</td></tr>
+      <tr><td>M3</td><td><strong>Home tab</strong></td><td>"Tonight" card, alerts, Chalky banner, quick actions</td><td>1–2 wks (2–3 wks)</td></tr>
+      <tr><td>M4</td><td><strong>Inbox / Paper Pile</strong></td><td>Manual pantry entry, receipt scan → draft → confirm, kid Requests lane</td><td>3 wks (5–6 wks)</td></tr>
+      <tr><td>M5</td><td><strong>Cookbook</strong></td><td>Recipe browse, canonical-item pantry match, allergy filter, pin-to-dinner</td><td>3 wks (5–6 wks)</td></tr>
+      <tr><td>M6</td><td><strong>Calendar</strong></td><td>Month grid, native events, read-only Google sync, appointment subtype, conflict handling</td><td>3–4 wks (6–8 wks)</td></tr>
+      <tr><td>M7</td><td><strong>Tasks &amp; reminders</strong></td><td>Second calendar segment</td><td>1 wk (2 wks)</td></tr>
+      <tr><td>M8</td><td><strong>Health</strong></td><td>Steps/weight sync, workout generator, pet walk streaks</td><td>2 wks (3–4 wks)</td></tr>
+      <tr><td>M9</td><td><strong>Projects</strong></td><td>Project → steps → supply items pushing to groceries</td><td>1–2 wks (3 wks)</td></tr>
+      <tr><td>M10</td><td><strong>Chalky assistant</strong></td><td>Chat UI + contextual quick actions</td><td>1–2 wks (3 wks)</td></tr>
+      <tr><td>M11</td><td><strong>Settings, RBAC, Plus</strong></td><td>Preferences, Adults/Kids roles, Play Billing paywall</td><td>2 wks (3–4 wks)</td></tr>
+      <tr><td>M12</td><td><strong>Price memory + hardening</strong></td><td>Price-history surfacing; offline edge cases; notification reliability; closed-beta polish</td><td>3 wks (5–6 wks)</td></tr>
+    </tbody>
+  </table>
+  <p style="color:#64748B;margin:0 0 28px"><strong>Android MVP total: ≈ 26–32 weeks focused, or roughly 6–9 months at evenings/weekends pace.</strong> M13 (iOS port, below) adds another 10–14 weeks once Android is live — the Go API and data model don't change, only the client.</p>
+
+  <h2 style="font:600 26px 'Newsreader',serif;margin:0 0 16px">F · Release plan</h2>
+  <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:20px 24px;margin-bottom:28px;break-inside:avoid">
+    <p style="margin:0 0 8px"><strong>Android:</strong> Play Console internal testing (self) → closed beta (the actual family + a few friend households, 2–4 weeks) → staged production rollout at 5% → 20% → 100%. Store listing, privacy policy covering kids' and health data, and Play Billing tested end-to-end before beta opens.</p>
+    <p style="margin:0">M13 — <strong>iOS port:</strong> rebuild the same screens in SwiftUI against the unchanged Go API, TestFlight beta with the same household group, then App Store review and launch. Feature parity is the bar before adding anything new to either platform.</p>
+  </div>
+
+  <h2 style="font:600 26px 'Newsreader',serif;margin:0 0 16px">G · Post-launch operations</h2>
+  <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:20px 24px;margin-bottom:28px;break-inside:avoid">
+    <p style="margin:0 0 8px">Crash/error reporting (Sentry or self-hosted GlitchTip on the same VPS), uptime monitoring on the API health endpoint, automated nightly Postgres backups shipped off-box, and log rotation — all solo-ops-sized, not enterprise SRE. Analytics stays privacy-respecting and ad-free by policy (no ad SDKs, ever, per the original review's monetization stance) — self-hosted Plausible or nothing at all rather than a third-party tracker.</p>
+    <p style="margin:0">Feedback loop: the closed-beta households are the first backlog source. Already-deferred Phase 2 candidates carried over from the original review: full budget/expense analytics, a reframed Health tab leading with human walk-shape drawing instead of pet walks, and finer-grained RBAC for onboarding other families.</p>
+  </div>
+
+  <h2 style="font:600 26px 'Newsreader',serif;margin:0 0 16px">H · Compliance &amp; privacy — best-practice baseline</h2>
+  <p style="color:#64748B;margin:0 0 14px">Design-level best practices, not a formal legal review gate — revisit if the app grows beyond the immediate family/friends circle.</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:28px">
+    <div style="background:#fff;border:1px solid #E2E8F0;border-left:4px solid #008080;border-radius:8px;padding:14px 16px;font-size:13px;break-inside:avoid"><strong>Kids' data.</strong> Household-owned accounts, not individual kid logins requiring personal contact info. No behavioral tracking or ads on any member, ever. Parents see everything in the Requests lane. Data export/delete is account-wide.</div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-left:4px solid #008080;border-radius:8px;padding:14px 16px;font-size:13px;break-inside:avoid"><strong>Health data.</strong> Only manually-logged/aggregate fields (steps, weight) reach the server; encrypted at rest; never shared or sold; disclosed plainly in-app, not buried in a policy page.</div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-left:4px solid #008080;border-radius:8px;padding:14px 16px;font-size:13px;break-inside:avoid"><strong>Billing.</strong> Play Billing / StoreKit exclusively — no custom card handling. Cancellation as easy as signup, one tap in Settings, no retention dark patterns.</div>
+  </div>
+
+  <h2 style="font:600 26px 'Newsreader',serif;margin:0 0 16px">I · Risks &amp; mitigations</h2>
+  <table style="margin-bottom:6px">
+    <thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td>Two native codebases double UI maintenance for one developer</td><td>Shared Go API is the single source of truth for logic; iOS is a screen-by-screen port after Android is proven, not a parallel build</td></tr>
+      <tr><td>Self-hosted VPS is a solo ops burden (patching, backups, uptime)</td><td>One VPS, one reverse proxy, automated backups from M1 onward; managed-Postgres fallback path documented if it ever gets heavy</td></tr>
+      <tr><td>AI receipt/document parsing cost scales with usage</td><td>Free-tier scan cap (3/month) throttles cost from day one; revisit vendor/pricing only if usage justifies it</td></tr>
+      <tr><td>No fixed deadline can drift indefinitely for a solo builder</td><td>Progress tracked by milestone, not date; Android MVP (M0–M12) ships as a real daily-use app for the family before iOS work even starts</td></tr>
+    </tbody>
+  </table>
+
+</doc-page>
+</x-dc>
+</body>
+</html>

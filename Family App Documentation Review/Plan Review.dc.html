@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{margin:0;background:#F8F9FA;color:#1E293B}a{color:#008080}a:hover{color:#00A3A3}</style>
+</helmet>
+<div style="font-family:'Public Sans',system-ui,sans-serif;max-width:880px;margin:0 auto;padding:56px 32px 80px;line-height:1.55">
+
+  <div style="border-bottom:3px solid #008080;padding-bottom:28px;margin-bottom:36px">
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <span style="font:600 11px 'Public Sans';letter-spacing:.08em;background:#008080;color:#fff;padding:4px 10px;border-radius:4px">PLAN REVIEW</span>
+      <span style="font:600 11px 'Public Sans';letter-spacing:.08em;background:#E9ECEF;color:#64748B;padding:4px 10px;border-radius:4px">JULY 16, 2026</span>
+    </div>
+    <h1 style="font:600 40px/1.15 'Newsreader',serif;margin:0 0 10px">Review of Gemini's blueprint for the family app</h1>
+    <p style="margin:0;color:#64748B;font-size:15px;max-width:640px">Read: PRD, System Architecture &amp; Schema, UX Blueprint, Component Specs, API Spec, AI/Prompt Spec, Health module addendum, cooking-timer and allergy-filter updates. Verdict below, then numbered findings. Nothing is removed — anything I'd cut or reshape is flagged <strong style="color:#B45309">ASK</strong> and waits for your call.</p>
+  </div>
+
+  <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:24px 28px;margin-bottom:40px">
+    <h2 style="font:600 22px 'Newsreader',serif;margin:0 0 10px">The one-paragraph verdict</h2>
+    <p style="margin:0 0 10px;font-size:15px">Gemini gave you a competent <em>engineering</em> plan and a generic <em>product</em>. The stack (Flutter + Supabase, offline-first, RLS multi-tenancy) is right. But the docs describe an app for a statistical "busy mom," not for Christina: they lead with AI branding for a woman who distrusts AI, model soccer flyers when your actual calendar load is your son's medical and therapy appointments, defer price-tracking to Phase 3 for a couple who love penny-pinching, and spec a TDEE/BMI workout generator for a family whose real fitness habit is drawing shapes with evening walks. The bones stay; the soul needs replacing.</p>
+    <p style="margin:0;font-size:15px;color:#64748B">Biggest single decision, made for you and now reversed per your answer: calendar sync drops from bi-directional to <strong style="color:#1E293B">read-only external + native family events</strong> — that deletes the riskiest engineering in the whole plan.</p>
+  </div>
+
+  <h2 style="font:600 26px 'Newsreader',serif;margin:0 0 6px">A · What's solid — keeping as-is</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 44px">
+    <div style="background:#fff;border:1px solid #E2E8F0;border-left:4px solid #8A9A5B;border-radius:8px;padding:14px 16px;font-size:14px"><strong>Offline-first with optimistic UI.</strong> Pantry taps update locally in &lt;100ms, sync later. Non-negotiable for a kitchen app.</div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-left:4px solid #8A9A5B;border-radius:8px;padding:14px 16px;font-size:14px"><strong>Sub-5-second interaction budget.</strong> The best idea in the docs. It should be promoted to the #1 design law.</div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-left:4px solid #8A9A5B;border-radius:8px;padding:14px 16px;font-size:14px"><strong>Receipt scan → draft → confirm.</strong> Human always reviews before anything touches the pantry. Right pattern, especially for an AI skeptic.</div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-left:4px solid #8A9A5B;border-radius:8px;padding:14px 16px;font-size:14px"><strong>Check-off → inventory replenish loop.</strong> Grocery list and pantry as one system, not two apps. This is the moat.</div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-left:4px solid #8A9A5B;border-radius:8px;padding:14px 16px;font-size:14px"><strong>Row-level security multi-tenancy.</strong> Correct foundation for selling to other families later.</div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-left:4px solid #8A9A5B;border-radius:8px;padding:14px 16px;font-size:14px"><strong>Allergy filter + substitution table.</strong> Well-specced, including conversion ratios. Keep whole.</div>
+  </div>
+
+  <h2 style="font:600 26px 'Newsreader',serif;margin:0 0 18px">B · Findings</h2>
+
+  <div style="display:flex;flex-direction:column;gap:18px;margin-bottom:48px">
+
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:22px 26px">
+      <div style="display:flex;align-items:baseline;gap:10px"><span style="font:600 13px 'Public Sans';color:#008080">01</span><span style="font:600 10px 'Public Sans';letter-spacing:.06em;background:#E0F2F1;color:#00695C;padding:3px 8px;border-radius:4px">IMPROVE</span><h3 style="font:600 19px 'Newsreader',serif;margin:0">The AI should be invisible — because Christina is anti-AI</h3></div>
+      <p style="margin:10px 0 8px;font-size:14px"><strong>Gemini's plan:</strong> "AI Inbox," "AI-driven event extraction," AI labels on the FAB, an AI upload dropzone on the calendar. The docs <em>brand</em> the AI everywhere.</p>
+      <p style="margin:0 0 8px;font-size:14px"><strong>Problem:</strong> Every sparkle icon is a reason for her to not open the app. You don't win an AI skeptic by arguing; you win by being useful in a way that never asks her to trust "AI."</p>
+      <p style="margin:0;font-size:14px;color:#334155;background:#F0FDFA;border-radius:6px;padding:10px 14px"><strong>Proposed update:</strong> A written design principle in the PRD — <em>"The word AI never appears in the UI."</em> "AI Inbox" becomes <strong>"Paper Pile"</strong> (drop a flyer, a permission slip, a schedule — it comes back as neat draft events <em>she approves</em>). Extraction results always read as "Here's what I found — check my work," never "AI detected." Confidence scores render as a gentle amber "double-check this one" tint, not a percentage.</p>
+    </div>
+
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:22px 26px">
+      <div style="display:flex;align-items:baseline;gap:10px"><span style="font:600 13px 'Public Sans';color:#008080">02</span><span style="font:600 10px 'Public Sans';letter-spacing:.06em;background:#E0F2F1;color:#00695C;padding:3px 8px;border-radius:4px">IMPROVE</span><h3 style="font:600 19px 'Newsreader',serif;margin:0">No hero flow — I propose "the 7:15 question"</h3></div>
+      <p style="margin:10px 0 8px;font-size:14px"><strong>Gemini's plan:</strong> Five equal modules; the Home tab is a widget buffet (alerts + agenda + health snapshot).</p>
+      <p style="margin:0 0 8px;font-size:14px"><strong>Problem:</strong> You said it yourself — you don't know the one daily thing. Apps without a daily anchor get deleted in week two. But your description contains it: dinner happens at 7:15, every day, and the whole food loop (pantry → recipes → grocery → receipts) exists to serve that moment.</p>
+      <p style="margin:0;font-size:14px;color:#334155;background:#F0FDFA;border-radius:6px;padding:10px 14px"><strong>Proposed update:</strong> Home leads with one card: <strong>"Tonight: ___"</strong> — the pinned dinner, or if nothing's pinned, the top 100%-match recipe as a one-tap suggestion. Below it, only what's about to go wrong today (expiring items, low stock, tomorrow's appointment prep). Everything else lives in its tab.</p>
+    </div>
+
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:22px 26px">
+      <div style="display:flex;align-items:baseline;gap:10px"><span style="font:600 13px 'Public Sans';color:#008080">03</span><span style="font:600 10px 'Public Sans';letter-spacing:.06em;background:#FEF3C7;color:#92400E;padding:3px 8px;border-radius:4px">FIX</span><h3 style="font:600 19px 'Newsreader',serif;margin:0">Calendar sync downgraded to read-only (your call, now official)</h3></div>
+      <p style="margin:10px 0 8px;font-size:14px"><strong>Gemini's plan:</strong> Bi-directional Google/Apple sync with webhooks, OAuth write scopes, and conflict handling — repeated across Docs 2, 5 and 7.</p>
+      <p style="margin:0;font-size:14px;color:#334155;background:#F0FDFA;border-radius:6px;padding:10px 14px"><strong>Update applied:</strong> External calendars render read-only alongside native family events (meals, chores, appointments). This deletes the single riskiest subsystem (write-sync conflict resolution), halves the OAuth surface, and matches how families actually behave — nobody wants an app rewriting their work calendar. Docs 2/5/7 need the webhook push sections struck; I'll mark them superseded rather than delete.</p>
+    </div>
+
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:22px 26px">
+      <div style="display:flex;align-items:baseline;gap:10px"><span style="font:600 13px 'Public Sans';color:#008080">04</span><span style="font:600 10px 'Public Sans';letter-spacing:.06em;background:#FFF7ED;color:#B45309;padding:3px 8px;border-radius:4px">ASK</span><h3 style="font:600 19px 'Newsreader',serif;margin:0">Your son's appointments are the real calendar workload — and the docs never model them</h3></div>
+      <p style="margin:10px 0 8px;font-size:14px"><strong>Gemini's plan:</strong> Calendar examples are soccer practice and PTA meetings. Event types: event / reminder / chore / meal_pin.</p>
+      <p style="margin:0 0 8px;font-size:14px"><strong>Problem:</strong> A 13-year-old with recurring doctor, dentist, and therapy appointments is a different data shape: provider name, recurring cadence, prep notes ("bring the insurance card," "he does better if we talk about it the night before"), and <em>who's driving</em>. That last field is the #1 source of family scheduling fights.</p>
+      <p style="margin:0;font-size:14px;color:#334155;background:#FFFBEB;border-radius:6px;padding:10px 14px"><strong>Proposed addition (needs your yes):</strong> An <code>appointment</code> event subtype with provider, location, driver assignment, and a prep-note that surfaces on Home the evening before. The Paper Pile already parses appointment cards and therapy schedules — this gives them somewhere proper to land.</p>
+    </div>
+
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:22px 26px">
+      <div style="display:flex;align-items:baseline;gap:10px"><span style="font:600 13px 'Public Sans';color:#008080">05</span><span style="font:600 10px 'Public Sans';letter-spacing:.06em;background:#E0F2F1;color:#00695C;padding:3px 8px;border-radius:4px">IMPROVE</span><h3 style="font:600 19px 'Newsreader',serif;margin:0">A "Requests" lane for the daughter who texts</h3></div>
+      <p style="margin:10px 0 8px;font-size:14px"><strong>Gemini's plan:</strong> RBAC lets members add grocery items directly; the teen role is view-mostly.</p>
+      <p style="margin:0 0 8px;font-size:14px"><strong>Problem:</strong> Your daughter isn't home much and communicates by text. She won't open a family app to dutifully add "oat milk" to aisle-sorted list — but she will fire off a request in three seconds if it feels like texting.</p>
+      <p style="margin:0;font-size:14px;color:#334155;background:#F0FDFA;border-radius:6px;padding:10px 14px"><strong>Proposed update (per your answer):</strong> Kids get a <strong>Requests</strong> flow: type or share-sheet anything ("cookie dough??"), it lands in a request tray on the grocery list, and an adult taps ✓ to promote it to the real list (or ✕ with an optional reply). Both kids' roles gain "add requests" in the RBAC matrix.</p>
+    </div>
+
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:22px 26px">
+      <div style="display:flex;align-items:baseline;gap:10px"><span style="font:600 13px 'Public Sans';color:#008080">06</span><span style="font:600 10px 'Public Sans';letter-spacing:.06em;background:#FFF7ED;color:#B45309;padding:3px 8px;border-radius:4px">ASK</span><h3 style="font:600 19px 'Newsreader',serif;margin:0">Price memory: the penny-pinching feature you already paid for</h3></div>
+      <p style="margin:10px 0 8px;font-size:14px"><strong>Gemini's plan:</strong> Budget &amp; expense analytics deferred to Phase 3.</p>
+      <p style="margin:0 0 8px;font-size:14px"><strong>Problem:</strong> Full budget analytics <em>should</em> wait — but every receipt scan already extracts item prices, and you shop the exact multi-store pattern (Safeway / Costco / Sam's / Walmart) where price memory pays off. Throwing that data away until Phase 3 is a waste.</p>
+      <p style="margin:0;font-size:14px;color:#334155;background:#FFFBEB;border-radius:6px;padding:10px 14px"><strong>Proposed addition (needs your yes):</strong> A <code>price_history</code> table (item, store, unit price, date) populated free by receipt scans. UI is one quiet line on grocery items: <em>"Usually $3.49 at Safeway · $2.99 at Costco."</em> No charts, no budgets — just "taste trumps cost" intelligence. Phase 3 analytics later builds on the same table.</p>
+    </div>
+
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:22px 26px">
+      <div style="display:flex;align-items:baseline;gap:10px"><span style="font:600 13px 'Public Sans';color:#008080">07</span><span style="font:600 10px 'Public Sans';letter-spacing:.06em;background:#FFF7ED;color:#B45309;padding:3px 8px;border-radius:4px">ASK</span><h3 style="font:600 19px 'Newsreader',serif;margin:0">The Health tab is built for a gym rat, not for your evening walks</h3></div>
+      <p style="margin:10px 0 8px;font-size:14px"><strong>Gemini's plan:</strong> TDEE/BMI calculations, calorie rings, weight trend graphs, an AI workout generator with exercise swaps, auto-rescheduling workout blocks.</p>
+      <p style="margin:0 0 8px;font-size:14px"><strong>Problem:</strong> For an over-stressed woman, a calorie ring is one more thing judging her. Meanwhile your family's real, joyful habit — evening walks where you draw shapes with your route — appears nowhere. That habit is <em>already an app feature</em>, and a genuinely original one.</p>
+      <p style="margin:0;font-size:14px;color:#334155;background:#FFFBEB;border-radius:6px;padding:10px 14px"><strong>Proposed reframe (nothing removed — needs your yes):</strong> Health tab leads with <strong>Walks</strong>: start a walk, GPS traces the route, and the app shows the shape you drew — with a gallery of past "walk drawings" ("Tuesday: definitely a duck"). Steps and streaks support it. The workout generator and weight tracker stay, but move below the fold as opt-in tools rather than the headline. Two artists drawing with their feet is a better keynote feature than a BMI formula.</p>
+    </div>
+
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:22px 26px">
+      <div style="display:flex;align-items:baseline;gap:10px"><span style="font:600 13px 'Public Sans';color:#008080">08</span><span style="font:600 10px 'Public Sans';letter-spacing:.06em;background:#FFF7ED;color:#B45309;padding:3px 8px;border-radius:4px">ASK</span><h3 style="font:600 19px 'Newsreader',serif;margin:0">The backyard remodel has no home</h3></div>
+      <p style="margin:10px 0 8px;font-size:14px"><strong>Gemini's plan:</strong> "Smart Chores" in Phase 2 — recurring kid-tasks with completion toggles.</p>
+      <p style="margin:0 0 8px;font-size:14px"><strong>Problem:</strong> "Order 2 tons of rock, then move it" isn't a chore — it's a multi-week family project with ordered steps and supply purchases. Chores-as-specced can't represent it, so the app's blind to a real source of household stress.</p>
+      <p style="margin:0;font-size:14px;color:#334155;background:#FFFBEB;border-radius:6px;padding:10px 14px"><strong>Proposed addition (needs your yes):</strong> A lightweight <strong>Projects</strong> list (project → steps → optional supply items that push to the grocery/supply list). Lives under Home or Calendar, not a sixth tab. Could be Phase 2 alongside chores if you'd rather keep MVP lean — your call on whether it appears in the prototype.</p>
+    </div>
+
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:22px 26px">
+      <div style="display:flex;align-items:baseline;gap:10px"><span style="font:600 13px 'Public Sans';color:#008080">09</span><span style="font:600 10px 'Public Sans';letter-spacing:.06em;background:#FEF3C7;color:#92400E;padding:3px 8px;border-radius:4px">FIX</span><h3 style="font:600 19px 'Newsreader',serif;margin:0">Spec bugs an engineer will trip on</h3></div>
+      <ul style="margin:10px 0 0;padding-left:20px;font-size:14px;display:flex;flex-direction:column;gap:8px">
+        <li><strong>"Strict, non-deterministic JSON responses"</strong> (AI spec §1) — it means <em>deterministic</em>. One word, but it's the spec's thesis sentence.</li>
+        <li><strong><code>recipe_steps</code> declares two primary keys</strong> (an <code>id UUID PRIMARY KEY</code> <em>and</em> a composite <code>PRIMARY KEY (recipe_id, step_number)</code>) — invalid SQL; the composite should be a UNIQUE constraint.</li>
+        <li><strong>Recipe matching joins on <code>ingredient_name</code> strings.</strong> "Chicken breast" ≠ "chicken breasts" ≠ "Kirkland chicken." Needs a canonical-item table that both pantry entries and recipe ingredients reference, or the "What Can I Make?" engine — the flagship feature — quietly returns garbage.</li>
+        <li><strong>Category enum is too small:</strong> no beverages, snacks, spices/condiments, baby, pet, or frozen-prepared. Receipt scans will force-fit everything into "pantry."</li>
+        <li><strong>Last-Write-Wins sync will eat grocery check-offs</strong> when two people shop offline in the same store (your Costco/Sam's pattern). Check-off needs per-field merge (checked=true wins), not whole-row LWW.</li>
+        <li><strong>Doc numbering is tangled</strong> — two different "Document 5"s, duplicate wireframe docs in Drive. I'll produce a renumbered canonical index, originals untouched.</li>
+      </ul>
+    </div>
+
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:22px 26px">
+      <div style="display:flex;align-items:baseline;gap:10px"><span style="font:600 13px 'Public Sans';color:#008080">10</span><span style="font:600 10px 'Public Sans';letter-spacing:.06em;background:#E0F2F1;color:#00695C;padding:3px 8px;border-radius:4px">IMPROVE</span><h3 style="font:600 19px 'Newsreader',serif;margin:0">RBAC: keep the engine, simplify the face</h3></div>
+      <p style="margin:10px 0 8px;font-size:14px"><strong>Gemini's plan:</strong> Four named roles with a 7-row permission matrix, role badges in the header ("Christina – Primary Admin").</p>
+      <p style="margin:0;font-size:14px;color:#334155;background:#F0FDFA;border-radius:6px;padding:10px 14px"><strong>Proposed update:</strong> Keep all four roles in the database (right for the SaaS future), but the UI presents just <strong>Adults</strong> and <strong>Kids</strong>, and nobody wears a corporate role badge on the home screen of their own family app. Role detail lives in Settings for the day you onboard other families.</p>
+    </div>
+  </div>
+
+  <h2 style="font:600 26px 'Newsreader',serif;margin:0 0 6px">C · Name suggestions</h2>
+  <p style="margin:0 0 16px;color:#64748B;font-size:14px">"Bina's App" is a lovely dedication and a weak product name. Candidates — my pick is starred:</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:44px">
+    <div style="background:#fff;border:2px solid #008080;border-radius:8px;padding:16px 18px;font-size:14px"><strong style="font-size:16px">★ Chalkboard</strong><br><span style="color:#64748B">The kitchen chalkboard is the analog family command center this app replaces — and it's literally your family's art medium. Warm, zero AI-vibes, instantly explains itself to other families.</span></div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:16px 18px;font-size:14px"><strong style="font-size:16px">Hearth</strong><br><span style="color:#64748B">The warm center of the home. Most marketable; slightly more "brand," less personal.</span></div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:16px 18px;font-size:14px"><strong style="font-size:16px">Sundry</strong><br><span style="color:#64748B">Old word for household miscellany. Charming and ownable; needs explaining once.</span></div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:16px 18px;font-size:14px"><strong style="font-size:16px">Homeroom</strong><br><span style="color:#64748B">Family HQ with a wink at school paperwork — which the Paper Pile eats for breakfast.</span></div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:16px 18px;font-size:14px"><strong style="font-size:16px">Ladle</strong><br><span style="color:#64748B">Short, kitchen-warm, app-store friendly. Leans food-only, undersells the calendar.</span></div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:16px 18px;font-size:14px"><strong style="font-size:16px">Evenkeel</strong><br><span style="color:#64748B">Names the promise (a calmer household) rather than the mechanism.</span></div>
+  </div>
+
+  <h2 style="font:600 26px 'Newsreader',serif;margin:0 0 14px">D · Monetization advice</h2>
+  <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:22px 26px;margin-bottom:14px">
+    <h3 style="font:600 17px 'Public Sans';margin:0 0 8px">Recommended: free household core + "Plus" subscription</h3>
+    <p style="margin:0 0 8px;font-size:14px">Manual pantry, grocery list, requests, family calendar, cookbook: <strong>free forever, for the whole household</strong>. The subscription (≈ <strong>$4.99/mo or $39.99/yr per household</strong>, not per person) gates the things that cost you real money per use: receipt scans, Paper Pile document parsing, and price memory. Free tier gets a taster (e.g. 3 scans/month) so families feel the magic before paying. Alternative model: one-time purchase (~$30) — honest and simple, but it can't cover ongoing AI inference costs, so it only works if you keep AI features thin.</p>
+    <p style="margin:0;font-size:14px;color:#64748B"><strong>Ethical lines for a family app:</strong> never paywall a kid's access, safety features (allergy filtering), or data export; cancellation as easy as signup; no ads, ever — you'd be selling family grocery and medical-adjacent data signals. Parent trust is the moat: one "gotcha" renewal costs you the recommendation chain that family apps live on.</p>
+  </div>
+  <div style="background:#1E293B;color:#E2E8F0;border-radius:10px;padding:20px 26px;margin-bottom:44px;font-size:13px">
+    <div style="font:600 11px 'Public Sans';letter-spacing:.08em;color:#94A3B8;margin-bottom:10px">BACK-OF-NAPKIN — EVERY NUMBER IS AN ASSUMPTION</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;font-family:ui-monospace,monospace">
+      <span>Installs, Y1 monthly avg (organic)</span><span style="text-align:right">1,000</span>
+      <span>D30 retention (utility apps)</span><span style="text-align:right">15%</span>
+      <span>Household conversion to Plus</span><span style="text-align:right">4%</span>
+      <span>Effective monthly ARPPU (annual mix)</span><span style="text-align:right">$3.75</span>
+      <span>MAU by end of Y1</span><span style="text-align:right">~1,800</span>
+      <span>Paying households</span><span style="text-align:right">~72</span>
+      <span style="border-top:1px solid #475569;padding-top:6px">Monthly revenue, gross</span><span style="text-align:right;border-top:1px solid #475569;padding-top:6px">~$270</span>
+      <span>After 15% store cut &amp; AI costs</span><span style="text-align:right">~$180/mo</span>
+    </div>
+    <p style="margin:12px 0 0;color:#94A3B8">Translation: year one is a hobby that pays for its own servers, not an income. The lever that changes this is install volume — which is why "Chalkboard, the app that draws your walks and eats school paperwork" matters more than any pricing knob. Sensitivity: 10× installs → ~$1,800/mo net.</p>
+  </div>
+
+  <h2 style="font:600 26px 'Newsreader',serif;margin:0 0 14px">E · Your decisions</h2>
+  <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:22px 26px;margin-bottom:32px">
+    <p style="margin:0 0 12px;font-size:14px;color:#64748B">Answer in chat by number. Everything unanswered stays exactly as Gemini specced it.</p>
+    <ol style="margin:0;padding-left:22px;font-size:15px;display:flex;flex-direction:column;gap:10px">
+      <li><strong>Appointments</strong> (finding 04): add the appointment subtype with driver + prep notes?</li>
+      <li><strong>Price memory</strong> (finding 06): pull it into MVP?</li>
+      <li><strong>Walks-first Health tab</strong> (finding 07): reframe with walk-shape drawing as the headline, workout engine kept below?</li>
+      <li><strong>Projects</strong> (finding 08): include in the prototype, or park in Phase 2?</li>
+      <li><strong>Name:</strong> Chalkboard, another candidate, or keep Bina's App?</li>
+      <li><strong>Monetization:</strong> free + Plus subscription okay as the working assumption?</li>
+    </ol>
+    <p style="margin:14px 0 0;font-size:14px;color:#64748B">Once you answer, I build the full interactive Android prototype — all 5 tabs, findings 01/02/03/05/10 already applied.</p>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

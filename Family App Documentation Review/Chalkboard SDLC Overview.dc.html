@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<x-import component-from-global-scope="deck-stage" from="./deck-stage.js" width="1920" height="1080" hint-size="100%,100%">
+
+<section data-label="Title" data-speaker-notes="Chalkboard SDLC plan overview. Solo build, native Android first, then iOS, on a self-hosted Go backend." style="background:#F8F9FA;display:flex;flex-direction:column;justify-content:center;padding:120px;font-family:'Public Sans',sans-serif;color:#1E293B">
+  <div style="display:flex;gap:10px;margin-bottom:28px"><span style="font:700 24px 'Public Sans';letter-spacing:.1em;background:#008080;color:#fff;padding:8px 18px;border-radius:6px">SDLC PLAN</span><span style="font:700 24px 'Public Sans';letter-spacing:.1em;background:#E9ECEF;color:#64748B;padding:8px 18px;border-radius:6px">DRAFT · AUG 1, 2026</span></div>
+  <h1 style="font:600 96px/1.1 'Newsreader',serif;margin:0 0 24px;max-width:1400px">Chalkboard — prototype to shipped app</h1>
+  <p style="font:500 30px 'Public Sans';color:#64748B;margin:0;max-width:1200px">Native Android first → iOS port · Go + Postgres on a self-hosted VPS · solo build, no fixed deadline</p>
+</section>
+
+<section data-label="Executive summary" data-speaker-notes="Product decisions are already settled in Plan Review. This deck covers the engineering plan to actually build and ship it, including the stack pivot to native + Go." style="background:#fff;display:flex;flex-direction:column;padding:100px 120px;font-family:'Public Sans',sans-serif;color:#1E293B">
+  <div style="font:700 24px 'Public Sans';letter-spacing:.1em;color:#008080;margin-bottom:16px">EXECUTIVE SUMMARY</div>
+  <h2 style="font:600 52px 'Newsreader',serif;margin:0 0 36px;max-width:1500px">Product scope is settled. This is how it gets built.</h2>
+  <div style="display:flex;gap:32px">
+    <div style="flex:1;background:#F8F9FA;border-radius:14px;padding:32px 36px">
+      <div style="font:700 24px 'Public Sans';color:#008080;margin-bottom:12px">Already decided</div>
+      <p style="font:400 24px/1.6 'Public Sans';margin:0;color:#334155">Read-only calendar sync, appointment subtype with driver &amp; prep notes, kid Requests lane, price memory, Projects tracker, simplified Adults/Kids roles, free + Plus monetization.</p>
+    </div>
+    <div style="flex:1;background:#F0FDFA;border-radius:14px;padding:32px 36px;border:2px solid #008080">
+      <div style="font:700 24px 'Public Sans';color:#008080;margin-bottom:12px">Stack pivot, this plan</div>
+      <p style="font:400 24px/1.6 'Public Sans';margin:0;color:#334155">Native Android (Kotlin/Compose) first, ported to native iOS (Swift/SwiftUI) — not Flutter — against a self-hosted Go + Postgres API. More native UI code, in exchange for platform-idiomatic UI and full backend control.</p>
+    </div>
+  </div>
+</section>
+
+<section data-label="Scope" data-speaker-notes="Ten epics lifted directly from the working prototype's tabs and flows. All ten are in the MVP." style="background:#F8F9FA;display:flex;flex-direction:column;padding:90px 120px;font-family:'Public Sans',sans-serif;color:#1E293B">
+  <div style="font:700 24px 'Public Sans';letter-spacing:.1em;color:#008080;margin-bottom:14px">A · SCOPE</div>
+  <h2 style="font:600 48px 'Newsreader',serif;margin:0 0 32px">Ten epics, all in the MVP</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;gap:16px">
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:20px;font:700 24px 'Public Sans';color:#1E293B;display:flex;align-items:center;min-height:100px">Onboarding &amp; household</div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:20px;font:700 24px 'Public Sans';color:#1E293B;display:flex;align-items:center;min-height:100px">Home</div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:20px;font:700 24px 'Public Sans';color:#1E293B;display:flex;align-items:center;min-height:100px">Inbox / Paper Pile</div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:20px;font:700 24px 'Public Sans';color:#1E293B;display:flex;align-items:center;min-height:100px">Cookbook</div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:20px;font:700 24px 'Public Sans';color:#1E293B;display:flex;align-items:center;min-height:100px">Calendar</div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:20px;font:700 24px 'Public Sans';color:#1E293B;display:flex;align-items:center;min-height:100px">Health</div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:20px;font:700 24px 'Public Sans';color:#1E293B;display:flex;align-items:center;min-height:100px">Projects</div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:20px;font:700 24px 'Public Sans';color:#1E293B;display:flex;align-items:center;min-height:100px">Chalky assistant</div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:20px;font:700 24px 'Public Sans';color:#1E293B;display:flex;align-items:center;min-height:100px">Settings &amp; Plus</div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:20px;font:700 24px 'Public Sans';color:#1E293B;display:flex;align-items:center;min-height:100px">Price memory</div>
+  </div>
+</section>
+
+<section data-label="Architecture" data-speaker-notes="Android and, later, iOS both talk to one Go API. Postgres enforces household isolation via row level security. One VPS runs the whole backend via Docker Compose." style="background:#fff;display:flex;flex-direction:column;padding:90px 120px;font-family:'Public Sans',sans-serif;color:#1E293B">
+  <div style="font:700 24px 'Public Sans';letter-spacing:.1em;color:#008080;margin-bottom:14px">B · ARCHITECTURE</div>
+  <h2 style="font:600 48px 'Newsreader',serif;margin:0 0 40px">One Go API, two native clients</h2>
+  <div style="display:flex;align-items:center;gap:24px">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div style="background:#F3EBFB;border:2px solid #6C3FB5;border-radius:12px;padding:22px 26px;font:700 24px 'Public Sans';color:#3B2E52;width:300px;text-align:center">Android client<br><span style="font:500 24px 'Public Sans';color:#6B5C87">Kotlin · Compose · Room</span></div>
+      <div style="background:#F3EBFB;border:2px dashed #B79ADF;border-radius:12px;padding:22px 26px;font:700 24px 'Public Sans';color:#3B2E52;width:300px;text-align:center">iOS client (M13)<br><span style="font:500 24px 'Public Sans';color:#6B5C87">Swift · SwiftUI · GRDB</span></div>
+    </div>
+    <div style="font:600 40px 'Public Sans';color:#CBD5E1">→</div>
+    <div style="background:#008080;border-radius:12px;padding:26px 32px;font:700 26px 'Public Sans';color:#fff;width:270px;text-align:center">Go API<br><span style="font:500 24px 'Public Sans';opacity:.85">chi · pgx · sqlc</span></div>
+    <div style="font:600 40px 'Public Sans';color:#CBD5E1">→</div>
+    <div style="background:#1E293B;border-radius:12px;padding:26px 32px;font:700 24px 'Public Sans';color:#fff;width:280px;text-align:center">Postgres + RLS<br><span style="font:500 24px 'Public Sans';opacity:.75">one household-per-row policy</span></div>
+  </div>
+  <div style="margin-top:48px;background:#F8F9FA;border-radius:12px;padding:26px 32px">
+    <div style="font:700 24px 'Public Sans';color:#64748B;letter-spacing:.06em;margin-bottom:10px">SELF-HOSTED ON ONE VPS · DOCKER COMPOSE</div>
+    <p style="font:400 24px/1.5 'Public Sans';margin:0;color:#334155">Caddy reverse proxy · object storage for receipts/documents · async worker for AI parsing, calendar polling &amp; reminders · read-only Google Calendar OAuth · offline-first sync with per-field merge on grocery check-offs</p>
+  </div>
+</section>
+
+<section data-label="Data model" data-speaker-notes="Core tables plus two spec bugs fixed before any code is written: the double primary key on recipe_steps, and ingredient matching via a canonical items table instead of raw strings." style="background:#F8F9FA;display:flex;flex-direction:column;padding:90px 120px;font-family:'Public Sans',sans-serif;color:#1E293B">
+  <div style="font:700 24px 'Public Sans';letter-spacing:.1em;color:#008080;margin-bottom:14px">C · DATA MODEL</div>
+  <h2 style="font:600 48px 'Newsreader',serif;margin:0 0 32px">Two bugs fixed before line one of code</h2>
+  <div style="display:flex;gap:24px;margin-bottom:32px">
+    <div style="flex:1;background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:28px 32px">
+      <div style="font:700 24px 'Public Sans';color:#B45309;margin-bottom:12px">recipe_steps had two primary keys</div>
+      <p style="font:400 24px/1.5 'Public Sans';margin:0;color:#334155">Invalid SQL. Fix: one <code>id</code> primary key; <code>(recipe_id, step_number)</code> becomes a UNIQUE constraint.</p>
+    </div>
+    <div style="flex:1;background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:28px 32px">
+      <div style="font:700 24px 'Public Sans';color:#B45309;margin-bottom:12px">Matching joined on ingredient_name strings</div>
+      <p style="font:400 24px/1.5 'Public Sans';margin:0;color:#334155">"Chicken breast" ≠ "Kirkland chicken breasts." Fix: a <code>canonical_items</code> table both pantry and recipes reference.</p>
+    </div>
+  </div>
+  <p style="font:400 24px/1.6 'Public Sans';margin:0;color:#334155;max-width:1600px">Core tables: households, users, pantry_items, canonical_items, grocery_list_items, requests, recipes + ingredients + steps, price_history, calendar_events (incl. the appointment subtype), projects + steps + supply_items, health_logs, workouts, pet_walks, documents, notifications, subscriptions.</p>
+</section>
+
+<section data-label="Design system" data-speaker-notes="Colors and type pulled directly from the working prototype, to be rebuilt as native Compose and SwiftUI theme files." style="background:#fff;display:flex;flex-direction:column;padding:90px 120px;font-family:'Public Sans',sans-serif;color:#1E293B">
+  <div style="font:700 24px 'Public Sans';letter-spacing:.1em;color:#008080;margin-bottom:14px">D · DESIGN SYSTEM</div>
+  <h2 style="font:600 48px 'Newsreader',serif;margin:0 0 36px">Pulled from the working prototype</h2>
+  <div style="display:flex;gap:20px;margin-bottom:40px">
+    <div style="width:140px"><div style="height:90px;border-radius:12px;background:#6C3FB5"></div><div style="font:600 24px 'Public Sans';margin-top:8px;text-align:center;color:#64748B">#6C3FB5</div></div>
+    <div style="width:140px"><div style="height:90px;border-radius:12px;background:#8A5BCB"></div><div style="font:600 24px 'Public Sans';margin-top:8px;text-align:center;color:#64748B">#8A5BCB</div></div>
+    <div style="width:140px"><div style="height:90px;border-radius:12px;background:#F3EBFB;border:1px solid #E2D3F3"></div><div style="font:600 24px 'Public Sans';margin-top:8px;text-align:center;color:#64748B">#F3EBFB</div></div>
+    <div style="width:140px"><div style="height:90px;border-radius:12px;background:#FBEFD2"></div><div style="font:600 24px 'Public Sans';margin-top:8px;text-align:center;color:#64748B">#FBEFD2</div></div>
+    <div style="width:140px"><div style="height:90px;border-radius:12px;background:#3B2E52"></div><div style="font:600 24px 'Public Sans';margin-top:8px;text-align:center;color:#64748B">#3B2E52</div></div>
+  </div>
+  <p style="font:400 24px/1.6 'Public Sans';margin:0 0 14px;max-width:1600px"><strong>Type:</strong> Nunito (600/700/800) for UI text, Caveat for the handwritten chalkboard accent — both ship as bundled custom fonts in Compose and SwiftUI.</p>
+  <p style="font:400 24px/1.6 'Public Sans';margin:0;max-width:1600px;color:#334155"><strong>Components to rebuild natively:</strong> segmented control, 5-tab bottom nav, accent-bar stat cards, pill badges, quick-action row, chat sheet, month calendar grid. 44px minimum tap target throughout.</p>
+</section>
+
+<section data-label="Roadmap" data-speaker-notes="Thirteen milestones. Android ships as a real usable app for the family before iOS work even starts." style="background:#F8F9FA;display:flex;flex-direction:column;padding:90px 120px;font-family:'Public Sans',sans-serif;color:#1E293B">
+  <div style="font:700 24px 'Public Sans';letter-spacing:.1em;color:#008080;margin-bottom:14px">E · ROADMAP</div>
+  <h2 style="font:600 48px 'Newsreader',serif;margin:0 0 8px">Android MVP: ≈ 26–32 weeks solo</h2>
+  <p style="font:500 24px 'Public Sans';color:#64748B;margin:0 0 32px">Sized in effort, not dates. iOS port (M13) adds 10–14 more weeks once Android ships.</p>
+  <div style="display:flex;gap:14px">
+    <div style="flex:1;background:#fff;border-radius:12px;padding:24px;border-top:6px solid #008080">
+      <div style="font:700 24px 'Public Sans';color:#008080;margin-bottom:12px">FOUNDATION — M0–M2</div>
+      <p style="font:400 24px/1.6 'Public Sans';margin:0;color:#334155">Discovery sign-off → Go API + auth scaffold → offline sync engine</p>
+    </div>
+    <div style="flex:1;background:#fff;border-radius:12px;padding:24px;border-top:6px solid #6C3FB5">
+      <div style="font:700 24px 'Public Sans';color:#6C3FB5;margin-bottom:12px">CORE FEATURES — M3–M9</div>
+      <p style="font:400 24px/1.6 'Public Sans';margin:0;color:#334155">Home → Paper Pile → Cookbook → Calendar → Tasks → Health → Projects</p>
+    </div>
+    <div style="flex:1;background:#fff;border-radius:12px;padding:24px;border-top:6px solid #B45309">
+      <div style="font:700 24px 'Public Sans';color:#B45309;margin-bottom:12px">POLISH — M10–M12</div>
+      <p style="font:400 24px/1.6 'Public Sans';margin:0;color:#334155">Chalky assistant → Settings/RBAC/Plus billing → price memory + hardening</p>
+    </div>
+  </div>
+</section>
+
+<section data-label="Release" data-speaker-notes="Play Store phased rollout, then a TestFlight beta and App Store submission for iOS once feature parity is reached." style="background:#fff;display:flex;flex-direction:column;padding:90px 120px;font-family:'Public Sans',sans-serif;color:#1E293B">
+  <div style="font:700 24px 'Public Sans';letter-spacing:.1em;color:#008080;margin-bottom:14px">F · RELEASE PLAN</div>
+  <h2 style="font:600 48px 'Newsreader',serif;margin:0 0 36px">Android live, then port to iOS</h2>
+  <div style="display:flex;gap:16px;align-items:stretch">
+    <div style="flex:1;background:#F8F9FA;border-radius:12px;padding:24px;text-align:center;display:flex;align-items:center;justify-content:center"><div style="font:700 24px 'Public Sans'">Internal test</div></div>
+    <div style="align-self:center;font:700 28px 'Public Sans';color:#CBD5E1">→</div>
+    <div style="flex:1;background:#F8F9FA;border-radius:12px;padding:24px;text-align:center"><div style="font:700 24px 'Public Sans'">Closed beta</div><div style="font:400 24px 'Public Sans';color:#64748B;margin-top:8px">family + friends, 2–4 wks</div></div>
+    <div style="align-self:center;font:700 28px 'Public Sans';color:#CBD5E1">→</div>
+    <div style="flex:1;background:#F8F9FA;border-radius:12px;padding:24px;text-align:center"><div style="font:700 24px 'Public Sans'">Staged rollout</div><div style="font:400 24px 'Public Sans';color:#64748B;margin-top:8px">5% → 20% → 100%</div></div>
+    <div style="align-self:center;font:700 28px 'Public Sans';color:#CBD5E1">→</div>
+    <div style="flex:1;background:#008080;border-radius:12px;padding:24px;text-align:center;color:#fff"><div style="font:700 24px 'Public Sans'">M13: iOS</div><div style="font:400 24px 'Public Sans';opacity:.85;margin-top:8px">TestFlight → App Store</div></div>
+  </div>
+  <p style="font:400 24px/1.6 'Public Sans';margin:36px 0 0;color:#334155">Store listing, kids'/health-data privacy disclosures, and end-to-end Play Billing testing are all done before closed beta opens — feature parity between platforms stays the bar before adding anything new.</p>
+</section>
+
+<section data-label="Post-launch" data-speaker-notes="Solo-ops-sized monitoring and backups, ad-free privacy-respecting analytics, and a feedback loop into an already-known Phase 2 backlog." style="background:#F8F9FA;display:flex;flex-direction:column;padding:90px 120px;font-family:'Public Sans',sans-serif;color:#1E293B">
+  <div style="font:700 24px 'Public Sans';letter-spacing:.1em;color:#008080;margin-bottom:14px">G · POST-LAUNCH OPS</div>
+  <h2 style="font:600 48px 'Newsreader',serif;margin:0 0 36px">Solo-sized ops, ad-free by policy</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:26px 30px"><div style="font:700 24px 'Public Sans';color:#008080;margin-bottom:10px">Reliability</div><p style="font:400 24px/1.5 'Public Sans';margin:0;color:#334155">Crash reporting, API uptime monitoring, nightly off-box Postgres backups, log rotation</p></div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:26px 30px"><div style="font:700 24px 'Public Sans';color:#008080;margin-bottom:10px">Analytics</div><p style="font:400 24px/1.5 'Public Sans';margin:0;color:#334155">Self-hosted/privacy-respecting or none at all — no ad SDKs, ever</p></div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:26px 30px"><div style="font:700 24px 'Public Sans';color:#008080;margin-bottom:10px">Feedback loop</div><p style="font:400 24px/1.5 'Public Sans';margin:0;color:#334155">Closed-beta households are the first backlog source</p></div>
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:26px 30px"><div style="font:700 24px 'Public Sans';color:#008080;margin-bottom:10px">Phase 2, already known</div><p style="font:400 24px/1.5 'Public Sans';margin:0;color:#334155">Full budget analytics · walk-shape-drawing Health reframe · finer-grained RBAC</p></div>
+  </div>
+</section>
+
+<section data-label="Risks" data-speaker-notes="Four real risks and how each is mitigated by the plan itself, not by adding process." style="background:#fff;display:flex;flex-direction:column;padding:90px 120px;font-family:'Public Sans',sans-serif;color:#1E293B">
+  <div style="font:700 24px 'Public Sans';letter-spacing:.1em;color:#008080;margin-bottom:14px">I · RISKS &amp; MITIGATIONS</div>
+  <h2 style="font:600 48px 'Newsreader',serif;margin:0 0 36px">What could go wrong, and the guard already in the plan</h2>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;gap:20px;background:#F8F9FA;border-radius:10px;padding:20px 26px"><div style="width:540px;font:700 24px 'Public Sans'">Two native codebases double UI maintenance</div><div style="flex:1;font:400 24px/1.5 'Public Sans';color:#334155">Go API is the single source of truth for logic; iOS is a screen-by-screen port after Android is proven</div></div>
+    <div style="display:flex;gap:20px;background:#F8F9FA;border-radius:10px;padding:20px 26px"><div style="width:540px;font:700 24px 'Public Sans'">Self-hosted VPS is a solo ops burden</div><div style="flex:1;font:400 24px/1.5 'Public Sans';color:#334155">One VPS, one reverse proxy, automated backups from M1; managed-Postgres fallback documented</div></div>
+    <div style="display:flex;gap:20px;background:#F8F9FA;border-radius:10px;padding:20px 26px"><div style="width:540px;font:700 24px 'Public Sans'">AI parsing cost scales with usage</div><div style="flex:1;font:400 24px/1.5 'Public Sans';color:#334155">Free-tier scan cap (3/month) throttles cost from day one</div></div>
+    <div style="display:flex;gap:20px;background:#F8F9FA;border-radius:10px;padding:20px 26px"><div style="width:540px;font:700 24px 'Public Sans'">No fixed deadline can drift indefinitely</div><div style="flex:1;font:400 24px/1.5 'Public Sans';color:#334155">Tracked by milestone, not date; Android MVP ships to the family before iOS work starts</div></div>
+  </div>
+</section>
+
+<section data-label="Next steps" data-speaker-notes="Closing slide. Discovery sign-off is the only remaining gate before implementation starts." style="background:#008080;display:flex;flex-direction:column;justify-content:center;padding:120px;font-family:'Public Sans',sans-serif;color:#fff">
+  <div style="font:700 24px 'Public Sans';letter-spacing:.1em;opacity:.85;margin-bottom:24px">NEXT STEPS</div>
+  <h2 style="font:600 56px 'Newsreader',serif;margin:0 0 40px;max-width:1400px">Sign off on M0, then start building.</h2>
+  <div style="display:flex;gap:40px;font:500 24px 'Public Sans'">
+    <div>1 · Confirm data model &amp; NFRs (M0)</div>
+    <div>2 · Stand up Go API + Android scaffold (M1)</div>
+    <div>3 · Ship the offline sync engine (M2)</div>
+  </div>
+</section>
+
+</x-import>
+</x-dc>
+</body>
+</html>
