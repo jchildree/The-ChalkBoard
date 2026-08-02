@@ -162,7 +162,11 @@ func (s *Store) AcceptInvite(ctx context.Context, code, email, displayName, pass
 	).Scan(&userID, &householdID)
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {
-		return Session{}, fmt.Errorf("%w: %s", ErrInvite, pgErr.Message)
+		// Join so the result satisfies errors.Is(err, ErrInvite) AND still
+		// exposes the original *pgconn.PgError (with its SQLSTATE) via
+		// errors.As, letting callers distinguish a 23505 unique violation
+		// from a RAISE'd invalid/used/expired invite (P0001).
+		return Session{}, errors.Join(ErrInvite, pgErr)
 	}
 	if err != nil {
 		return Session{}, err

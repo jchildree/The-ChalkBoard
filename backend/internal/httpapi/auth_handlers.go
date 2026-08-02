@@ -82,18 +82,10 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 }
 
 // isUniqueViolation reports whether err is (or wraps) a Postgres unique
-// constraint violation. It handles both a raw *pgconn.PgError and the auth
-// store's text-wrapped ErrInvite, whose message carries the pg detail.
+// constraint violation.
 func isUniqueViolation(err error) bool {
 	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) {
-		return pgErr.Code == uniqueViolation
-	}
-	// AcceptInvite collapses any pg error into ErrInvite with the message
-	// text appended, so the SQLSTATE struct is gone; fall back to matching
-	// the standard unique-violation phrasing.
-	return errors.Is(err, auth.ErrInvite) &&
-		strings.Contains(err.Error(), "duplicate key value")
+	return errors.As(err, &pgErr) && pgErr.Code == uniqueViolation
 }
 
 func (s *Server) handleSignup(w http.ResponseWriter, r *http.Request) {
@@ -236,6 +228,9 @@ func (s *Server) handleAcceptInvite(w http.ResponseWriter, r *http.Request) {
 
 	sess, err := s.store.AcceptInvite(r.Context(), code, email, displayName, password)
 	if err != nil {
+		// A duplicate-email error is both a 23505 PgError and ErrInvite, so
+		// the unique-violation check must precede the generic ErrInvite
+		// branch for 409 to win over 400.
 		if isUniqueViolation(err) {
 			writeJSON(w, http.StatusConflict, map[string]string{"error": "email already registered"})
 			return

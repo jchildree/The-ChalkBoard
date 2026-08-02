@@ -172,9 +172,10 @@ func TestIntegrationLogoutRevokesSession(t *testing.T) {
 func TestIntegrationInviteFlow(t *testing.T) {
 	h := integrationServer(t)
 
+	inviterEmail := uniqueEmail("inviter")
 	_, body, _ := do(t, h, http.MethodPost, "/v1/households", "", map[string]string{
 		"household_name": "House Invite",
-		"email":          uniqueEmail("inviter"),
+		"email":          inviterEmail,
 		"display_name":   "Ivan",
 		"password":       "hunter2hunter2",
 	})
@@ -233,6 +234,23 @@ func TestIntegrationInviteFlow(t *testing.T) {
 	})
 	if code != http.StatusBadRequest {
 		t.Fatalf("bad-code invite status = %d, want 400", code)
+	}
+	assertNoPgLeak(t, raw)
+
+	code, body, _ = do(t, h, http.MethodPost, "/v1/invites", token, map[string]string{"role": "adult"})
+	if code != http.StatusCreated {
+		t.Fatalf("create dup-email invite status = %d, want 201", code)
+	}
+	dupInviteCode := body["code"]
+
+	code, _, raw = do(t, h, http.MethodPost, "/v1/invites/accept", "", map[string]string{
+		"code":         dupInviteCode,
+		"email":        inviterEmail,
+		"display_name": "Ida4",
+		"password":     "hunter2hunter2",
+	})
+	if code != http.StatusConflict {
+		t.Fatalf("duplicate-email accept status = %d, want 409", code)
 	}
 	assertNoPgLeak(t, raw)
 }
