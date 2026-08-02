@@ -7,3 +7,6 @@
 
 # Transient workflow checkpoints
 .claude/state/*-progress.*
+
+# Local secrets
+.env

@@ -55,11 +55,20 @@ paginated documents) are the authoritative authoring docs.
 
 ## Build, run, test
 
-None in-repo yet. A `.dc.html` renders in a browser through the omelette host;
-`support.js` is rebuilt upstream (`cd dc-runtime && bun run build`), not here.
+Planning docs render in a browser through the omelette host; `support.js` is
+rebuilt upstream (`cd dc-runtime && bun run build`), not here.
 
-Once M1 scaffolding lands (Go API + Android app per the SDLC plan), add the
-concrete build/run/test commands to this section.
+Backend (`backend/`, M1 skeleton -- see `backend/README.md`):
+
+- Run the stack: `cp .env.example .env && docker compose up --build`
+  (Postgres + Go API + Caddy). Health: `http://localhost:8080/healthz`.
+- Build + test without local Go:
+  `docker run --rm -v "$PWD/backend":/src -w /src golang:1.23-alpine sh -c
+  "go mod tidy && go vet ./... && go build ./... && go test ./..."`.
+- `go.sum` is generated on the first `go mod tidy`.
+
+Android app is not scaffolded yet (M1 remainder). Add its Gradle build/run
+commands here when it lands.
 
 ## Agent skills
 
