@@ -1,0 +1,187 @@
+package auth
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/chalkboard/api/internal/db"
+)
+
+const (
+	sessionTTL = 30 * 24 * time.Hour
+	inviteTTL  = 7 * 24 * time.Hour
+)
+
+var (
+	ErrInvalidCredentials = errors.New("invalid credentials")
+	ErrInvalidSession     = errors.New("invalid session")
+	ErrInvite             = errors.New("invite error")
+)
+
+type Session struct {
+	Token       string
+	UserID      string
+	HouseholdID string
+}
+
+type Principal struct {
+	UserID      string
+	HouseholdID string
+}
+
+type Invite struct {
+	ID   string
+	Code string
+}
+
+type Store struct {
+	pool *pgxpool.Pool
+}
+
+func NewStore(pool *pgxpool.Pool) *Store {
+	return &Store{pool: pool}
+}
+
+func (s *Store) Signup(ctx context.Context, householdName, email, displayName, password string) (Session, error) {
+	hash, err := HashPassword(password)
+	if err != nil {
+		return Session{}, err
+	}
+
+	var householdID, userID string
+	err = s.pool.QueryRow(ctx,
+		"SELECT household_id, user_id FROM signup_household($1, $2, $3, $4)",
+		householdName, email, displayName, hash,
+	).Scan(&householdID, &userID)
+	if err != nil {
+		return Session{}, err
+	}
+
+	return s.createSession(ctx, householdID, userID)
+}
+
+func (s *Store) Login(ctx context.Context, email, password string) (Session, error) {
+	var userID, householdID string
+	var passwordHash *string
+	err := s.pool.QueryRow(ctx,
+		"SELECT user_id, household_id, password_hash FROM login_lookup($1)",
+		email,
+	).Scan(&userID, &householdID, &passwordHash)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Session{}, ErrInvalidCredentials
+	}
+	if err != nil {
+		return Session{}, err
+	}
+
+	if passwordHash == nil || !CheckPassword(*passwordHash, password) {
+		return Session{}, ErrInvalidCredentials
+	}
+
+	return s.createSession(ctx, householdID, userID)
+}
+
+func (s *Store) Authenticate(ctx context.Context, plaintextToken string) (Principal, error) {
+	var userID, householdID string
+	var expiresAt time.Time
+	err := s.pool.QueryRow(ctx,
+		"SELECT user_id, household_id, expires_at FROM session_lookup($1)",
+		HashToken(plaintextToken),
+	).Scan(&userID, &householdID, &expiresAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Principal{}, ErrInvalidSession
+	}
+	if err != nil {
+		return Principal{}, err
+	}
+
+	if !expiresAt.After(time.Now()) {
+		return Principal{}, ErrInvalidSession
+	}
+
+	return Principal{UserID: userID, HouseholdID: householdID}, nil
+}
+
+func (s *Store) Logout(ctx context.Context, householdID, plaintextToken string) error {
+	return db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, "DELETE FROM sessions WHERE token_hash = $1", HashToken(plaintextToken))
+		return err
+	})
+}
+
+func (s *Store) CreateInvite(ctx context.Context, householdID, email, role string) (Invite, error) {
+	if role != "adult" && role != "kid" {
+		return Invite{}, fmt.Errorf("invalid role: %q", role)
+	}
+
+	code, err := newInviteCode()
+	if err != nil {
+		return Invite{}, err
+	}
+
+	var emailArg any
+	if email != "" {
+		emailArg = email
+	}
+
+	var id string
+	err = db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			"INSERT INTO invites (household_id, code, email, role, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+			householdID, code, emailArg, role, time.Now().Add(inviteTTL),
+		).Scan(&id)
+	})
+	if err != nil {
+		return Invite{}, err
+	}
+
+	return Invite{ID: id, Code: code}, nil
+}
+
+func (s *Store) AcceptInvite(ctx context.Context, code, email, displayName, password string) (Session, error) {
+	hash, err := HashPassword(password)
+	if err != nil {
+		return Session{}, err
+	}
+
+	var userID, householdID string
+	err = s.pool.QueryRow(ctx,
+		"SELECT user_id, household_id FROM accept_invite($1, $2, $3, $4)",
+		code, email, displayName, hash,
+	).Scan(&userID, &householdID)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		return Session{}, fmt.Errorf("%w: %s", ErrInvite, pgErr.Message)
+	}
+	if err != nil {
+		return Session{}, err
+	}
+
+	return s.createSession(ctx, householdID, userID)
+}
+
+func (s *Store) createSession(ctx context.Context, householdID, userID string) (Session, error) {
+	plaintext, tokenHash, err := NewSessionToken()
+	if err != nil {
+		return Session{}, err
+	}
+
+	err = db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx,
+			"INSERT INTO sessions (token_hash, user_id, household_id, expires_at) VALUES ($1, $2, $3, $4)",
+			tokenHash, userID, householdID, time.Now().Add(sessionTTL),
+		)
+		return err
+	})
+	if err != nil {
+		return Session{}, err
+	}
+
+	return Session{Token: plaintext, UserID: userID, HouseholdID: householdID}, nil
+}

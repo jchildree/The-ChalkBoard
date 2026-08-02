@@ -10,9 +10,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
+	"github.com/chalkboard/api/internal/auth"
 	"github.com/chalkboard/api/internal/config"
+	"github.com/chalkboard/api/internal/db"
 	"github.com/chalkboard/api/internal/httpapi"
 )
 
@@ -31,15 +31,17 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	pool, err := db.NewPool(ctx, cfg.DatabaseURL, cfg.DBAppRole)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
 
+	store := auth.NewStore(pool)
+
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           httpapi.NewServer(pool).Router(),
+		Handler:           httpapi.NewServer(pool, store).Router(),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

@@ -8,7 +8,7 @@ import (
 )
 
 func TestHandleLive(t *testing.T) {
-	s := NewServer(nil)
+	s := NewServer(nil, nil)
 	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
 	rec := httptest.NewRecorder()
 

@@ -4,19 +4,27 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/chalkboard/api/internal/auth"
 )
 
+type ctxKey int
+
+const principalKey ctxKey = iota
+
 type Server struct {
-	pool *pgxpool.Pool
+	pool  *pgxpool.Pool
+	store *auth.Store
 }
 
-func NewServer(pool *pgxpool.Pool) *Server {
-	return &Server{pool: pool}
+func NewServer(pool *pgxpool.Pool, store *auth.Store) *Server {
+	return &Server{pool: pool, store: store}
 }
 
 func (s *Server) Router() http.Handler {
@@ -28,6 +36,31 @@ func (s *Server) Router() http.Handler {
 	r.Get("/healthz", s.handleLive)
 	r.Get("/readyz", s.handleReady)
 	return r
+}
+
+func (s *Server) requireAuth(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		header := r.Header.Get("Authorization")
+		token, ok := strings.CutPrefix(header, "Bearer ")
+		if !ok || token == "" {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+			return
+		}
+
+		principal, err := s.store.Authenticate(r.Context(), token)
+		if err != nil {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+			return
+		}
+
+		ctx := context.WithValue(r.Context(), principalKey, principal)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+func PrincipalFrom(ctx context.Context) (auth.Principal, bool) {
+	p, ok := ctx.Value(principalKey).(auth.Principal)
+	return p, ok
 }
 
 func (s *Server) handleLive(w http.ResponseWriter, _ *http.Request) {
