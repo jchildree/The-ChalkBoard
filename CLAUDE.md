@@ -67,8 +67,11 @@ Backend (`backend/`, M1 skeleton -- see `backend/README.md`):
   "go mod tidy && go vet ./... && go build ./... && go test ./..."`.
 - `go.sum` is generated on the first `go mod tidy`.
 
-Android app is not scaffolded yet (M1 remainder). Add its Gradle build/run
-commands here when it lands.
+Android (`android/`, M1 skeleton -- see `android/README.md`): Kotlin + Compose
++ Room. Open `android/` in Android Studio (first sync generates the Gradle
+wrapper, which is not committed) or run `gradle wrapper && ./gradlew
+:app:assembleDebug`. No Android SDK on the build box, so this module is not
+CI-verified here.
 
 ## Agent skills
 
