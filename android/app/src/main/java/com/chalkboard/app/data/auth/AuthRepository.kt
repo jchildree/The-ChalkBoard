@@ -16,7 +16,7 @@ sealed class AuthResult {
 }
 
 sealed class InviteResult {
-    data class Success(val code: String) : InviteResult()
+    data class Success(val id: String, val code: String) : InviteResult()
     data class Error(val message: String) : InviteResult()
 }
 
@@ -79,7 +79,7 @@ class AuthRepository(
             when (response.code()) {
                 201 -> {
                     val body = response.body() ?: return InviteResult.Error("empty response")
-                    InviteResult.Success(body.code)
+                    InviteResult.Success(body.id, body.code)
                 }
                 else -> InviteResult.Error("invite failed: ${response.code()}")
             }

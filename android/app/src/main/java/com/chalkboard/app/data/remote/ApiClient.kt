@@ -1,5 +1,6 @@
 package com.chalkboard.app.data.remote
 
+import com.chalkboard.app.BuildConfig
 import com.chalkboard.app.data.auth.TokenStore
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import kotlinx.coroutines.flow.first
@@ -26,7 +27,7 @@ fun buildApi(tokenStore: TokenStore, baseUrl: String = "http://10.0.2.2:8080/"):
     }
 
     val logging = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+        level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
     }
 
     val client = OkHttpClient.Builder()
