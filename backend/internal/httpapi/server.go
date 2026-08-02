@@ -35,6 +35,7 @@ func (s *Server) Router() http.Handler {
 
 	r.Get("/healthz", s.handleLive)
 	r.Get("/readyz", s.handleReady)
+	s.mountV1(r)
 	return r
 }
 

@@ -1,0 +1,257 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"errors"
+	"log"
+	"net/http"
+	"strings"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/chalkboard/api/internal/auth"
+)
+
+const maxBodyBytes = 1 << 20 // 1 MiB
+const minPasswordLen = 8
+
+// uniqueViolation is the Postgres SQLSTATE for a unique constraint violation.
+const uniqueViolation = "23505"
+
+// sessionResponse is the shape returned by sign-up, login, and accept-invite.
+type sessionResponse struct {
+	Token       string `json:"token"`
+	UserID      string `json:"user_id"`
+	HouseholdID string `json:"household_id"`
+}
+
+type signupRequest struct {
+	HouseholdName string `json:"household_name"`
+	Email         string `json:"email"`
+	DisplayName   string `json:"display_name"`
+	Password      string `json:"password"`
+}
+
+type loginRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+type createInviteRequest struct {
+	Email string `json:"email"`
+	Role  string `json:"role"`
+}
+
+type inviteResponse struct {
+	ID   string `json:"id"`
+	Code string `json:"code"`
+}
+
+type acceptInviteRequest struct {
+	Code        string `json:"code"`
+	Email       string `json:"email"`
+	DisplayName string `json:"display_name"`
+	Password    string `json:"password"`
+}
+
+// mountV1 wires the /v1 auth and invite endpoints onto the router.
+func (s *Server) mountV1(r chi.Router) {
+	r.Route("/v1", func(r chi.Router) {
+		r.Post("/households", s.handleSignup)
+		r.Post("/auth/login", s.handleLogin)
+		r.Post("/invites/accept", s.handleAcceptInvite)
+
+		r.Group(func(r chi.Router) {
+			r.Use(s.requireAuth)
+			r.Post("/auth/logout", s.handleLogout)
+			r.Post("/invites", s.handleCreateInvite)
+		})
+	})
+}
+
+// decodeJSON reads a size-limited JSON body into dst. It returns false and
+// writes a 400 with a fixed message when the body is malformed.
+func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+	if err := json.NewDecoder(r.Body).Decode(dst); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
+		return false
+	}
+	return true
+}
+
+// isUniqueViolation reports whether err is (or wraps) a Postgres unique
+// constraint violation. It handles both a raw *pgconn.PgError and the auth
+// store's text-wrapped ErrInvite, whose message carries the pg detail.
+func isUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		return pgErr.Code == uniqueViolation
+	}
+	// AcceptInvite collapses any pg error into ErrInvite with the message
+	// text appended, so the SQLSTATE struct is gone; fall back to matching
+	// the standard unique-violation phrasing.
+	return errors.Is(err, auth.ErrInvite) &&
+		strings.Contains(err.Error(), "duplicate key value")
+}
+
+func (s *Server) handleSignup(w http.ResponseWriter, r *http.Request) {
+	var req signupRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+
+	householdName := strings.TrimSpace(req.HouseholdName)
+	email := strings.TrimSpace(req.Email)
+	displayName := strings.TrimSpace(req.DisplayName)
+	password := req.Password
+
+	if householdName == "" || email == "" || displayName == "" || password == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "all fields are required"})
+		return
+	}
+	if len(password) < minPasswordLen {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "password too short"})
+		return
+	}
+
+	sess, err := s.store.Signup(r.Context(), householdName, email, displayName, password)
+	if err != nil {
+		if isUniqueViolation(err) {
+			writeJSON(w, http.StatusConflict, map[string]string{"error": "email already registered"})
+			return
+		}
+		log.Printf("signup: %v", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+		return
+	}
+
+	writeJSON(w, http.StatusCreated, sessionResponse{
+		Token:       sess.Token,
+		UserID:      sess.UserID,
+		HouseholdID: sess.HouseholdID,
+	})
+}
+
+func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
+	var req loginRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+
+	email := strings.TrimSpace(req.Email)
+	password := req.Password
+	if email == "" || password == "" {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid credentials"})
+		return
+	}
+
+	sess, err := s.store.Login(r.Context(), email, password)
+	if err != nil {
+		if errors.Is(err, auth.ErrInvalidCredentials) {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid credentials"})
+			return
+		}
+		log.Printf("login: %v", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, sessionResponse{
+		Token:       sess.Token,
+		UserID:      sess.UserID,
+		HouseholdID: sess.HouseholdID,
+	})
+}
+
+func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
+	principal, ok := PrincipalFrom(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+
+	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if err := s.store.Logout(r.Context(), principal.HouseholdID, token); err != nil {
+		log.Printf("logout: %v", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) handleCreateInvite(w http.ResponseWriter, r *http.Request) {
+	principal, ok := PrincipalFrom(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+
+	var req createInviteRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+
+	email := strings.TrimSpace(req.Email)
+	role := strings.TrimSpace(req.Role)
+	if role == "" {
+		role = "adult"
+	}
+	if role != "adult" && role != "kid" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid role"})
+		return
+	}
+
+	inv, err := s.store.CreateInvite(r.Context(), principal.HouseholdID, email, role)
+	if err != nil {
+		log.Printf("create invite: %v", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+		return
+	}
+
+	writeJSON(w, http.StatusCreated, inviteResponse{ID: inv.ID, Code: inv.Code})
+}
+
+func (s *Server) handleAcceptInvite(w http.ResponseWriter, r *http.Request) {
+	var req acceptInviteRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+
+	code := strings.TrimSpace(req.Code)
+	email := strings.TrimSpace(req.Email)
+	displayName := strings.TrimSpace(req.DisplayName)
+	password := req.Password
+
+	if code == "" || email == "" || displayName == "" || password == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "all fields are required"})
+		return
+	}
+	if len(password) < minPasswordLen {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "password too short"})
+		return
+	}
+
+	sess, err := s.store.AcceptInvite(r.Context(), code, email, displayName, password)
+	if err != nil {
+		if isUniqueViolation(err) {
+			writeJSON(w, http.StatusConflict, map[string]string{"error": "email already registered"})
+			return
+		}
+		if errors.Is(err, auth.ErrInvite) {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid or expired invite"})
+			return
+		}
+		log.Printf("accept invite: %v", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+		return
+	}
+
+	writeJSON(w, http.StatusCreated, sessionResponse{
+		Token:       sess.Token,
+		UserID:      sess.UserID,
+		HouseholdID: sess.HouseholdID,
+	})
+}
