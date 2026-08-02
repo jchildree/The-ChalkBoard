@@ -1,0 +1,113 @@
+package com.chalkboard.app.data.auth
+
+import com.chalkboard.app.data.remote.AcceptInviteRequest
+import com.chalkboard.app.data.remote.ChalkboardApi
+import com.chalkboard.app.data.remote.CreateInviteRequest
+import com.chalkboard.app.data.remote.LoginRequest
+import com.chalkboard.app.data.remote.SignupRequest
+import kotlinx.coroutines.flow.Flow
+
+sealed class AuthResult {
+    data class Success(val token: String, val userId: String, val householdId: String) : AuthResult()
+    object InvalidCredentials : AuthResult()
+    object Duplicate : AuthResult()
+    object InvalidInvite : AuthResult()
+    data class Error(val message: String) : AuthResult()
+}
+
+sealed class InviteResult {
+    data class Success(val code: String) : InviteResult()
+    data class Error(val message: String) : InviteResult()
+}
+
+class AuthRepository(
+    private val api: ChalkboardApi,
+    private val tokenStore: TokenStore,
+) {
+    val isLoggedIn: Flow<Boolean> = tokenStore.isLoggedIn
+
+    suspend fun signup(
+        householdName: String,
+        email: String,
+        displayName: String,
+        password: String,
+    ): AuthResult {
+        return try {
+            val response = api.signup(SignupRequest(householdName, email, displayName, password))
+            when (response.code()) {
+                201 -> {
+                    val body = response.body() ?: return AuthResult.Error("empty response")
+                    tokenStore.saveSession(body.token, body.userId, body.householdId)
+                    AuthResult.Success(body.token, body.userId, body.householdId)
+                }
+                409 -> AuthResult.Duplicate
+                else -> AuthResult.Error("signup failed: ${response.code()}")
+            }
+        } catch (e: Exception) {
+            AuthResult.Error(e.message ?: "network error")
+        }
+    }
+
+    suspend fun login(email: String, password: String): AuthResult {
+        return try {
+            val response = api.login(LoginRequest(email, password))
+            when (response.code()) {
+                200 -> {
+                    val body = response.body() ?: return AuthResult.Error("empty response")
+                    tokenStore.saveSession(body.token, body.userId, body.householdId)
+                    AuthResult.Success(body.token, body.userId, body.householdId)
+                }
+                401 -> AuthResult.InvalidCredentials
+                else -> AuthResult.Error("login failed: ${response.code()}")
+            }
+        } catch (e: Exception) {
+            AuthResult.Error(e.message ?: "network error")
+        }
+    }
+
+    suspend fun logout() {
+        try {
+            api.logout()
+        } finally {
+            tokenStore.clear()
+        }
+    }
+
+    suspend fun createInvite(email: String? = null, role: String? = null): InviteResult {
+        return try {
+            val response = api.createInvite(CreateInviteRequest(email, role))
+            when (response.code()) {
+                201 -> {
+                    val body = response.body() ?: return InviteResult.Error("empty response")
+                    InviteResult.Success(body.code)
+                }
+                else -> InviteResult.Error("invite failed: ${response.code()}")
+            }
+        } catch (e: Exception) {
+            InviteResult.Error(e.message ?: "network error")
+        }
+    }
+
+    suspend fun acceptInvite(
+        code: String,
+        email: String,
+        displayName: String,
+        password: String,
+    ): AuthResult {
+        return try {
+            val response = api.acceptInvite(AcceptInviteRequest(code, email, displayName, password))
+            when (response.code()) {
+                201 -> {
+                    val body = response.body() ?: return AuthResult.Error("empty response")
+                    tokenStore.saveSession(body.token, body.userId, body.householdId)
+                    AuthResult.Success(body.token, body.userId, body.householdId)
+                }
+                400 -> AuthResult.InvalidInvite
+                409 -> AuthResult.Duplicate
+                else -> AuthResult.Error("accept invite failed: ${response.code()}")
+            }
+        } catch (e: Exception) {
+            AuthResult.Error(e.message ?: "network error")
+        }
+    }
+}

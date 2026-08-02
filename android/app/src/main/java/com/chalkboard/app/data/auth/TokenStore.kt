@@ -1,0 +1,41 @@
+package com.chalkboard.app.data.auth
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "auth")
+
+private object Keys {
+    val TOKEN = stringPreferencesKey("token")
+    val USER_ID = stringPreferencesKey("user_id")
+    val HOUSEHOLD_ID = stringPreferencesKey("household_id")
+}
+
+class TokenStore(private val context: Context) {
+
+    val token: Flow<String?> = context.dataStore.data.map { it[Keys.TOKEN] }
+
+    val userId: Flow<String?> = context.dataStore.data.map { it[Keys.USER_ID] }
+
+    val householdId: Flow<String?> = context.dataStore.data.map { it[Keys.HOUSEHOLD_ID] }
+
+    val isLoggedIn: Flow<Boolean> = token.map { it != null }
+
+    suspend fun saveSession(token: String, userId: String, householdId: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.TOKEN] = token
+            prefs[Keys.USER_ID] = userId
+            prefs[Keys.HOUSEHOLD_ID] = householdId
+        }
+    }
+
+    suspend fun clear() {
+        context.dataStore.edit { it.clear() }
+    }
+}

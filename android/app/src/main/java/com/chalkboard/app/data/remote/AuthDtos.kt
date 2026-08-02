@@ -1,0 +1,50 @@
+package com.chalkboard.app.data.remote
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class SignupRequest(
+    @SerialName("household_name") val householdName: String,
+    @SerialName("email") val email: String,
+    @SerialName("display_name") val displayName: String,
+    @SerialName("password") val password: String,
+)
+
+@Serializable
+data class LoginRequest(
+    @SerialName("email") val email: String,
+    @SerialName("password") val password: String,
+)
+
+@Serializable
+data class CreateInviteRequest(
+    @SerialName("email") val email: String? = null,
+    @SerialName("role") val role: String? = null,
+)
+
+@Serializable
+data class AcceptInviteRequest(
+    @SerialName("code") val code: String,
+    @SerialName("email") val email: String,
+    @SerialName("display_name") val displayName: String,
+    @SerialName("password") val password: String,
+)
+
+@Serializable
+data class AuthResponse(
+    @SerialName("token") val token: String,
+    @SerialName("user_id") val userId: String,
+    @SerialName("household_id") val householdId: String,
+)
+
+@Serializable
+data class InviteResponse(
+    @SerialName("id") val id: String,
+    @SerialName("code") val code: String,
+)
+
+@Serializable
+data class ErrorResponse(
+    @SerialName("error") val error: String,
+)

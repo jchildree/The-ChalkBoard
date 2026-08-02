@@ -1,0 +1,43 @@
+package com.chalkboard.app.data.remote
+
+import com.chalkboard.app.data.auth.TokenStore
+import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+
+private val json = Json { ignoreUnknownKeys = true }
+
+fun buildApi(tokenStore: TokenStore, baseUrl: String = "http://10.0.2.2:8080/"): ChalkboardApi {
+    val authInterceptor = okhttp3.Interceptor { chain ->
+        val token = runBlocking { tokenStore.token.first() }
+        val request = if (token != null) {
+            chain.request().newBuilder()
+                .addHeader("Authorization", "Bearer $token")
+                .build()
+        } else {
+            chain.request()
+        }
+        chain.proceed(request)
+    }
+
+    val logging = HttpLoggingInterceptor().apply {
+        level = HttpLoggingInterceptor.Level.BODY
+    }
+
+    val client = OkHttpClient.Builder()
+        .addInterceptor(authInterceptor)
+        .addInterceptor(logging)
+        .build()
+
+    return Retrofit.Builder()
+        .baseUrl(baseUrl)
+        .client(client)
+        .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .build()
+        .create(ChalkboardApi::class.java)
+}
