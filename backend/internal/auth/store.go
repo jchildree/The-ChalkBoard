@@ -74,13 +74,18 @@ func (s *Store) Login(ctx context.Context, email, password string) (Session, err
 		email,
 	).Scan(&userID, &householdID, &passwordHash)
 	if errors.Is(err, pgx.ErrNoRows) {
+		CheckDummyPassword(password)
 		return Session{}, ErrInvalidCredentials
 	}
 	if err != nil {
 		return Session{}, err
 	}
 
-	if passwordHash == nil || !CheckPassword(*passwordHash, password) {
+	if passwordHash == nil {
+		CheckDummyPassword(password)
+		return Session{}, ErrInvalidCredentials
+	}
+	if !CheckPassword(*passwordHash, password) {
 		return Session{}, ErrInvalidCredentials
 	}
 

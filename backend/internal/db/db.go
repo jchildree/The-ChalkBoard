@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -18,7 +19,7 @@ func ValidRoleName(name string) bool {
 }
 
 func quoteIdent(ident string) string {
-	return `"` + ident + `"`
+	return `"` + strings.ReplaceAll(ident, `"`, `""`) + `"`
 }
 
 // NewPool builds a pool that runs SET ROLE appRole on every new connection so

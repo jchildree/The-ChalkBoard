@@ -19,3 +19,12 @@ func TestValidRoleName(t *testing.T) {
 		}
 	}
 }
+
+func TestQuoteIdentEscapesEmbeddedQuotes(t *testing.T) {
+	if got, want := quoteIdent(`a"b`), `"a""b"`; got != want {
+		t.Errorf("quoteIdent(`a\"b`) = %q, want %q", got, want)
+	}
+	if got, want := quoteIdent("plain"), `"plain"`; got != want {
+		t.Errorf("quoteIdent(plain) = %q, want %q", got, want)
+	}
+}
