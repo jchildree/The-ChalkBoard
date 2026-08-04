@@ -3,18 +3,21 @@ package com.chalkboard.app.ui.auth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 
 @Composable
 fun AuthNavHost(
     viewModel: AuthViewModel,
+    startDestination: String = "login",
 ) {
     val navController = rememberNavController()
     val state by viewModel.uiState.collectAsState()
 
-    NavHost(navController = navController, startDestination = "login") {
+    NavHost(navController = navController, startDestination = startDestination) {
         composable("login") {
             LoginScreen(
                 state = state,
@@ -22,6 +25,10 @@ fun AuthNavHost(
                 onGoToSignup = {
                     viewModel.clearError()
                     navController.navigate("signup")
+                },
+                onGoToAcceptInvite = {
+                    viewModel.clearError()
+                    navController.navigate("acceptInvite")
                 },
             )
         }
@@ -34,6 +41,30 @@ fun AuthNavHost(
                 onGoToLogin = {
                     viewModel.clearError()
                     navController.popBackStack()
+                },
+            )
+        }
+        composable(
+            route = "acceptInvite?code={code}",
+            arguments = listOf(
+                navArgument("code") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+            ),
+        ) { backStackEntry ->
+            val code = backStackEntry.arguments?.getString("code").orEmpty()
+            AcceptInviteScreen(
+                state = state,
+                prefilledCode = code,
+                onAccept = { c, email, displayName, password ->
+                    viewModel.acceptInvite(c, email, displayName, password)
+                },
+                onGoToLogin = {
+                    viewModel.clearError()
+                    if (!navController.popBackStack("login", inclusive = false)) {
+                        navController.navigate("login")
+                    }
                 },
             )
         }

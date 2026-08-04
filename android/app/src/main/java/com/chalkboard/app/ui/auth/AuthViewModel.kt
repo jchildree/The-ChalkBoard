@@ -49,6 +49,14 @@ class AuthViewModel(private val repo: AuthRepository) : ViewModel() {
         }
     }
 
+    fun acceptInvite(code: String, email: String, displayName: String, password: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(loading = true, error = null) }
+            val result = repo.acceptInvite(code, email, displayName, password)
+            _uiState.update { it.copy(loading = false, error = result.toErrorMessage()) }
+        }
+    }
+
     fun logout() {
         viewModelScope.launch { repo.logout() }
     }

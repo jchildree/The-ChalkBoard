@@ -1,5 +1,7 @@
 package com.chalkboard.app
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -39,12 +41,22 @@ class MainActivity : ComponentActivity() {
                     if (isLoggedIn) {
                         HomePlaceholder(onLogout = { authViewModel.logout() })
                     } else {
-                        AuthNavHost(viewModel = authViewModel)
+                        AuthNavHost(
+                            viewModel = authViewModel,
+                            startDestination = inviteStartDestination(intent),
+                        )
                     }
                 }
             }
         }
     }
+}
+
+private fun inviteStartDestination(intent: Intent?): String {
+    val data = intent?.data ?: return "login"
+    if (data.scheme != "chalkboard" || data.host != "invite") return "login"
+    val code = data.getQueryParameter("code").orEmpty()
+    return "acceptInvite?code=${Uri.encode(code)}"
 }
 
 @Composable
