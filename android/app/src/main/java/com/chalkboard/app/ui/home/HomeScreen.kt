@@ -1,0 +1,323 @@
+package com.chalkboard.app.ui.home
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.chalkboard.app.ui.theme.ChalkBorder
+import com.chalkboard.app.ui.theme.ChalkInk
+import com.chalkboard.app.ui.theme.ChalkPurple
+import com.chalkboard.app.ui.theme.ChalkPurpleMid
+import com.chalkboard.app.ui.theme.ChalkPurpleText
+import com.chalkboard.app.ui.theme.ChalkPurpleWash
+import com.chalkboard.app.ui.theme.MinTapTarget
+import java.time.LocalTime
+
+private data class Alert(val title: String, val subtitle: String)
+
+// ponytail: sample content and text-only icons until the meals/inbox tabs land
+// (M4+) and the vector icon set from the v2 prototype is imported.
+private val sampleAlerts = listOf(
+    Alert("Milk is running low", "Tap to review the pantry tracker"),
+    Alert("3 unsorted in the inbox", "Receipts and documents waiting to be filed"),
+    Alert("Tomorrow 8:30 AM - dentist for Noah", "Dan is driving, bring the insurance card"),
+)
+
+private val quickActions = listOf(
+    "Scan receipt", "Add doc", "Add task", "Plan meal", "Add event", "Ask Chalky",
+)
+
+@Composable
+fun HomeScreen(
+    onLogout: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var showTip by remember { mutableStateOf(true) }
+    val greeting = remember { greetingFor(LocalTime.now().hour) }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = greeting,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = ChalkInk,
+                )
+                Text(
+                    text = "Ready to tackle the day together.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ChalkPurpleText,
+                )
+            }
+            Text(
+                text = "Log out",
+                style = MaterialTheme.typography.labelSmall,
+                color = ChalkPurple,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .clickable(onClick = onLogout)
+                    .heightIn(min = MinTapTarget)
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+            )
+        }
+
+        TonightCard()
+
+        SectionLabel("KEEP AN EYE ON")
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            sampleAlerts.forEach { AlertRow(it) }
+        }
+
+        SectionLabel("QUICK ACTIONS")
+        QuickActionGrid()
+
+        if (showTip) {
+            ChalkyTip(onDismiss = { showTip = false })
+        }
+    }
+}
+
+@Composable
+private fun TonightCard(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Brush.linearGradient(listOf(ChalkPurpleMid, ChalkPurple)))
+            .padding(20.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = "TONIGHT - 7:15 DINNER",
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
+                color = Color.White.copy(alpha = 0.85f),
+            )
+            Text(
+                text = "One-Pan Lemon Chicken",
+                style = MaterialTheme.typography.titleLarge,
+                color = Color.White,
+            )
+            Text(
+                text = "92% pantry match - 30 min - peanut-safe for Noah",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.9f),
+            )
+            Row(
+                modifier = Modifier.padding(top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                PillButton(
+                    text = "View recipe",
+                    filled = true,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                )
+                PillButton(
+                    text = "Swap",
+                    filled = false,
+                    onClick = {},
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PillButton(
+    text: String,
+    filled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(22.dp)
+    val base = modifier
+        .heightIn(min = MinTapTarget)
+        .clip(shape)
+        .clickable(onClick = onClick)
+    val box = if (filled) base.background(Color.White) else base
+    Box(
+        modifier = box.padding(horizontal = 18.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (filled) ChalkPurpleText else Color.White,
+        )
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall.copy(
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 1.sp,
+        ),
+        color = ChalkInk,
+    )
+}
+
+@Composable
+private fun AlertRow(alert: Alert, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, ChalkBorder),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = MinTapTarget)
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(ChalkPurple),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = alert.title,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                )
+                Text(
+                    text = alert.subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurpleText,
+                )
+            }
+            Text(text = ">", color = ChalkPurple, fontSize = 18.sp)
+        }
+    }
+}
+
+@Composable
+private fun QuickActionGrid(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        quickActions.chunked(3).forEach { rowActions ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                rowActions.forEach { label ->
+                    QuickActionButton(label, modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickActionButton(label: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .heightIn(min = 74.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Brush.verticalGradient(listOf(ChalkPurpleWash, Color(0xFFC4AEDB))))
+            // ponytail: inert until the target features exist (M4+).
+            .clickable {}
+            .padding(vertical = 12.dp, horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+            color = ChalkPurpleText,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun ChalkyTip(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = ChalkPurpleWash,
+        border = BorderStroke(1.dp, ChalkBorder),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(ChalkPurple),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(text = "C", color = Color.White, fontWeight = FontWeight.ExtraBold)
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "A tip from Chalky",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = ChalkPurpleText,
+                )
+                Text(
+                    text = "3 warranties expire in the next 30 days: dishwasher, weed trimmer, and the tablet for Noah.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkInk,
+                )
+            }
+            Text(
+                text = "x",
+                color = ChalkPurpleText,
+                fontSize = 16.sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .clickable(onClick = onDismiss)
+                    .size(MinTapTarget)
+                    .padding(12.dp),
+            )
+        }
+    }
+}
+
+fun greetingFor(hour: Int): String = when (hour) {
+    in 0..11 -> "Good morning, mama"
+    in 12..16 -> "Good afternoon, mama"
+    else -> "Good evening, mama"
+}
