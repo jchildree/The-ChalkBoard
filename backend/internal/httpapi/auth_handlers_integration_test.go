@@ -12,6 +12,7 @@ import (
 
 	"github.com/chalkboard/api/internal/auth"
 	"github.com/chalkboard/api/internal/db"
+	"github.com/chalkboard/api/internal/syncengine"
 )
 
 func integrationServer(t *testing.T) http.Handler {
@@ -25,7 +26,7 @@ func integrationServer(t *testing.T) http.Handler {
 		t.Fatalf("NewPool: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	return NewServer(pool, auth.NewStore(pool)).Router()
+	return NewServer(pool, auth.NewStore(pool), syncengine.NewStore(pool)).Router()
 }
 
 func uniqueEmail(prefix string) string {

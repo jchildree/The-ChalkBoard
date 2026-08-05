@@ -6,10 +6,27 @@ import com.chalkboard.app.data.auth.AuthRepository
 import com.chalkboard.app.data.auth.TokenStore
 import com.chalkboard.app.data.remote.ChalkboardApi
 import com.chalkboard.app.data.remote.buildApi
+import com.chalkboard.app.data.sync.SyncRepository
+import com.chalkboard.app.data.sync.SyncWorker
 
 class ChalkboardApp : Application() {
     val database: ChalkboardDatabase by lazy { ChalkboardDatabase.get(this) }
     val tokenStore: TokenStore by lazy { TokenStore(this) }
     val api: ChalkboardApi by lazy { buildApi(tokenStore) }
     val authRepository: AuthRepository by lazy { AuthRepository(api, tokenStore) }
+
+    val syncRepository: SyncRepository by lazy {
+        SyncRepository(
+            api = api,
+            itemDao = database.itemDao(),
+            pendingDao = database.pendingMutationDao(),
+            syncStateDao = database.syncStateDao(),
+            onLocalMutation = { SyncWorker.syncNow(this) },
+        )
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        SyncWorker.schedulePeriodic(this)
+    }
 }

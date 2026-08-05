@@ -1,10 +1,15 @@
 package com.chalkboard.app.data.remote
 
+import com.chalkboard.app.data.sync.SyncRequest
+import com.chalkboard.app.data.sync.SyncResponse
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.POST
 
 interface ChalkboardApi {
+
+    @POST("v1/sync")
+    suspend fun sync(@Body request: SyncRequest): Response<SyncResponse>
 
     @POST("v1/households")
     suspend fun signup(@Body request: SignupRequest): Response<AuthResponse>

@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/chalkboard/api/internal/auth"
+	"github.com/chalkboard/api/internal/syncengine"
 )
 
 type ctxKey int
@@ -21,10 +22,11 @@ const principalKey ctxKey = iota
 type Server struct {
 	pool  *pgxpool.Pool
 	store *auth.Store
+	sync  *syncengine.Store
 }
 
-func NewServer(pool *pgxpool.Pool, store *auth.Store) *Server {
-	return &Server{pool: pool, store: store}
+func NewServer(pool *pgxpool.Pool, store *auth.Store, sync *syncengine.Store) *Server {
+	return &Server{pool: pool, store: store, sync: sync}
 }
 
 func (s *Server) Router() http.Handler {

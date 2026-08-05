@@ -66,6 +66,7 @@ func (s *Server) mountV1(r chi.Router) {
 			r.Use(s.requireAuth)
 			r.Post("/auth/logout", s.handleLogout)
 			r.Post("/invites", s.handleCreateInvite)
+			r.Post("/sync", s.handleSync)
 		})
 	})
 }

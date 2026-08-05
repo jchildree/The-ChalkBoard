@@ -14,6 +14,7 @@ import (
 	"github.com/chalkboard/api/internal/config"
 	"github.com/chalkboard/api/internal/db"
 	"github.com/chalkboard/api/internal/httpapi"
+	"github.com/chalkboard/api/internal/syncengine"
 )
 
 func main() {
@@ -38,10 +39,11 @@ func run() error {
 	defer pool.Close()
 
 	store := auth.NewStore(pool)
+	syncStore := syncengine.NewStore(pool)
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           httpapi.NewServer(pool, store).Router(),
+		Handler:           httpapi.NewServer(pool, store, syncStore).Router(),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
