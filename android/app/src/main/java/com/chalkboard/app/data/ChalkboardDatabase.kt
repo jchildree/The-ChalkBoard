@@ -4,6 +4,14 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
+import com.chalkboard.app.data.inbox.InboxConverters
+import com.chalkboard.app.data.inbox.PantryDao
+import com.chalkboard.app.data.inbox.PantryItemEntity
+import com.chalkboard.app.data.inbox.PaperDao
+import com.chalkboard.app.data.inbox.PaperEntity
+import com.chalkboard.app.data.inbox.RequestDao
+import com.chalkboard.app.data.inbox.RequestEntity
 import com.chalkboard.app.data.sync.ItemDao
 import com.chalkboard.app.data.sync.ItemEntity
 import com.chalkboard.app.data.sync.PendingMutationDao
@@ -17,15 +25,22 @@ import com.chalkboard.app.data.sync.SyncStateDao
         ItemEntity::class,
         PendingMutationEntity::class,
         SyncState::class,
+        PantryItemEntity::class,
+        PaperEntity::class,
+        RequestEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
+@TypeConverters(InboxConverters::class)
 abstract class ChalkboardDatabase : RoomDatabase() {
     abstract fun householdDao(): HouseholdDao
     abstract fun itemDao(): ItemDao
     abstract fun pendingMutationDao(): PendingMutationDao
     abstract fun syncStateDao(): SyncStateDao
+    abstract fun pantryDao(): PantryDao
+    abstract fun paperDao(): PaperDao
+    abstract fun requestDao(): RequestDao
 
     companion object {
         @Volatile

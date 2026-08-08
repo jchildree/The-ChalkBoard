@@ -12,9 +12,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.chalkboard.app.ui.AppShell
 import com.chalkboard.app.ui.auth.AuthNavHost
 import com.chalkboard.app.ui.auth.AuthViewModel
-import com.chalkboard.app.ui.home.HomeScreen
 import com.chalkboard.app.ui.theme.ChalkboardTheme
 
 class MainActivity : ComponentActivity() {
@@ -28,7 +28,7 @@ class MainActivity : ComponentActivity() {
                     val isLoggedIn by authViewModel.isLoggedIn.collectAsState()
 
                     if (isLoggedIn) {
-                        HomeScreen(onLogout = { authViewModel.logout() })
+                        AppShell(onLogout = { authViewModel.logout() })
                     } else {
                         AuthNavHost(
                             viewModel = authViewModel,
