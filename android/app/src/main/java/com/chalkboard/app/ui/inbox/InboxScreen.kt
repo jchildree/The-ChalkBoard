@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chalkboard.app.data.inbox.PantryItemEntity
 import com.chalkboard.app.data.inbox.PaperEntity
+import com.chalkboard.app.data.inbox.PaperKind
 import com.chalkboard.app.data.inbox.RequestEntity
 import com.chalkboard.app.ui.theme.ChalkBorder
 import com.chalkboard.app.ui.theme.ChalkInk
@@ -45,6 +46,7 @@ fun InboxScreen(modifier: Modifier = Modifier) {
     val viewModel: InboxViewModel = viewModel(factory = InboxViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
     var showAddPantry by remember { mutableStateOf(false) }
+    var showAddPaper by remember { mutableStateOf(false) }
     var showAddRequest by remember { mutableStateOf(false) }
 
     if (showAddPantry) {
@@ -53,6 +55,16 @@ fun InboxScreen(modifier: Modifier = Modifier) {
             onAdd = { name, category, quantity ->
                 viewModel.addPantryItem(name, category, quantity)
                 showAddPantry = false
+            },
+        )
+    }
+
+    if (showAddPaper) {
+        AddPaperDialog(
+            onDismiss = { showAddPaper = false },
+            onAdd = { title, kind ->
+                viewModel.addPaper(title, kind)
+                showAddPaper = false
             },
         )
     }
@@ -105,12 +117,23 @@ fun InboxScreen(modifier: Modifier = Modifier) {
             }
         }
 
-        SectionLabel("PAPER PILE - ${state.drafts.size} DRAFTS TO CONFIRM")
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            SectionLabel("PAPER PILE - ${state.drafts.size} DRAFTS TO CONFIRM")
+            TextButton(onClick = { showAddPaper = true }) {
+                Text("+ Add", color = ChalkPurple)
+            }
+        }
         if (state.drafts.isEmpty()) {
             EmptyLane("Scan a receipt or document. Chalky drafts it, you confirm.")
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.drafts.forEach { PaperRow(it) }
+                state.drafts.forEach { paper ->
+                    PaperRow(paper = paper, onConfirm = { viewModel.confirmPaper(paper) })
+                }
             }
         }
 
@@ -207,8 +230,37 @@ private fun PantryRow(item: PantryItemEntity) {
 }
 
 @Composable
-private fun PaperRow(paper: PaperEntity) {
-    LaneRow(paper.title, paper.kind.name.lowercase(), "Confirm")
+private fun PaperRow(paper: PaperEntity, onConfirm: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, ChalkBorder),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = MinTapTarget)
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = paper.title,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                )
+                Text(
+                    text = paper.kind.name.lowercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurpleText,
+                )
+            }
+            TextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = MinTapTarget)) {
+                Text("Confirm", color = ChalkPurple)
+            }
+        }
+    }
 }
 
 @Composable
@@ -247,6 +299,50 @@ private fun RequestRow(
             }
         }
     }
+}
+
+@Composable
+private fun AddPaperDialog(
+    onDismiss: () -> Unit,
+    onAdd: (title: String, kind: PaperKind) -> Unit,
+) {
+    var title by remember { mutableStateOf("") }
+    var kind by remember { mutableStateOf(PaperKind.RECEIPT) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add to paper pile") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Title") },
+                    singleLine = true,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PaperKind.entries.forEach { option ->
+                        TextButton(onClick = { kind = option }) {
+                            Text(
+                                text = option.name.lowercase(),
+                                color = if (option == kind) ChalkPurple else ChalkPurpleText,
+                                fontWeight = if (option == kind) FontWeight.Bold else FontWeight.Normal,
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onAdd(title, kind) },
+                enabled = title.isNotBlank(),
+            ) { Text("Add") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
 }
 
 @Composable

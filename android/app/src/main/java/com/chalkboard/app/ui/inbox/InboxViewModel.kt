@@ -10,6 +10,7 @@ import com.chalkboard.app.data.inbox.PantryDao
 import com.chalkboard.app.data.inbox.PantryItemEntity
 import com.chalkboard.app.data.inbox.PaperDao
 import com.chalkboard.app.data.inbox.PaperEntity
+import com.chalkboard.app.data.inbox.PaperKind
 import com.chalkboard.app.data.inbox.PaperStatus
 import com.chalkboard.app.data.inbox.RequestDao
 import com.chalkboard.app.data.inbox.RequestEntity
@@ -30,7 +31,7 @@ data class InboxUiState(
 
 class InboxViewModel(
     private val pantryDao: PantryDao,
-    paperDao: PaperDao,
+    private val paperDao: PaperDao,
     private val requestDao: RequestDao,
     private val syncRepository: SyncRepository,
     private val now: () -> Long = { System.currentTimeMillis() },
@@ -77,6 +78,28 @@ class InboxViewModel(
                     createdAt = now(),
                 )
             )
+        }
+    }
+
+    fun addPaper(title: String, kind: PaperKind) {
+        val trimmed = title.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            paperDao.upsert(
+                PaperEntity(
+                    id = UUID.randomUUID().toString(),
+                    kind = kind,
+                    status = PaperStatus.DRAFT,
+                    title = trimmed,
+                    capturedAt = now(),
+                )
+            )
+        }
+    }
+
+    fun confirmPaper(paper: PaperEntity) {
+        viewModelScope.launch {
+            paperDao.upsert(paper.copy(status = PaperStatus.CONFIRMED))
         }
     }
 
