@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -19,12 +20,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.chalkboard.app.ui.cookbook.CookbookScreen
 import com.chalkboard.app.ui.home.HomeScreen
 import com.chalkboard.app.ui.inbox.InboxScreen
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     HOME("home", "Home", Icons.Filled.Home),
     INBOX("inbox", "Inbox", Icons.Filled.Email),
+    COOKBOOK("cookbook", "Cookbook", Icons.Filled.Menu),
 }
 
 @Composable
@@ -63,6 +66,7 @@ fun AppShell(onLogout: () -> Unit) {
         ) {
             composable(Tab.HOME.route) { HomeScreen(onLogout = onLogout) }
             composable(Tab.INBOX.route) { InboxScreen() }
+            composable(Tab.COOKBOOK.route) { CookbookScreen() }
         }
     }
 }

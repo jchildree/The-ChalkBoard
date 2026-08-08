@@ -5,6 +5,9 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.chalkboard.app.data.cookbook.CookbookConverters
+import com.chalkboard.app.data.cookbook.RecipeDao
+import com.chalkboard.app.data.cookbook.RecipeEntity
 import com.chalkboard.app.data.inbox.InboxConverters
 import com.chalkboard.app.data.inbox.PantryDao
 import com.chalkboard.app.data.inbox.PantryItemEntity
@@ -28,11 +31,12 @@ import com.chalkboard.app.data.sync.SyncStateDao
         PantryItemEntity::class,
         PaperEntity::class,
         RequestEntity::class,
+        RecipeEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
-@TypeConverters(InboxConverters::class)
+@TypeConverters(InboxConverters::class, CookbookConverters::class)
 abstract class ChalkboardDatabase : RoomDatabase() {
     abstract fun householdDao(): HouseholdDao
     abstract fun itemDao(): ItemDao
@@ -41,6 +45,7 @@ abstract class ChalkboardDatabase : RoomDatabase() {
     abstract fun pantryDao(): PantryDao
     abstract fun paperDao(): PaperDao
     abstract fun requestDao(): RequestDao
+    abstract fun recipeDao(): RecipeDao
 
     companion object {
         @Volatile
