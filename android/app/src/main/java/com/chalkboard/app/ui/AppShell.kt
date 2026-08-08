@@ -1,11 +1,16 @@
 package com.chalkboard.app.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -28,6 +33,8 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
     HOME("home", "Home", Icons.Filled.Home),
     INBOX("inbox", "Inbox", Icons.Filled.Email),
     COOKBOOK("cookbook", "Cookbook", Icons.Filled.Menu),
+    CALENDAR("calendar", "Calendar", Icons.Filled.DateRange),
+    HEALTH("health", "Health", Icons.Filled.Favorite),
 }
 
 @Composable
@@ -67,6 +74,15 @@ fun AppShell(onLogout: () -> Unit) {
             composable(Tab.HOME.route) { HomeScreen(onLogout = onLogout) }
             composable(Tab.INBOX.route) { InboxScreen() }
             composable(Tab.COOKBOOK.route) { CookbookScreen() }
+            composable(Tab.CALENDAR.route) { StubScreen(Tab.CALENDAR.label) }
+            composable(Tab.HEALTH.route) { StubScreen(Tab.HEALTH.label) }
         }
+    }
+}
+
+@Composable
+private fun StubScreen(title: String) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text("$title coming soon")
     }
 }

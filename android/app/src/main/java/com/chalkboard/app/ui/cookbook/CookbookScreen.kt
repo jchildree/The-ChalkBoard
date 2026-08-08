@@ -1,6 +1,8 @@
 package com.chalkboard.app.ui.cookbook
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +18,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -30,6 +35,14 @@ import com.chalkboard.app.ui.theme.ChalkPurpleText
 fun CookbookScreen(modifier: Modifier = Modifier) {
     val viewModel: CookbookViewModel = viewModel(factory = CookbookViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
+    var selectedId by remember { mutableStateOf<String?>(null) }
+
+    val selected = state.recipes.firstOrNull { it.id == selectedId }
+    if (selected != null) {
+        BackHandler { selectedId = null }
+        RecipeDetail(recipe = selected, onBack = { selectedId = null }, modifier = modifier)
+        return
+    }
 
     Column(
         modifier = modifier
@@ -67,19 +80,23 @@ fun CookbookScreen(modifier: Modifier = Modifier) {
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                state.recipes.forEach { RecipeCard(it) }
+                state.recipes.forEach { recipe ->
+                    RecipeCard(recipe = recipe, onClick = { selectedId = recipe.id })
+                }
             }
         }
     }
 }
 
 @Composable
-private fun RecipeCard(recipe: RecipeEntity) {
+private fun RecipeCard(recipe: RecipeEntity, onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, ChalkBorder),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -113,6 +130,68 @@ private fun RecipeCard(recipe: RecipeEntity) {
                     color = ChalkPurpleText,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun RecipeDetail(
+    recipe: RecipeEntity,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(
+            text = "< Back",
+            style = MaterialTheme.typography.labelLarge,
+            color = ChalkPurple,
+            modifier = Modifier.clickable(onClick = onBack),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = recipe.title,
+                style = MaterialTheme.typography.headlineMedium,
+                color = ChalkInk,
+            )
+            Text(
+                text = "${recipe.minutes} min",
+                style = MaterialTheme.typography.labelMedium,
+                color = ChalkPurple,
+            )
+            Text(
+                text = recipe.description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = ChalkPurpleText,
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = "Ingredients",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = ChalkInk,
+            )
+            recipe.ingredients.forEach { ingredient ->
+                Text(
+                    text = "- $ingredient",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ChalkInk,
+                )
+            }
+        }
+
+        if (recipe.allergens.isNotEmpty()) {
+            Text(
+                text = "Contains: ${recipe.allergens.joinToString(", ")}",
+                style = MaterialTheme.typography.labelMedium,
+                color = ChalkPurpleText,
+            )
         }
     }
 }
