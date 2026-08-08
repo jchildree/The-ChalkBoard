@@ -80,10 +80,17 @@ class InboxViewModel(
         }
     }
 
+    private val inFlightRequests = mutableSetOf<String>()
+
     fun approveRequest(request: RequestEntity) {
+        if (!inFlightRequests.add(request.id)) return
         viewModelScope.launch {
-            syncRepository.create(request.text)
-            requestDao.upsert(request.copy(status = RequestStatus.APPROVED))
+            try {
+                syncRepository.create(request.text)
+                requestDao.upsert(request.copy(status = RequestStatus.APPROVED))
+            } finally {
+                inFlightRequests.remove(request.id)
+            }
         }
     }
 
