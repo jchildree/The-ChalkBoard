@@ -11,15 +11,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -36,6 +44,17 @@ import com.chalkboard.app.ui.theme.MinTapTarget
 fun InboxScreen(modifier: Modifier = Modifier) {
     val viewModel: InboxViewModel = viewModel(factory = InboxViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
+    var showAddPantry by remember { mutableStateOf(false) }
+
+    if (showAddPantry) {
+        AddPantryDialog(
+            onDismiss = { showAddPantry = false },
+            onAdd = { name, category, quantity ->
+                viewModel.addPantryItem(name, category, quantity)
+                showAddPantry = false
+            },
+        )
+    }
 
     Column(
         modifier = modifier
@@ -57,7 +76,16 @@ fun InboxScreen(modifier: Modifier = Modifier) {
             )
         }
 
-        SectionLabel("PANTRY - ${state.pantry.size} ITEMS")
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            SectionLabel("PANTRY - ${state.pantry.size} ITEMS")
+            TextButton(onClick = { showAddPantry = true }) {
+                Text("+ Add", color = ChalkPurple)
+            }
+        }
         if (state.pantry.isEmpty()) {
             EmptyLane("Nothing tracked yet. Add a pantry item to start the replenish loop.")
         } else {
@@ -160,4 +188,51 @@ private fun PaperRow(paper: PaperEntity) {
 @Composable
 private fun RequestRow(request: RequestEntity) {
     LaneRow(request.text, "from ${request.requestedBy}", "Review")
+}
+
+@Composable
+private fun AddPantryDialog(
+    onDismiss: () -> Unit,
+    onAdd: (name: String, category: String, quantity: Int) -> Unit,
+) {
+    var name by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("") }
+    var quantity by remember { mutableStateOf("1") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add pantry item") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Name") },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = category,
+                    onValueChange = { category = it },
+                    label = { Text("Category") },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = quantity,
+                    onValueChange = { input -> quantity = input.filter { it.isDigit() } },
+                    label = { Text("Quantity") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onAdd(name, category, quantity.toIntOrNull() ?: 1) },
+                enabled = name.isNotBlank(),
+            ) { Text("Add") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
 }

@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.util.UUID
 
 data class InboxUiState(
     val pantry: List<PantryItemEntity> = emptyList(),
@@ -26,9 +28,10 @@ data class InboxUiState(
 )
 
 class InboxViewModel(
-    pantryDao: PantryDao,
+    private val pantryDao: PantryDao,
     paperDao: PaperDao,
     requestDao: RequestDao,
+    private val now: () -> Long = { System.currentTimeMillis() },
 ) : ViewModel() {
 
     val uiState: StateFlow<InboxUiState> = combine(
@@ -42,6 +45,22 @@ class InboxViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = InboxUiState(),
     )
+
+    fun addPantryItem(name: String, category: String, quantity: Int) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            pantryDao.upsert(
+                PantryItemEntity(
+                    id = UUID.randomUUID().toString(),
+                    name = trimmed,
+                    category = category.trim().ifEmpty { "Uncategorized" },
+                    quantity = quantity.coerceAtLeast(1),
+                    updatedAt = now(),
+                )
+            )
+        }
+    }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
