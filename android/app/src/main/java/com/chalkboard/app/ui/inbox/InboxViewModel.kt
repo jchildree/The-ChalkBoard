@@ -14,6 +14,7 @@ import com.chalkboard.app.data.inbox.PaperStatus
 import com.chalkboard.app.data.inbox.RequestDao
 import com.chalkboard.app.data.inbox.RequestEntity
 import com.chalkboard.app.data.inbox.RequestStatus
+import com.chalkboard.app.data.sync.SyncRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -30,7 +31,8 @@ data class InboxUiState(
 class InboxViewModel(
     private val pantryDao: PantryDao,
     paperDao: PaperDao,
-    requestDao: RequestDao,
+    private val requestDao: RequestDao,
+    private val syncRepository: SyncRepository,
     private val now: () -> Long = { System.currentTimeMillis() },
 ) : ViewModel() {
 
@@ -62,12 +64,41 @@ class InboxViewModel(
         }
     }
 
+    fun addRequest(text: String, requestedBy: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            requestDao.upsert(
+                RequestEntity(
+                    id = UUID.randomUUID().toString(),
+                    text = trimmed,
+                    requestedBy = requestedBy.trim().ifEmpty { "Kid" },
+                    status = RequestStatus.PENDING,
+                    createdAt = now(),
+                )
+            )
+        }
+    }
+
+    fun approveRequest(request: RequestEntity) {
+        viewModelScope.launch {
+            syncRepository.create(request.text)
+            requestDao.upsert(request.copy(status = RequestStatus.APPROVED))
+        }
+    }
+
+    fun declineRequest(request: RequestEntity) {
+        viewModelScope.launch {
+            requestDao.upsert(request.copy(status = RequestStatus.DECLINED))
+        }
+    }
+
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as ChalkboardApp
                 val db = app.database
-                InboxViewModel(db.pantryDao(), db.paperDao(), db.requestDao())
+                InboxViewModel(db.pantryDao(), db.paperDao(), db.requestDao(), app.syncRepository)
             }
         }
     }

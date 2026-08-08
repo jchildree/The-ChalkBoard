@@ -45,6 +45,7 @@ fun InboxScreen(modifier: Modifier = Modifier) {
     val viewModel: InboxViewModel = viewModel(factory = InboxViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
     var showAddPantry by remember { mutableStateOf(false) }
+    var showAddRequest by remember { mutableStateOf(false) }
 
     if (showAddPantry) {
         AddPantryDialog(
@@ -52,6 +53,16 @@ fun InboxScreen(modifier: Modifier = Modifier) {
             onAdd = { name, category, quantity ->
                 viewModel.addPantryItem(name, category, quantity)
                 showAddPantry = false
+            },
+        )
+    }
+
+    if (showAddRequest) {
+        AddRequestDialog(
+            onDismiss = { showAddRequest = false },
+            onAdd = { text, requestedBy ->
+                viewModel.addRequest(text, requestedBy)
+                showAddRequest = false
             },
         )
     }
@@ -103,12 +114,27 @@ fun InboxScreen(modifier: Modifier = Modifier) {
             }
         }
 
-        SectionLabel("KID REQUESTS - ${state.requests.size} WAITING")
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            SectionLabel("KID REQUESTS - ${state.requests.size} WAITING")
+            TextButton(onClick = { showAddRequest = true }) {
+                Text("+ Ask", color = ChalkPurple)
+            }
+        }
         if (state.requests.isEmpty()) {
             EmptyLane("No requests yet. Kids add here; an adult approves to the grocery list.")
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.requests.forEach { RequestRow(it) }
+                state.requests.forEach { request ->
+                    RequestRow(
+                        request = request,
+                        onApprove = { viewModel.approveRequest(request) },
+                        onDecline = { viewModel.declineRequest(request) },
+                    )
+                }
             }
         }
     }
@@ -186,8 +212,80 @@ private fun PaperRow(paper: PaperEntity) {
 }
 
 @Composable
-private fun RequestRow(request: RequestEntity) {
-    LaneRow(request.text, "from ${request.requestedBy}", "Review")
+private fun RequestRow(
+    request: RequestEntity,
+    onApprove: () -> Unit,
+    onDecline: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, ChalkBorder),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = request.text,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                color = ChalkInk,
+            )
+            Text(
+                text = "from ${request.requestedBy}",
+                style = MaterialTheme.typography.labelSmall,
+                color = ChalkPurpleText,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onDecline, modifier = Modifier.heightIn(min = MinTapTarget)) {
+                    Text("Decline", color = ChalkPurpleText)
+                }
+                TextButton(onClick = onApprove, modifier = Modifier.heightIn(min = MinTapTarget)) {
+                    Text("Approve", color = ChalkPurple)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddRequestDialog(
+    onDismiss: () -> Unit,
+    onAdd: (text: String, requestedBy: String) -> Unit,
+) {
+    var text by remember { mutableStateOf("") }
+    var requestedBy by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Ask for something") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text("What do you want?") },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = requestedBy,
+                    onValueChange = { requestedBy = it },
+                    label = { Text("Your name") },
+                    singleLine = true,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onAdd(text, requestedBy) },
+                enabled = text.isNotBlank(),
+            ) { Text("Ask") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
 }
 
 @Composable
