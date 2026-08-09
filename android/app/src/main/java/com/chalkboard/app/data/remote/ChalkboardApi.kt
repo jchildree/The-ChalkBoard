@@ -1,5 +1,7 @@
 package com.chalkboard.app.data.remote
 
+import com.chalkboard.app.data.calendar.CalendarSyncRequest
+import com.chalkboard.app.data.calendar.CalendarSyncResponse
 import com.chalkboard.app.data.sync.SyncRequest
 import com.chalkboard.app.data.sync.SyncResponse
 import retrofit2.Response
@@ -10,6 +12,9 @@ interface ChalkboardApi {
 
     @POST("v1/sync")
     suspend fun sync(@Body request: SyncRequest): Response<SyncResponse>
+
+    @POST("v1/calendar/sync")
+    suspend fun syncCalendar(@Body request: CalendarSyncRequest): Response<CalendarSyncResponse>
 
     @POST("v1/households")
     suspend fun signup(@Body request: SignupRequest): Response<AuthResponse>

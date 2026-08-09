@@ -5,6 +5,12 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.chalkboard.app.data.calendar.CalendarEvent
+import com.chalkboard.app.data.calendar.CalendarEventDao
+import com.chalkboard.app.data.calendar.CalendarPendingMutationDao
+import com.chalkboard.app.data.calendar.CalendarPendingMutationEntity
+import com.chalkboard.app.data.calendar.CalendarSyncState
+import com.chalkboard.app.data.calendar.CalendarSyncStateDao
 import com.chalkboard.app.data.cookbook.CookbookConverters
 import com.chalkboard.app.data.cookbook.DinnerPin
 import com.chalkboard.app.data.cookbook.DinnerPinDao
@@ -35,8 +41,11 @@ import com.chalkboard.app.data.sync.SyncStateDao
         RequestEntity::class,
         RecipeEntity::class,
         DinnerPin::class,
+        CalendarEvent::class,
+        CalendarPendingMutationEntity::class,
+        CalendarSyncState::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 @TypeConverters(InboxConverters::class, CookbookConverters::class)
@@ -50,6 +59,9 @@ abstract class ChalkboardDatabase : RoomDatabase() {
     abstract fun requestDao(): RequestDao
     abstract fun recipeDao(): RecipeDao
     abstract fun dinnerPinDao(): DinnerPinDao
+    abstract fun calendarEventDao(): CalendarEventDao
+    abstract fun calendarPendingMutationDao(): CalendarPendingMutationDao
+    abstract fun calendarSyncStateDao(): CalendarSyncStateDao
 
     companion object {
         @Volatile

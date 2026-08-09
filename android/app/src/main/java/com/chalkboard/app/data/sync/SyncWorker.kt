@@ -19,8 +19,9 @@ class SyncWorker(
 
     override suspend fun doWork(): Result {
         val app = applicationContext as? ChalkboardApp ?: return Result.failure()
-        val ok = app.syncRepository.sync()
-        return if (ok) Result.success() else Result.retry()
+        val itemsOk = app.syncRepository.sync()
+        val calendarOk = app.syncRepository.syncCalendar()
+        return if (itemsOk && calendarOk) Result.success() else Result.retry()
     }
 
     companion object {
