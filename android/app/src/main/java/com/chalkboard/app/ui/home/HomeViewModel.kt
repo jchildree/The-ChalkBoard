@@ -1,0 +1,59 @@
+package com.chalkboard.app.ui.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.chalkboard.app.ChalkboardApp
+import com.chalkboard.app.data.cookbook.DinnerPinDao
+import com.chalkboard.app.data.cookbook.RecipeDao
+import com.chalkboard.app.data.cookbook.pantryMatch
+import com.chalkboard.app.data.inbox.PantryDao
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+
+data class TonightDinner(
+    val title: String,
+    val minutes: Int,
+    val matchPercent: Int,
+    val allergens: List<String>,
+)
+
+class HomeViewModel(
+    recipeDao: RecipeDao,
+    pantryDao: PantryDao,
+    dinnerPinDao: DinnerPinDao,
+) : ViewModel() {
+
+    val tonight: StateFlow<TonightDinner?> = combine(
+        dinnerPinDao.observe(),
+        recipeDao.observeAll(),
+        pantryDao.observeAll(),
+    ) { pin, recipes, pantry ->
+        val recipe = recipes.firstOrNull { it.id == pin?.recipeId } ?: return@combine null
+        val matched = pantryMatch(recipe.ingredients, pantry.map { it.name })
+        val percent = if (recipe.ingredients.isEmpty()) 0
+        else matched.size * 100 / recipe.ingredients.size
+        TonightDinner(recipe.title, recipe.minutes, percent, recipe.allergens)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = null,
+    )
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as ChalkboardApp
+                HomeViewModel(
+                    recipeDao = app.database.recipeDao(),
+                    pantryDao = app.database.pantryDao(),
+                    dinnerPinDao = app.database.dinnerPinDao(),
+                )
+            }
+        }
+    }
+}

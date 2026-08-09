@@ -19,10 +19,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +62,8 @@ fun HomeScreen(
     onLogout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
+    val tonight by viewModel.tonight.collectAsState()
     var showTip by remember { mutableStateOf(true) }
     val greeting = remember { greetingFor(LocalTime.now().hour) }
 
@@ -95,7 +99,7 @@ fun HomeScreen(
             )
         }
 
-        TonightCard()
+        TonightCard(dinner = tonight)
 
         SectionLabel("KEEP AN EYE ON")
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -112,7 +116,15 @@ fun HomeScreen(
 }
 
 @Composable
-private fun TonightCard(modifier: Modifier = Modifier) {
+private fun TonightCard(dinner: TonightDinner?, modifier: Modifier = Modifier) {
+    val title = dinner?.title ?: "One-Pan Lemon Chicken"
+    val subtitle = if (dinner != null) {
+        val allergenNote = if (dinner.allergens.isEmpty()) "allergen-free"
+        else "contains ${dinner.allergens.joinToString(", ")}"
+        "${dinner.matchPercent}% pantry match - ${dinner.minutes} min - $allergenNote"
+    } else {
+        "92% pantry match - 30 min - peanut-safe for Noah"
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -127,12 +139,12 @@ private fun TonightCard(modifier: Modifier = Modifier) {
                 color = Color.White.copy(alpha = 0.85f),
             )
             Text(
-                text = "One-Pan Lemon Chicken",
+                text = title,
                 style = MaterialTheme.typography.titleLarge,
                 color = Color.White,
             )
             Text(
-                text = "92% pantry match - 30 min - peanut-safe for Noah",
+                text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.9f),
             )
