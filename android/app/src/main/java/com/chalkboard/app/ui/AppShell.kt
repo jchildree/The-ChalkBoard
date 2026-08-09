@@ -25,6 +25,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.chalkboard.app.ui.calendar.CalendarScreen
 import com.chalkboard.app.ui.cookbook.CookbookScreen
 import com.chalkboard.app.ui.home.HomeScreen
 import com.chalkboard.app.ui.inbox.InboxScreen
@@ -74,7 +75,7 @@ fun AppShell(onLogout: () -> Unit) {
             composable(Tab.HOME.route) { HomeScreen(onLogout = onLogout) }
             composable(Tab.INBOX.route) { InboxScreen() }
             composable(Tab.COOKBOOK.route) { CookbookScreen() }
-            composable(Tab.CALENDAR.route) { StubScreen(Tab.CALENDAR.label) }
+            composable(Tab.CALENDAR.route) { CalendarScreen() }
             composable(Tab.HEALTH.route) { StubScreen(Tab.HEALTH.label) }
         }
     }

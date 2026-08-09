@@ -1,0 +1,732 @@
+package com.chalkboard.app.ui.calendar
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.chalkboard.app.data.calendar.CalendarEvent
+import com.chalkboard.app.ui.theme.ChalkBorder
+import com.chalkboard.app.ui.theme.ChalkInk
+import com.chalkboard.app.ui.theme.ChalkInputBg
+import com.chalkboard.app.ui.theme.ChalkInputBorder
+import com.chalkboard.app.ui.theme.ChalkPurple
+import com.chalkboard.app.ui.theme.ChalkPurpleText
+import com.chalkboard.app.ui.theme.ChalkPurpleWash
+import com.chalkboard.app.ui.theme.ChalkWarn
+import com.chalkboard.app.ui.theme.MinTapTarget
+import com.chalkboard.app.ui.theme.ChalkSuccess
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.format.TextStyle
+import java.util.Locale
+
+private val zone: ZoneId = ZoneId.systemDefault()
+
+private fun startOfDayMillis(date: LocalDate): Long =
+    date.atStartOfDay(zone).toInstant().toEpochMilli()
+
+private fun dateOf(epochMillis: Long): LocalDate =
+    Instant.ofEpochMilli(epochMillis).atZone(zone).toLocalDate()
+
+private fun timeLabel(epochMillis: Long): String {
+    val t = Instant.ofEpochMilli(epochMillis).atZone(zone).toLocalTime()
+    return "%d:%02d %s".format(
+        if (t.hour % 12 == 0) 12 else t.hour % 12,
+        t.minute,
+        if (t.hour < 12) "AM" else "PM",
+    )
+}
+
+private fun accentFor(event: CalendarEvent): Color = when {
+    event.isAppointment -> ChalkWarn
+    event.priority >= 1 -> ChalkPurple
+    event.kind == "meal" -> ChalkSuccess
+    else -> ChalkPurpleText
+}
+
+@Composable
+fun CalendarScreen(modifier: Modifier = Modifier) {
+    val viewModel: CalendarViewModel = viewModel(factory = CalendarViewModel.Factory)
+    val state by viewModel.uiState.collectAsState()
+
+    var tab by remember { mutableStateOf(0) }
+    var visibleMonth by remember { mutableStateOf(YearMonth.now()) }
+    var selectedDay by remember { mutableStateOf(LocalDate.now()) }
+    var showForm by remember { mutableStateOf(false) }
+    var detailId by remember { mutableStateOf<String?>(null) }
+
+    val detail = state.events.firstOrNull { it.id == detailId }
+    if (detail != null) {
+        BackHandler { detailId = null }
+        AppointmentDetail(event = detail, onBack = { detailId = null }, modifier = modifier)
+        return
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(
+            text = "Calendar",
+            style = MaterialTheme.typography.headlineMedium,
+            color = ChalkInk,
+        )
+
+        SegmentedControl(
+            selected = tab,
+            options = listOf("Calendar", "Tasks & reminders"),
+            onSelect = { tab = it },
+        )
+
+        if (tab == 1) {
+            // ponytail: real Tasks & reminders is milestone M7.
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, ChalkBorder),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = "Coming in M7",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ChalkPurpleText,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+            return@Column
+        }
+
+        GoogleSyncRow()
+
+        MonthGrid(
+            month = visibleMonth,
+            selectedDay = selectedDay,
+            eventDays = state.events.map { dateOf(it.startsAt) }.toSet(),
+            onPrev = { visibleMonth = visibleMonth.minusMonths(1) },
+            onNext = { visibleMonth = visibleMonth.plusMonths(1) },
+            onSelectDay = { selectedDay = it },
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = MinTapTarget)
+                .clip(RoundedCornerShape(22.dp))
+                .background(ChalkPurple)
+                .clickable { showForm = !showForm }
+                .padding(vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = if (showForm) "Close" else "Add event",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+            )
+        }
+
+        if (showForm) {
+            AddEventForm(
+                day = selectedDay,
+                onAdd = { title, startsAt, endsAt, priority, kind, isAppt, provider, driver, prep ->
+                    viewModel.addEvent(
+                        title = title,
+                        startsAt = startsAt,
+                        endsAt = endsAt,
+                        priority = priority,
+                        kind = kind,
+                        isAppointment = isAppt,
+                        provider = provider,
+                        driver = driver,
+                        prepNotes = prep,
+                    )
+                    showForm = false
+                },
+            )
+        }
+
+        Agenda(
+            events = state.events,
+            onOpen = { detailId = it },
+        )
+    }
+}
+
+@Composable
+private fun SegmentedControl(selected: Int, options: List<String>, onSelect: (Int) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(ChalkPurpleWash)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        options.forEachIndexed { index, label ->
+            val active = index == selected
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = MinTapTarget)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(if (active) ChalkPurple else Color.Transparent)
+                    .clickable { onSelect(index) }
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = if (active) Color.White else ChalkPurpleText,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GoogleSyncRow() {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, ChalkBorder),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = MinTapTarget)
+                // ponytail: inert until the backend /v1/google/connect OAuth flow lands.
+                .clickable {}
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(ChalkBorder),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Connect Google Calendar",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                )
+                Text(
+                    text = "Not connected",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurpleText,
+                )
+            }
+            Text(text = ">", color = ChalkPurple, fontSize = 18.sp)
+        }
+    }
+}
+
+@Composable
+private fun MonthGrid(
+    month: YearMonth,
+    selectedDay: LocalDate,
+    eventDays: Set<LocalDate>,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+    onSelectDay: (LocalDate) -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, ChalkBorder),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(MinTapTarget)
+                        .clip(RoundedCornerShape(50))
+                        .clickable(onClick = onPrev),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(text = "<", color = ChalkPurple, fontSize = 18.sp)
+                }
+                Text(
+                    text = "${month.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${month.year}",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+                Box(
+                    modifier = Modifier
+                        .size(MinTapTarget)
+                        .clip(RoundedCornerShape(50))
+                        .clickable(onClick = onNext),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(text = ">", color = ChalkPurple, fontSize = 18.sp)
+                }
+            }
+
+            Row(modifier = Modifier.fillMaxWidth()) {
+                listOf("S", "M", "T", "W", "T", "F", "S").forEach { d ->
+                    Text(
+                        text = d,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = ChalkPurpleText,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            val first = month.atDay(1)
+            val leading = first.dayOfWeek.value % 7
+            val cells = ArrayList<LocalDate?>()
+            repeat(leading) { cells.add(null) }
+            for (day in 1..month.lengthOfMonth()) cells.add(month.atDay(day))
+            while (cells.size % 7 != 0) cells.add(null)
+
+            cells.chunked(7).forEach { week ->
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    week.forEach { day ->
+                        DayCell(
+                            day = day,
+                            selected = day == selectedDay,
+                            hasEvent = day != null && day in eventDays,
+                            onClick = { if (day != null) onSelectDay(day) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayCell(
+    day: LocalDate?,
+    selected: Boolean,
+    hasEvent: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .heightIn(min = MinTapTarget)
+            .padding(2.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(if (selected) ChalkPurple else Color.Transparent)
+            .clickable(enabled = day != null, onClick = onClick)
+            .padding(vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (day != null) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = day.dayOfMonth.toString(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (selected) Color.White else ChalkInk,
+                )
+                Box(
+                    modifier = Modifier
+                        .size(5.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            when {
+                                !hasEvent -> Color.Transparent
+                                selected -> Color.White
+                                else -> ChalkPurple
+                            },
+                        ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Agenda(events: List<CalendarEvent>, onOpen: (String) -> Unit) {
+    val today = LocalDate.now()
+    val tomorrow = today.plusDays(1)
+    val grouped = events.sortedBy { it.startsAt }.groupBy { dateOf(it.startsAt) }
+
+    if (grouped.isEmpty()) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, ChalkBorder),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = "No events yet.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = ChalkPurpleText,
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+        return
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        grouped.toSortedMap().forEach { (day, dayEvents) ->
+            val header = when (day) {
+                today -> "TODAY"
+                tomorrow -> "TOMORROW"
+                else -> "${day.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).uppercase()} ${day.monthValue}/${day.dayOfMonth}"
+            }
+            Text(
+                text = header,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.sp,
+                ),
+                color = ChalkInk,
+            )
+            dayEvents.forEach { event ->
+                EventRow(event = event, onClick = { if (event.isAppointment) onOpen(event.id) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun EventRow(event: CalendarEvent, onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, ChalkBorder),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.heightIn(min = MinTapTarget),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(width = 5.dp, height = 52.dp)
+                    .padding(vertical = 6.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(accentFor(event)),
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = event.title,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                        color = ChalkInk,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (event.autoShifted) {
+                        AutoShiftedPill()
+                    }
+                }
+                Text(
+                    text = "${timeLabel(event.startsAt)} - ${timeLabel(event.endsAt)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurple,
+                )
+                if (event.isAppointment && event.provider.isNotBlank()) {
+                    Text(
+                        text = event.provider,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ChalkPurpleText,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AutoShiftedPill() {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(ChalkWarn)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    ) {
+        Text(
+            text = "AUTO-SHIFTED",
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+            color = Color.White,
+        )
+    }
+}
+
+@Composable
+private fun AppointmentDetail(event: CalendarEvent, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(
+            text = "< Back",
+            style = MaterialTheme.typography.labelLarge,
+            color = ChalkPurple,
+            modifier = Modifier.clickable(onClick = onBack),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = event.title,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = ChalkInk,
+                    modifier = Modifier.weight(1f),
+                )
+                if (event.autoShifted) AutoShiftedPill()
+            }
+            Text(
+                text = "${dateOf(event.startsAt)} - ${timeLabel(event.startsAt)} to ${timeLabel(event.endsAt)}",
+                style = MaterialTheme.typography.labelMedium,
+                color = ChalkPurple,
+            )
+        }
+
+        DetailField("Provider", event.provider)
+        DetailField("Driver", event.driver)
+        DetailField("Prep notes", event.prepNotes)
+    }
+}
+
+@Composable
+private fun DetailField(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp),
+            color = ChalkPurpleText,
+        )
+        Text(
+            text = value.ifBlank { "-" },
+            style = MaterialTheme.typography.bodyMedium,
+            color = ChalkInk,
+        )
+    }
+}
+
+@Composable
+private fun AddEventForm(
+    day: LocalDate,
+    onAdd: (
+        title: String,
+        startsAt: Long,
+        endsAt: Long,
+        priority: Int,
+        kind: String,
+        isAppointment: Boolean,
+        provider: String,
+        driver: String,
+        prepNotes: String,
+    ) -> Unit,
+) {
+    var title by remember { mutableStateOf("") }
+    var startText by remember { mutableStateOf("09:00") }
+    var endText by remember { mutableStateOf("10:00") }
+    var high by remember { mutableStateOf(false) }
+    var isAppointment by remember { mutableStateOf(false) }
+    var provider by remember { mutableStateOf("") }
+    var driver by remember { mutableStateOf("") }
+    var prep by remember { mutableStateOf("") }
+
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, ChalkBorder),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = "New event on ${day.monthValue}/${day.dayOfMonth}",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = ChalkInk,
+            )
+            FormField(label = "Title", value = title, onChange = { title = it })
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(modifier = Modifier.weight(1f)) {
+                    FormField(label = "Start (HH:MM)", value = startText, onChange = { startText = it }, keyboard = KeyboardType.Number)
+                }
+                Box(modifier = Modifier.weight(1f)) {
+                    FormField(label = "End (HH:MM)", value = endText, onChange = { endText = it }, keyboard = KeyboardType.Number)
+                }
+            }
+            ToggleRow(label = "High priority", checked = high, onToggle = { high = !high })
+            ToggleRow(label = "Appointment", checked = isAppointment, onToggle = { isAppointment = !isAppointment })
+            if (isAppointment) {
+                FormField(label = "Provider", value = provider, onChange = { provider = it })
+                FormField(label = "Driver", value = driver, onChange = { driver = it })
+                FormField(label = "Prep notes", value = prep, onChange = { prep = it })
+            }
+
+            val startTime = parseTime(startText)
+            val endTime = parseTime(endText)
+            val valid = title.isNotBlank() && startTime != null && endTime != null && endTime.isAfter(startTime)
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MinTapTarget)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(if (valid) ChalkPurple else ChalkPurpleWash)
+                    .clickable(enabled = valid) {
+                        val base = startOfDayMillis(day)
+                        val startsAt = base + (startTime!!.hour * 60L + startTime.minute) * 60_000L
+                        val endsAt = base + (endTime!!.hour * 60L + endTime.minute) * 60_000L
+                        onAdd(
+                            title.trim(),
+                            startsAt,
+                            endsAt,
+                            if (high) 1 else 0,
+                            if (isAppointment) "appointment" else "normal",
+                            isAppointment,
+                            provider.trim(),
+                            driver.trim(),
+                            prep.trim(),
+                        )
+                    }
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Save event",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = if (valid) Color.White else ChalkPurpleText,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FormField(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    keyboard: KeyboardType = KeyboardType.Text,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = ChalkPurpleText,
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = MinTapTarget)
+                .clip(RoundedCornerShape(10.dp))
+                .background(ChalkInputBg)
+                .border(BorderStroke(1.dp, ChalkInputBorder), RoundedCornerShape(10.dp))
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            BasicTextField(
+                value = value,
+                onValueChange = onChange,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = ChalkInk),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = keyboard),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ToggleRow(label: String, checked: Boolean, onToggle: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = MinTapTarget)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onToggle)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(22.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(if (checked) ChalkPurple else ChalkPurpleWash),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (checked) Text(text = "x", color = Color.White, fontWeight = FontWeight.Bold)
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = ChalkInk,
+        )
+    }
+}
+
+private fun parseTime(text: String): LocalTime? {
+    val parts = text.trim().split(":")
+    if (parts.size != 2) return null
+    val h = parts[0].toIntOrNull() ?: return null
+    val m = parts[1].toIntOrNull() ?: return null
+    if (h !in 0..23 || m !in 0..59) return null
+    return LocalTime.of(h, m)
+}
