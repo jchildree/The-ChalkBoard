@@ -1,5 +1,72 @@
 package syncengine
 
+import (
+	"context"
+	"errors"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/chalkboard/api/internal/db"
+)
+
+// GoogleEvent is the mapped shape the B2 poller upserts. Google rows are
+// server-owned: they carry source='google' and are keyed by ExternalID within
+// a household. is_appointment=false, priority=0, kind='normal' for imports.
+type GoogleEvent struct {
+	ExternalID string
+	Title      string
+	StartsAt   int64
+	EndsAt     int64
+}
+
+const selectGoogleEventByExternal = `
+SELECT id FROM calendar_events
+WHERE household_id = $1 AND source = 'google' AND external_id = $2`
+
+// UpsertGoogleEvents writes mapped Google events into calendar_events under
+// householdID as source='google', keyed by external_id. It bypasses the client
+// read-only guard (google rows ARE allowed server-side) but still rides RLS via
+// the household tx. now is the client wall-clock stamp used for every *_ts so a
+// later poll updating a changed field wins the LWW merge on the client.
+func (s *Store) UpsertGoogleEvents(ctx context.Context, householdID string, now int64, events []GoogleEvent) error {
+	return db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
+		for _, e := range events {
+			id, err := googleEventID(ctx, tx, householdID, e.ExternalID)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, upsertEvent,
+				id, householdID, "google", &e.ExternalID,
+				e.Title, now, e.StartsAt, now,
+				e.EndsAt, now, 0, now,
+				"normal", now, false, now,
+				"", now, "", now,
+				"", now, false, now,
+				false, now,
+			); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func googleEventID(ctx context.Context, tx pgx.Tx, householdID, externalID string) (string, error) {
+	var id string
+	err := tx.QueryRow(ctx, selectGoogleEventByExternal, householdID, externalID).Scan(&id)
+	if err == nil {
+		return id, nil
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		var newID string
+		if err := tx.QueryRow(ctx, "SELECT gen_random_uuid()").Scan(&newID); err != nil {
+			return "", err
+		}
+		return newID, nil
+	}
+	return "", err
+}
+
 // CalendarEvent is the wire and storage shape of a syncable calendar event.
 // Every mutable field carries its own client wall-clock millisecond stamp (*Ts)
 // used for per-field last-write-wins. RowVersion is server-assigned; clients

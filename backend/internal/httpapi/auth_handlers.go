@@ -68,6 +68,11 @@ func (s *Server) mountV1(r chi.Router) {
 			r.Post("/invites", s.handleCreateInvite)
 			r.Post("/sync", s.handleSync)
 			r.Post("/calendar/sync", s.handleCalendarSync)
+
+			if s.googleEnabled() {
+				r.Get("/google/connect", s.handleGoogleConnect)
+				r.Get("/google/callback", s.handleGoogleCallback)
+			}
 		})
 	})
 }

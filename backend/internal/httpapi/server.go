@@ -20,13 +20,25 @@ type ctxKey int
 const principalKey ctxKey = iota
 
 type Server struct {
-	pool  *pgxpool.Pool
-	store *auth.Store
-	sync  *syncengine.Store
+	pool   *pgxpool.Pool
+	store  *auth.Store
+	sync   *syncengine.Store
+	google GoogleDeps
 }
 
 func NewServer(pool *pgxpool.Pool, store *auth.Store, sync *syncengine.Store) *Server {
 	return &Server{pool: pool, store: store, sync: sync}
+}
+
+// WithGoogle enables the Google Calendar OAuth routes. When left unset the
+// /v1/google/* endpoints are not registered.
+func (s *Server) WithGoogle(deps GoogleDeps) *Server {
+	s.google = deps
+	return s
+}
+
+func (s *Server) googleEnabled() bool {
+	return s.google.OAuth != nil && s.google.Accounts != nil && len(s.google.Key) > 0
 }
 
 func (s *Server) Router() http.Handler {

@@ -13,6 +13,7 @@ import (
 	"github.com/chalkboard/api/internal/auth"
 	"github.com/chalkboard/api/internal/config"
 	"github.com/chalkboard/api/internal/db"
+	"github.com/chalkboard/api/internal/google"
 	"github.com/chalkboard/api/internal/httpapi"
 	"github.com/chalkboard/api/internal/syncengine"
 )
@@ -41,9 +42,25 @@ func run() error {
 	store := auth.NewStore(pool)
 	syncStore := syncengine.NewStore(pool)
 
+	apiServer := httpapi.NewServer(pool, store, syncStore)
+
+	if cfg.GoogleEnabled() {
+		key := []byte(cfg.GoogleTokenKey)
+		if len(key) != 32 {
+			return errors.New("GOOGLE_TOKEN_KEY must be exactly 32 bytes")
+		}
+		accounts := google.NewStore(pool)
+		oauthCfg := google.OAuthConfig(cfg.GoogleClientID, cfg.GoogleClientSecret, cfg.GoogleRedirectURL)
+		apiServer.WithGoogle(httpapi.GoogleDeps{OAuth: oauthCfg, Accounts: accounts, Key: key})
+
+		poller := google.NewPoller(accounts, syncStore, oauthCfg, key, cfg.GooglePollInterval)
+		go poller.Run(ctx)
+		log.Printf("google calendar poll worker started (interval %s)", cfg.GooglePollInterval)
+	}
+
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           httpapi.NewServer(pool, store, syncStore).Router(),
+		Handler:           apiServer.Router(),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

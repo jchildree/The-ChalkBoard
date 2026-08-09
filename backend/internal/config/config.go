@@ -3,12 +3,19 @@ package config
 import (
 	"fmt"
 	"os"
+	"time"
 )
 
 type Config struct {
 	Addr        string
 	DatabaseURL string
 	DBAppRole   string
+
+	GoogleClientID     string
+	GoogleClientSecret string
+	GoogleRedirectURL  string
+	GoogleTokenKey     string
+	GooglePollInterval time.Duration
 }
 
 func Load() (Config, error) {
@@ -16,11 +23,30 @@ func Load() (Config, error) {
 		Addr:        getenv("API_ADDR", ":8080"),
 		DatabaseURL: os.Getenv("DATABASE_URL"),
 		DBAppRole:   getenv("DB_APP_ROLE", "chalkboard_app"),
+
+		GoogleClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
+		GoogleClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
+		GoogleRedirectURL:  os.Getenv("GOOGLE_REDIRECT_URL"),
+		GoogleTokenKey:     os.Getenv("GOOGLE_TOKEN_KEY"),
 	}
 	if c.DatabaseURL == "" {
 		return Config{}, fmt.Errorf("DATABASE_URL is required")
 	}
+
+	interval, err := time.ParseDuration(getenv("GOOGLE_POLL_INTERVAL", "15m"))
+	if err != nil {
+		return Config{}, fmt.Errorf("invalid GOOGLE_POLL_INTERVAL: %w", err)
+	}
+	c.GooglePollInterval = interval
+
 	return c, nil
+}
+
+// GoogleEnabled reports whether the Google Calendar integration has enough
+// config to run. When false the OAuth handlers and poll worker stay dormant.
+func (c Config) GoogleEnabled() bool {
+	return c.GoogleClientID != "" && c.GoogleClientSecret != "" &&
+		c.GoogleRedirectURL != "" && c.GoogleTokenKey != ""
 }
 
 func getenv(key, fallback string) string {
