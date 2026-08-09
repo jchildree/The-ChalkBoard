@@ -29,6 +29,8 @@ import com.chalkboard.app.data.sync.PendingMutationDao
 import com.chalkboard.app.data.sync.PendingMutationEntity
 import com.chalkboard.app.data.sync.SyncState
 import com.chalkboard.app.data.sync.SyncStateDao
+import com.chalkboard.app.data.tasks.TaskDao
+import com.chalkboard.app.data.tasks.TaskEntity
 
 @Database(
     entities = [
@@ -44,8 +46,9 @@ import com.chalkboard.app.data.sync.SyncStateDao
         CalendarEvent::class,
         CalendarPendingMutationEntity::class,
         CalendarSyncState::class,
+        TaskEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = false,
 )
 @TypeConverters(InboxConverters::class, CookbookConverters::class)
@@ -58,6 +61,7 @@ abstract class ChalkboardDatabase : RoomDatabase() {
     abstract fun paperDao(): PaperDao
     abstract fun requestDao(): RequestDao
     abstract fun recipeDao(): RecipeDao
+    abstract fun taskDao(): TaskDao
     abstract fun dinnerPinDao(): DinnerPinDao
     abstract fun calendarEventDao(): CalendarEventDao
     abstract fun calendarPendingMutationDao(): CalendarPendingMutationDao

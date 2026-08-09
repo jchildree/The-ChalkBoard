@@ -118,20 +118,7 @@ fun CalendarScreen(modifier: Modifier = Modifier) {
         )
 
         if (tab == 1) {
-            // ponytail: real Tasks & reminders is milestone M7.
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, ChalkBorder),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = "Coming in M7",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ChalkPurpleText,
-                    modifier = Modifier.padding(16.dp),
-                )
-            }
+            TasksSegment()
             return@Column
         }
 
