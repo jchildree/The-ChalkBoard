@@ -16,6 +16,10 @@ import com.chalkboard.app.data.cookbook.DinnerPin
 import com.chalkboard.app.data.cookbook.DinnerPinDao
 import com.chalkboard.app.data.cookbook.RecipeDao
 import com.chalkboard.app.data.cookbook.RecipeEntity
+import com.chalkboard.app.data.health.WalkEntry
+import com.chalkboard.app.data.health.WalkEntryDao
+import com.chalkboard.app.data.health.WeightEntry
+import com.chalkboard.app.data.health.WeightEntryDao
 import com.chalkboard.app.data.inbox.InboxConverters
 import com.chalkboard.app.data.inbox.PantryDao
 import com.chalkboard.app.data.inbox.PantryItemEntity
@@ -47,8 +51,10 @@ import com.chalkboard.app.data.tasks.TaskEntity
         CalendarPendingMutationEntity::class,
         CalendarSyncState::class,
         TaskEntity::class,
+        WeightEntry::class,
+        WalkEntry::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = false,
 )
 @TypeConverters(InboxConverters::class, CookbookConverters::class)
@@ -66,6 +72,8 @@ abstract class ChalkboardDatabase : RoomDatabase() {
     abstract fun calendarEventDao(): CalendarEventDao
     abstract fun calendarPendingMutationDao(): CalendarPendingMutationDao
     abstract fun calendarSyncStateDao(): CalendarSyncStateDao
+    abstract fun weightEntryDao(): WeightEntryDao
+    abstract fun walkEntryDao(): WalkEntryDao
 
     companion object {
         @Volatile
