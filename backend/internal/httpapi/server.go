@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/chalkboard/api/internal/auth"
+	"github.com/chalkboard/api/internal/health"
 	"github.com/chalkboard/api/internal/syncengine"
 )
 
@@ -23,11 +24,12 @@ type Server struct {
 	pool   *pgxpool.Pool
 	store  *auth.Store
 	sync   *syncengine.Store
+	health *health.Store
 	google GoogleDeps
 }
 
 func NewServer(pool *pgxpool.Pool, store *auth.Store, sync *syncengine.Store) *Server {
-	return &Server{pool: pool, store: store, sync: sync}
+	return &Server{pool: pool, store: store, sync: sync, health: health.NewStore(pool)}
 }
 
 // WithGoogle enables the Google Calendar OAuth routes. When left unset the
