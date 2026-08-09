@@ -1,0 +1,481 @@
+package com.chalkboard.app.ui.health
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.health.connect.client.PermissionController
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.chalkboard.app.data.health.Equipment
+import com.chalkboard.app.data.health.Exercise
+import com.chalkboard.app.data.health.Focus
+import com.chalkboard.app.data.health.WeightEntry
+import com.chalkboard.app.ui.theme.ChalkBorder
+import com.chalkboard.app.ui.theme.ChalkInk
+import com.chalkboard.app.ui.theme.ChalkInputBg
+import com.chalkboard.app.ui.theme.ChalkInputBorder
+import com.chalkboard.app.ui.theme.ChalkPurple
+import com.chalkboard.app.ui.theme.ChalkPurpleText
+import com.chalkboard.app.ui.theme.ChalkPurpleWash
+import com.chalkboard.app.ui.theme.ChalkSuccess
+import com.chalkboard.app.ui.theme.MinTapTarget
+import kotlin.math.roundToInt
+
+private const val STEP_GOAL = 8000
+
+@Composable
+fun HealthScreen(modifier: Modifier = Modifier) {
+    val viewModel: HealthViewModel = viewModel(factory = HealthViewModel.Factory)
+    val state by viewModel.uiState.collectAsState()
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        PermissionController.createRequestPermissionResultContract(),
+    ) { viewModel.refreshSteps() }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(
+            text = "Health",
+            style = MaterialTheme.typography.headlineMedium,
+            color = ChalkInk,
+        )
+
+        StepsCard(
+            state = state,
+            onConnect = { permissionLauncher.launch(viewModel.healthConnect.permissions) },
+            onRefresh = { viewModel.refreshSteps() },
+        )
+
+        WeightCard(weights = state.weights, onLog = viewModel::logWeight)
+
+        WorkoutCard(
+            equipment = state.equipment,
+            workout = state.workout,
+            onSelectEquipment = viewModel::setEquipment,
+            onSwap = viewModel::swap,
+        )
+
+        WalksCard(
+            walks = state.week.walks,
+            miles = state.week.totalMiles,
+            streak = state.streak,
+            onLog = viewModel::logWalk,
+        )
+
+        CareRemindersCard()
+    }
+}
+
+@Composable
+private fun CardSurface(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, ChalkBorder),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+        color = ChalkInk,
+    )
+}
+
+@Composable
+private fun StepsCard(state: HealthUiState, onConnect: () -> Unit, onRefresh: () -> Unit) {
+    CardSurface {
+        SectionTitle("Today's activity")
+        val today = state.today
+        if (!state.healthAvailable || !state.healthGranted || today == null) {
+            Text(
+                text = if (!state.healthAvailable) {
+                    "Health Connect is not available on this device."
+                } else {
+                    "Connect Health to read today's steps."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = ChalkPurpleText,
+            )
+            PrimaryButton(
+                label = if (state.healthAvailable) "Connect Health" else "Not available",
+                enabled = state.healthAvailable,
+                onClick = onConnect,
+            )
+        } else {
+            val progress = (today.steps.toFloat() / STEP_GOAL).coerceIn(0f, 1f)
+            Text(
+                text = "${today.steps} steps",
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                color = ChalkPurple,
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(10.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(ChalkPurpleWash),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress)
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(ChalkPurple),
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                StatCell("Goal", "$STEP_GOAL")
+                StatCell("Active kcal", "${today.activeKcal}")
+                StatCell("Active min", "${today.activeMin}")
+            }
+            SecondaryButton(label = "Refresh", onClick = onRefresh)
+        }
+    }
+}
+
+@Composable
+private fun StatCell(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+            color = ChalkInk,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = ChalkPurpleText,
+        )
+    }
+}
+
+@Composable
+private fun WeightCard(weights: List<WeightEntry>, onLog: (Double) -> Unit) {
+    var input by remember { mutableStateOf("") }
+    CardSurface {
+        SectionTitle("Weight trend")
+        if (weights.isEmpty()) {
+            Text(
+                text = "No weigh-ins yet.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = ChalkPurpleText,
+            )
+        } else {
+            val chrono = weights.reversed()
+            val values = chrono.map { it.weightLbs }
+            val avg = values.average()
+            val delta = values.last() - values.first()
+            val max = values.max()
+            val min = values.min()
+            val span = (max - min).takeIf { it > 0.0 } ?: 1.0
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(80.dp),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                chrono.forEach { entry ->
+                    val frac = ((entry.weightLbs - min) / span).toFloat().coerceIn(0.05f, 1f)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(frac)
+                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                            .background(ChalkPurple),
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                StatCell("Average", "${(avg * 10).roundToInt() / 10.0} lb")
+                StatCell(
+                    "Week delta",
+                    "${if (delta >= 0) "+" else ""}${(delta * 10).roundToInt() / 10.0} lb",
+                )
+            }
+        }
+        NumberInput(
+            value = input,
+            onChange = { input = it },
+            placeholder = "Weight (lb)",
+        )
+        PrimaryButton(
+            label = "Log weight",
+            enabled = input.toDoubleOrNull()?.let { it > 0 } == true,
+            onClick = {
+                input.toDoubleOrNull()?.let { onLog(it) }
+                input = ""
+            },
+        )
+    }
+}
+
+@Composable
+private fun WorkoutCard(
+    equipment: Equipment,
+    workout: List<Exercise>,
+    onSelectEquipment: (Equipment) -> Unit,
+    onSwap: (Int) -> Unit,
+) {
+    CardSurface {
+        SectionTitle("Today's workout")
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .background(ChalkPurpleWash)
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Equipment.entries.forEach { option ->
+                val active = option == equipment
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = MinTapTarget)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(if (active) ChalkPurple else Color.Transparent)
+                        .clickable { onSelectEquipment(option) }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = option.name,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = if (active) Color.White else ChalkPurpleText,
+                    )
+                }
+            }
+        }
+        workout.forEachIndexed { index, exercise ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MinTapTarget),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = exercise.name,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                        color = ChalkInk,
+                    )
+                    Text(
+                        text = exercise.sub,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ChalkPurpleText,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = MinTapTarget)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(ChalkPurpleWash)
+                        .clickable { onSwap(index) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "Swap",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = ChalkPurpleText,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WalksCard(walks: Int, miles: Double, streak: Int, onLog: (Double) -> Unit) {
+    CardSurface {
+        SectionTitle("Pet walks")
+        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            StatCell("This week", "$walks walks")
+            StatCell("Distance", "${(miles * 10).roundToInt() / 10.0} mi")
+            StatCell("Streak", "$streak days")
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(0.5, 1.0, 2.0).forEach { quick ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = MinTapTarget)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(ChalkPurpleWash)
+                        .clickable { onLog(quick) }
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "+${quick} mi",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = ChalkPurpleText,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CareRemindersCard() {
+    // ponytail: seeded read-only rows until a real pet-care reminder source exists.
+    val reminders = listOf(
+        "Heartworm chew" to "Due in 3 days",
+        "Allergy check-in" to "Next week",
+        "Nail trim" to "This weekend",
+    )
+    CardSurface {
+        SectionTitle("Care reminders")
+        reminders.forEach { (title, when_) ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MinTapTarget),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(ChalkSuccess),
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = when_,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurpleText,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NumberInput(value: String, onChange: (String) -> Unit, placeholder: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = MinTapTarget)
+            .clip(RoundedCornerShape(10.dp))
+            .background(ChalkInputBg)
+            .border(BorderStroke(1.dp, ChalkInputBorder), RoundedCornerShape(10.dp))
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        if (value.isEmpty()) {
+            Text(
+                text = placeholder,
+                style = MaterialTheme.typography.bodyMedium,
+                color = ChalkPurpleText,
+            )
+        }
+        BasicTextField(
+            value = value,
+            onValueChange = onChange,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = ChalkInk),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun PrimaryButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = MinTapTarget)
+            .clip(RoundedCornerShape(22.dp))
+            .background(if (enabled) ChalkPurple else ChalkPurpleWash)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            color = if (enabled) Color.White else ChalkPurpleText,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun SecondaryButton(label: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = MinTapTarget)
+            .clip(RoundedCornerShape(22.dp))
+            .background(ChalkPurpleWash)
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            color = ChalkPurpleText,
+        )
+    }
+}

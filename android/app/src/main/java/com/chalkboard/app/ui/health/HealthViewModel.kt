@@ -1,0 +1,173 @@
+package com.chalkboard.app.ui.health
+
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.chalkboard.app.ChalkboardApp
+import com.chalkboard.app.data.health.Equipment
+import com.chalkboard.app.data.health.Exercise
+import com.chalkboard.app.data.health.Focus
+import com.chalkboard.app.data.health.HealthConnectSource
+import com.chalkboard.app.data.health.HealthStepsRequest
+import com.chalkboard.app.data.health.TodaySteps
+import com.chalkboard.app.data.health.WalkEntry
+import com.chalkboard.app.data.health.WalkEntryDao
+import com.chalkboard.app.data.health.WalkWeek
+import com.chalkboard.app.data.health.WeightEntry
+import com.chalkboard.app.data.health.WeightEntryDao
+import com.chalkboard.app.data.health.currentStreak
+import com.chalkboard.app.data.health.generateWorkout
+import com.chalkboard.app.data.health.swapExercise
+import com.chalkboard.app.data.health.weekSummary
+import com.chalkboard.app.data.remote.ChalkboardApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.UUID
+
+data class HealthUiState(
+    val weights: List<WeightEntry> = emptyList(),
+    val walks: List<WalkEntry> = emptyList(),
+    val week: WalkWeek = WalkWeek(walks = 0, totalMiles = 0.0),
+    val streak: Int = 0,
+    val equipment: Equipment = Equipment.NONE,
+    val focus: Focus = Focus.FULL_BODY,
+    val workout: List<Exercise> = generateWorkout(Equipment.NONE, Focus.FULL_BODY),
+    val today: TodaySteps? = null,
+    val healthAvailable: Boolean = false,
+    val healthGranted: Boolean = false,
+)
+
+private val zone: ZoneId = ZoneId.systemDefault()
+
+class HealthViewModel(
+    private val weightDao: WeightEntryDao,
+    private val walkDao: WalkEntryDao,
+    private val api: ChalkboardApi,
+    val healthConnect: HealthConnectSource,
+) : ViewModel() {
+
+    private val equipment = MutableStateFlow(Equipment.NONE)
+    private val focus = MutableStateFlow(Focus.FULL_BODY)
+    private val workout = MutableStateFlow(generateWorkout(Equipment.NONE, Focus.FULL_BODY))
+    private val today = MutableStateFlow<TodaySteps?>(null)
+    private val available = MutableStateFlow(false)
+    private val granted = MutableStateFlow(false)
+
+    val uiState: StateFlow<HealthUiState> = combine(
+        weightDao.observeRecent(30),
+        walkDao.observeRecent(60),
+        combine(equipment, focus, workout) { e, f, w -> Triple(e, f, w) },
+        combine(today, available, granted) { t, a, g -> Triple(t, a, g) },
+    ) { weights, walks, efw, tag ->
+        val (e, f, w) = efw
+        val (t, a, g) = tag
+        val today = LocalDate.now(zone)
+        val weekStart = today.with(DayOfWeek.MONDAY)
+        val days = walks.map { LocalDate.parse(it.day) }
+        val miles = walks.map { it.miles }
+        HealthUiState(
+            weights = weights,
+            walks = walks,
+            week = weekSummary(days, miles, weekStart),
+            streak = currentStreak(days, today),
+            equipment = e,
+            focus = f,
+            workout = w,
+            today = t,
+            healthAvailable = a,
+            healthGranted = g,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = HealthUiState(),
+    )
+
+    init {
+        available.value = healthConnect.isAvailable()
+        viewModelScope.launch { granted.value = healthConnect.hasPermissions() }
+    }
+
+    fun logWeight(lbs: Double) {
+        if (lbs <= 0.0) return
+        viewModelScope.launch {
+            weightDao.insert(
+                WeightEntry(id = UUID.randomUUID().toString(), weightLbs = lbs, loggedAt = System.currentTimeMillis()),
+            )
+        }
+    }
+
+    fun logWalk(miles: Double) {
+        if (miles <= 0.0) return
+        viewModelScope.launch {
+            walkDao.insert(
+                WalkEntry(
+                    id = UUID.randomUUID().toString(),
+                    day = LocalDate.now(zone).toString(),
+                    miles = miles,
+                    loggedAt = System.currentTimeMillis(),
+                ),
+            )
+        }
+    }
+
+    fun setEquipment(value: Equipment) {
+        equipment.value = value
+        workout.value = generateWorkout(value, focus.value)
+    }
+
+    fun setFocus(value: Focus) {
+        focus.value = value
+        workout.value = generateWorkout(equipment.value, value)
+    }
+
+    fun swap(index: Int) {
+        workout.value = swapExercise(workout.value, index, equipment.value, focus.value)
+    }
+
+    fun refreshSteps() {
+        viewModelScope.launch {
+            available.value = healthConnect.isAvailable()
+            granted.value = healthConnect.hasPermissions()
+            val reading = healthConnect.readToday() ?: return@launch
+            today.value = reading
+            try {
+                api.postHealthSteps(
+                    HealthStepsRequest(
+                        day = LocalDate.now(zone).toString(),
+                        steps = reading.steps,
+                        activeKcal = reading.activeKcal,
+                        activeMin = reading.activeMin,
+                        updatedAt = System.currentTimeMillis(),
+                    ),
+                )
+            } catch (e: Exception) {
+                Log.w("HealthViewModel", "health steps post failed", e)
+            }
+        }
+    }
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as ChalkboardApp
+                HealthViewModel(
+                    weightDao = app.database.weightEntryDao(),
+                    walkDao = app.database.walkEntryDao(),
+                    api = app.api,
+                    healthConnect = HealthConnectSource(app),
+                )
+            }
+        }
+    }
+}
