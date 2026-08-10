@@ -1,0 +1,111 @@
+package com.chalkboard.app.ui.chalky
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.chalkboard.app.ChalkboardApp
+import com.chalkboard.app.data.calendar.CalendarEventDao
+import com.chalkboard.app.data.chalky.ChalkyChatRequest
+import com.chalkboard.app.data.chalky.ChalkyMessageDto
+import com.chalkboard.app.data.chalky.assembleContext
+import com.chalkboard.app.data.cookbook.DinnerPinDao
+import com.chalkboard.app.data.cookbook.RecipeDao
+import com.chalkboard.app.data.inbox.PantryDao
+import com.chalkboard.app.data.remote.ChalkboardApi
+import com.chalkboard.app.data.sync.ItemDao
+import com.chalkboard.app.data.tasks.TaskDao
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+data class ChatMessage(
+    val fromUser: Boolean,
+    val text: String,
+)
+
+data class ChalkyUiState(
+    val messages: List<ChatMessage> = listOf(
+        ChatMessage(fromUser = false, text = "Hi, I'm Chalky. Ask me anything about your household."),
+    ),
+    val sending: Boolean = false,
+)
+
+class ChalkyViewModel(
+    private val api: ChalkboardApi,
+    private val pantryDao: PantryDao,
+    private val itemDao: ItemDao,
+    private val taskDao: TaskDao,
+    private val calendarDao: CalendarEventDao,
+    private val dinnerPinDao: DinnerPinDao,
+    private val recipeDao: RecipeDao,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(ChalkyUiState())
+    val uiState: StateFlow<ChalkyUiState> = _uiState.asStateFlow()
+
+    fun send(text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty() || _uiState.value.sending) return
+
+        _uiState.value = _uiState.value.copy(
+            messages = _uiState.value.messages + ChatMessage(fromUser = true, text = trimmed),
+            sending = true,
+        )
+
+        viewModelScope.launch {
+            try {
+                val context = assembleContext(
+                    pantryDao = pantryDao,
+                    itemDao = itemDao,
+                    taskDao = taskDao,
+                    calendarDao = calendarDao,
+                    dinnerPinDao = dinnerPinDao,
+                    recipeDao = recipeDao,
+                )
+                val history = _uiState.value.messages.map {
+                    ChalkyMessageDto(
+                        role = if (it.fromUser) "user" else "assistant",
+                        text = it.text,
+                    )
+                }
+                val response = api.chalkyChat(ChalkyChatRequest(context = context, messages = history))
+                val body = response.body()
+                if (response.isSuccessful && body != null) {
+                    appendChalky(body.reply)
+                } else {
+                    appendChalky("Sorry, I couldn't reach the server. Please try again.")
+                }
+            } catch (e: Exception) {
+                appendChalky("Sorry, I couldn't reach the server. Please try again.")
+            } finally {
+                _uiState.value = _uiState.value.copy(sending = false)
+            }
+        }
+    }
+
+    private fun appendChalky(text: String) {
+        _uiState.value = _uiState.value.copy(
+            messages = _uiState.value.messages + ChatMessage(fromUser = false, text = text),
+        )
+    }
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as ChalkboardApp
+                ChalkyViewModel(
+                    api = app.api,
+                    pantryDao = app.database.pantryDao(),
+                    itemDao = app.database.itemDao(),
+                    taskDao = app.database.taskDao(),
+                    calendarDao = app.database.calendarEventDao(),
+                    dinnerPinDao = app.database.dinnerPinDao(),
+                    recipeDao = app.database.recipeDao(),
+                )
+            }
+        }
+    }
+}

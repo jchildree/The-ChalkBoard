@@ -23,6 +23,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.chalkboard.app.ui.calendar.CalendarScreen
+import com.chalkboard.app.ui.chalky.ChalkyScreen
 import com.chalkboard.app.ui.cookbook.CookbookScreen
 import com.chalkboard.app.ui.health.HealthScreen
 import com.chalkboard.app.ui.home.HomeScreen
@@ -75,10 +76,14 @@ fun AppShell(onLogout: () -> Unit) {
                 HomeScreen(
                     onLogout = onLogout,
                     onOpenProjects = { navController.navigate("projects") },
+                    onOpenChalky = { navController.navigate("chalky") },
                 )
             }
             composable("projects") {
                 ProjectsScreen(onBack = { navController.popBackStack() })
+            }
+            composable("chalky") {
+                ChalkyScreen(onBack = { navController.popBackStack() })
             }
             composable(Tab.INBOX.route) { InboxScreen() }
             composable(Tab.COOKBOOK.route) { CookbookScreen() }

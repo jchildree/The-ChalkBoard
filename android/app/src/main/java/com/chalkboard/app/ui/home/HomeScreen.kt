@@ -61,6 +61,7 @@ private val quickActions = listOf(
 fun HomeScreen(
     onLogout: () -> Unit,
     onOpenProjects: () -> Unit,
+    onOpenChalky: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
@@ -103,6 +104,8 @@ fun HomeScreen(
         TonightCard(dinner = tonight)
 
         ProjectCard(onClick = onOpenProjects)
+
+        ChalkyCard(onClick = onOpenChalky)
 
         SectionLabel("KEEP AN EYE ON")
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -226,6 +229,52 @@ private fun ProjectCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.labelSmall,
                 color = ChalkPurpleText,
             )
+        }
+    }
+}
+
+@Composable
+private fun ChalkyCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = ChalkPurpleWash,
+        border = BorderStroke(1.dp, ChalkBorder),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = MinTapTarget)
+                .clickable(onClick = onClick)
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(ChalkPurple),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(text = "C", color = Color.White, fontWeight = FontWeight.ExtraBold)
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "ASK CHALKY",
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
+                    color = ChalkPurpleText,
+                )
+                Text(
+                    text = "Chat with your family assistant",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                )
+                Text(
+                    text = "Tap to ask about meals, tasks, and the calendar",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurpleText,
+                )
+            }
         }
     }
 }

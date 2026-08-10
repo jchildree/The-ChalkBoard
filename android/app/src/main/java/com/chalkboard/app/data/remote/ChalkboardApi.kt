@@ -2,6 +2,8 @@ package com.chalkboard.app.data.remote
 
 import com.chalkboard.app.data.calendar.CalendarSyncRequest
 import com.chalkboard.app.data.calendar.CalendarSyncResponse
+import com.chalkboard.app.data.chalky.ChalkyChatRequest
+import com.chalkboard.app.data.chalky.ChalkyChatResponse
 import com.chalkboard.app.data.health.HealthStepsRequest
 import com.chalkboard.app.data.health.HealthStepsResponse
 import com.chalkboard.app.data.projects.ProjectSyncRequest
@@ -25,6 +27,9 @@ interface ChalkboardApi {
 
     @POST("v1/health/steps")
     suspend fun postHealthSteps(@Body request: HealthStepsRequest): Response<HealthStepsResponse>
+
+    @POST("v1/chalky/chat")
+    suspend fun chalkyChat(@Body request: ChalkyChatRequest): Response<ChalkyChatResponse>
 
     @POST("v1/households")
     suspend fun signup(@Body request: SignupRequest): Response<AuthResponse>
