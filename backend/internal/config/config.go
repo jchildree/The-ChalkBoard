@@ -16,6 +16,8 @@ type Config struct {
 	GoogleRedirectURL  string
 	GoogleTokenKey     string
 	GooglePollInterval time.Duration
+
+	AnthropicApiKey string
 }
 
 func Load() (Config, error) {
@@ -28,6 +30,8 @@ func Load() (Config, error) {
 		GoogleClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
 		GoogleRedirectURL:  os.Getenv("GOOGLE_REDIRECT_URL"),
 		GoogleTokenKey:     os.Getenv("GOOGLE_TOKEN_KEY"),
+
+		AnthropicApiKey: os.Getenv("ANTHROPIC_API_KEY"),
 	}
 	if c.DatabaseURL == "" {
 		return Config{}, fmt.Errorf("DATABASE_URL is required")
@@ -47,6 +51,12 @@ func Load() (Config, error) {
 func (c Config) GoogleEnabled() bool {
 	return c.GoogleClientID != "" && c.GoogleClientSecret != "" &&
 		c.GoogleRedirectURL != "" && c.GoogleTokenKey != ""
+}
+
+// ChalkyEnabled reports whether the Chalky assistant has enough config to run.
+// When false the /v1/chalky/chat route stays unregistered.
+func (c Config) ChalkyEnabled() bool {
+	return c.AnthropicApiKey != ""
 }
 
 func getenv(key, fallback string) string {

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/chalkboard/api/internal/auth"
+	"github.com/chalkboard/api/internal/chalky"
 	"github.com/chalkboard/api/internal/config"
 	"github.com/chalkboard/api/internal/db"
 	"github.com/chalkboard/api/internal/google"
@@ -56,6 +57,11 @@ func run() error {
 		poller := google.NewPoller(accounts, syncStore, oauthCfg, key, cfg.GooglePollInterval)
 		go poller.Run(ctx)
 		log.Printf("google calendar poll worker started (interval %s)", cfg.GooglePollInterval)
+	}
+
+	if cfg.ChalkyEnabled() {
+		apiServer.WithChalky(chalky.NewClient(cfg.AnthropicApiKey))
+		log.Printf("chalky assistant enabled")
 	}
 
 	srv := &http.Server{

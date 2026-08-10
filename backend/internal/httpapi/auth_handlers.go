@@ -76,6 +76,10 @@ func (s *Server) mountV1(r chi.Router) {
 				r.Get("/google/connect", s.handleGoogleConnect)
 				r.Get("/google/callback", s.handleGoogleCallback)
 			}
+
+			if s.chalkyEnabled() {
+				r.Post("/chalky/chat", s.handleChalkyChat)
+			}
 		})
 	})
 }

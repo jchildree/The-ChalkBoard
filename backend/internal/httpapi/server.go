@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/chalkboard/api/internal/auth"
+	"github.com/chalkboard/api/internal/chalky"
 	"github.com/chalkboard/api/internal/health"
 	"github.com/chalkboard/api/internal/projects"
 	"github.com/chalkboard/api/internal/syncengine"
@@ -28,6 +29,7 @@ type Server struct {
 	projects *projects.Store
 	health   *health.Store
 	google   GoogleDeps
+	chalky   *chalky.Client
 }
 
 func NewServer(pool *pgxpool.Pool, store *auth.Store, sync *syncengine.Store) *Server {
@@ -43,6 +45,17 @@ func (s *Server) WithGoogle(deps GoogleDeps) *Server {
 
 func (s *Server) googleEnabled() bool {
 	return s.google.OAuth != nil && s.google.Accounts != nil && len(s.google.Key) > 0
+}
+
+// WithChalky enables the Chalky assistant route. When left unset the
+// /v1/chalky/chat endpoint is not registered.
+func (s *Server) WithChalky(client *chalky.Client) *Server {
+	s.chalky = client
+	return s
+}
+
+func (s *Server) chalkyEnabled() bool {
+	return s.chalky != nil
 }
 
 func (s *Server) Router() http.Handler {

@@ -3,6 +3,7 @@ module github.com/chalkboard/api
 go 1.23
 
 require (
+	github.com/anthropics/anthropic-sdk-go v1.13.0
 	github.com/go-chi/chi/v5 v5.1.0
 	github.com/jackc/pgx/v5 v5.7.1
 	golang.org/x/crypto v0.27.0
