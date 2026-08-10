@@ -24,6 +24,11 @@ class ChalkboardApp : Application() {
             calendarDao = database.calendarEventDao(),
             calendarPendingDao = database.calendarPendingMutationDao(),
             calendarSyncStateDao = database.calendarSyncStateDao(),
+            projectDao = database.projectDao(),
+            projectStepDao = database.projectStepDao(),
+            projectSupplyItemDao = database.projectSupplyItemDao(),
+            projectPendingDao = database.projectPendingMutationDao(),
+            projectSyncStateDao = database.projectSyncStateDao(),
             onLocalMutation = { SyncWorker.syncNow(this) },
         )
     }

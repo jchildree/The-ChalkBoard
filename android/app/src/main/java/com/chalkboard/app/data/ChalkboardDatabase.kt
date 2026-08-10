@@ -27,6 +27,16 @@ import com.chalkboard.app.data.inbox.PaperDao
 import com.chalkboard.app.data.inbox.PaperEntity
 import com.chalkboard.app.data.inbox.RequestDao
 import com.chalkboard.app.data.inbox.RequestEntity
+import com.chalkboard.app.data.projects.Project
+import com.chalkboard.app.data.projects.ProjectDao
+import com.chalkboard.app.data.projects.ProjectPendingMutationDao
+import com.chalkboard.app.data.projects.ProjectPendingMutationEntity
+import com.chalkboard.app.data.projects.ProjectStep
+import com.chalkboard.app.data.projects.ProjectStepDao
+import com.chalkboard.app.data.projects.ProjectSupplyItem
+import com.chalkboard.app.data.projects.ProjectSupplyItemDao
+import com.chalkboard.app.data.projects.ProjectSyncState
+import com.chalkboard.app.data.projects.ProjectSyncStateDao
 import com.chalkboard.app.data.sync.ItemDao
 import com.chalkboard.app.data.sync.ItemEntity
 import com.chalkboard.app.data.sync.PendingMutationDao
@@ -53,8 +63,13 @@ import com.chalkboard.app.data.tasks.TaskEntity
         TaskEntity::class,
         WeightEntry::class,
         WalkEntry::class,
+        Project::class,
+        ProjectStep::class,
+        ProjectSupplyItem::class,
+        ProjectPendingMutationEntity::class,
+        ProjectSyncState::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = false,
 )
 @TypeConverters(InboxConverters::class, CookbookConverters::class)
@@ -74,6 +89,11 @@ abstract class ChalkboardDatabase : RoomDatabase() {
     abstract fun calendarSyncStateDao(): CalendarSyncStateDao
     abstract fun weightEntryDao(): WeightEntryDao
     abstract fun walkEntryDao(): WalkEntryDao
+    abstract fun projectDao(): ProjectDao
+    abstract fun projectStepDao(): ProjectStepDao
+    abstract fun projectSupplyItemDao(): ProjectSupplyItemDao
+    abstract fun projectPendingMutationDao(): ProjectPendingMutationDao
+    abstract fun projectSyncStateDao(): ProjectSyncStateDao
 
     companion object {
         @Volatile

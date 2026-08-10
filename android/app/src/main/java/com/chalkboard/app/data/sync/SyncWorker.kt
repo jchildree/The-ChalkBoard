@@ -21,7 +21,8 @@ class SyncWorker(
         val app = applicationContext as? ChalkboardApp ?: return Result.failure()
         val itemsOk = app.syncRepository.sync()
         val calendarOk = app.syncRepository.syncCalendar()
-        return if (itemsOk && calendarOk) Result.success() else Result.retry()
+        val projectsOk = app.syncRepository.syncProjects()
+        return if (itemsOk && calendarOk && projectsOk) Result.success() else Result.retry()
     }
 
     companion object {

@@ -10,6 +10,23 @@ import com.chalkboard.app.data.calendar.CalendarState
 import com.chalkboard.app.data.calendar.CalendarSyncRequest
 import com.chalkboard.app.data.calendar.CalendarSyncState
 import com.chalkboard.app.data.calendar.CalendarSyncStateDao
+import com.chalkboard.app.data.projects.PROJECT_ENTITY_PROJECT
+import com.chalkboard.app.data.projects.PROJECT_ENTITY_STEP
+import com.chalkboard.app.data.projects.PROJECT_ENTITY_SUPPLY
+import com.chalkboard.app.data.projects.Project
+import com.chalkboard.app.data.projects.ProjectDao
+import com.chalkboard.app.data.projects.ProjectDto
+import com.chalkboard.app.data.projects.ProjectPendingMutationDao
+import com.chalkboard.app.data.projects.ProjectPendingMutationEntity
+import com.chalkboard.app.data.projects.ProjectStep
+import com.chalkboard.app.data.projects.ProjectStepDao
+import com.chalkboard.app.data.projects.ProjectStepDto
+import com.chalkboard.app.data.projects.ProjectSupplyItem
+import com.chalkboard.app.data.projects.ProjectSupplyItemDao
+import com.chalkboard.app.data.projects.ProjectSupplyItemDto
+import com.chalkboard.app.data.projects.ProjectSyncRequest
+import com.chalkboard.app.data.projects.ProjectSyncState
+import com.chalkboard.app.data.projects.ProjectSyncStateDao
 import com.chalkboard.app.data.remote.ChalkboardApi
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
@@ -22,12 +39,23 @@ class SyncRepository(
     private val calendarDao: CalendarEventDao,
     private val calendarPendingDao: CalendarPendingMutationDao,
     private val calendarSyncStateDao: CalendarSyncStateDao,
+    private val projectDao: ProjectDao,
+    private val projectStepDao: ProjectStepDao,
+    private val projectSupplyItemDao: ProjectSupplyItemDao,
+    private val projectPendingDao: ProjectPendingMutationDao,
+    private val projectSyncStateDao: ProjectSyncStateDao,
     private val now: () -> Long = { System.currentTimeMillis() },
     private val onLocalMutation: () -> Unit = {},
 ) {
     val items: Flow<List<ItemEntity>> = itemDao.observeActive()
 
     val calendarEvents: Flow<List<CalendarEvent>> = calendarDao.observeAll()
+
+    val projects: Flow<List<Project>> = projectDao.observeAll()
+
+    val projectSteps: Flow<List<ProjectStep>> = projectStepDao.observeAll()
+
+    val projectSupplyItems: Flow<List<ProjectSupplyItem>> = projectSupplyItemDao.observeAll()
 
     suspend fun create(name: String, quantity: Int = 1): String {
         val ts = now()
@@ -208,6 +236,190 @@ class SyncRepository(
         calendarSyncStateDao.save(CalendarSyncState(cursor = response.cursor))
         return true
     }
+
+    suspend fun createProject(
+        name: String,
+        budgetSpentCents: Int = 0,
+        budgetTotalCents: Int = 0,
+    ): String {
+        val id = UUID.randomUUID().toString()
+        val project = Project(
+            id = id,
+            name = name,
+            budgetSpentCents = budgetSpentCents,
+            budgetTotalCents = budgetTotalCents,
+            updatedTs = now(),
+            deleted = false,
+            rowVersion = 0,
+        )
+        projectDao.upsert(project)
+        markProjectPending(PROJECT_ENTITY_PROJECT, id)
+        return id
+    }
+
+    suspend fun updateProject(project: Project) {
+        projectDao.findById(project.id) ?: return
+        projectDao.upsert(project.copy(updatedTs = now()))
+        markProjectPending(PROJECT_ENTITY_PROJECT, project.id)
+    }
+
+    suspend fun deleteProject(id: String) {
+        val current = projectDao.findById(id) ?: return
+        projectDao.upsert(current.copy(deleted = true, updatedTs = now()))
+        markProjectPending(PROJECT_ENTITY_PROJECT, id)
+    }
+
+    suspend fun createProjectStep(
+        projectId: String,
+        name: String,
+        note: String = "",
+        done: Boolean = false,
+        orderIdx: Int = 0,
+    ): String {
+        val id = UUID.randomUUID().toString()
+        val step = ProjectStep(
+            id = id,
+            projectId = projectId,
+            name = name,
+            note = note,
+            done = done,
+            orderIdx = orderIdx,
+            updatedTs = now(),
+            deleted = false,
+            rowVersion = 0,
+        )
+        projectStepDao.upsert(step)
+        markProjectPending(PROJECT_ENTITY_STEP, id)
+        return id
+    }
+
+    suspend fun updateProjectStep(step: ProjectStep) {
+        projectStepDao.findById(step.id) ?: return
+        projectStepDao.upsert(step.copy(updatedTs = now()))
+        markProjectPending(PROJECT_ENTITY_STEP, step.id)
+    }
+
+    suspend fun deleteProjectStep(id: String) {
+        val current = projectStepDao.findById(id) ?: return
+        projectStepDao.upsert(current.copy(deleted = true, updatedTs = now()))
+        markProjectPending(PROJECT_ENTITY_STEP, id)
+    }
+
+    suspend fun createProjectSupplyItem(
+        projectId: String,
+        name: String,
+        quantity: Int = 1,
+        groceryItemId: String? = null,
+    ): String {
+        val id = UUID.randomUUID().toString()
+        val item = ProjectSupplyItem(
+            id = id,
+            projectId = projectId,
+            name = name,
+            quantity = quantity,
+            groceryItemId = groceryItemId,
+            updatedTs = now(),
+            deleted = false,
+            rowVersion = 0,
+        )
+        projectSupplyItemDao.upsert(item)
+        markProjectPending(PROJECT_ENTITY_SUPPLY, id)
+        return id
+    }
+
+    suspend fun updateProjectSupplyItem(item: ProjectSupplyItem) {
+        projectSupplyItemDao.findById(item.id) ?: return
+        projectSupplyItemDao.upsert(item.copy(updatedTs = now()))
+        markProjectPending(PROJECT_ENTITY_SUPPLY, item.id)
+    }
+
+    suspend fun deleteProjectSupplyItem(id: String) {
+        val current = projectSupplyItemDao.findById(id) ?: return
+        projectSupplyItemDao.upsert(current.copy(deleted = true, updatedTs = now()))
+        markProjectPending(PROJECT_ENTITY_SUPPLY, id)
+    }
+
+    private suspend fun markProjectPending(entityType: String, entityId: String) {
+        projectPendingDao.enqueue(ProjectPendingMutationEntity(entityType, entityId))
+        onLocalMutation()
+    }
+
+    suspend fun syncProjects(): Boolean {
+        val pending = projectPendingDao.pending()
+        val projectMutations = pending
+            .filter { it.entityType == PROJECT_ENTITY_PROJECT }
+            .mapNotNull { projectDao.findById(it.entityId)?.toDto() }
+        val stepMutations = pending
+            .filter { it.entityType == PROJECT_ENTITY_STEP }
+            .mapNotNull { projectStepDao.findById(it.entityId)?.toDto() }
+        val supplyMutations = pending
+            .filter { it.entityType == PROJECT_ENTITY_SUPPLY }
+            .mapNotNull { projectSupplyItemDao.findById(it.entityId)?.toDto() }
+        val since = projectSyncStateDao.cursor() ?: 0L
+
+        val response = try {
+            val resp = api.syncProjects(
+                ProjectSyncRequest(
+                    since = since,
+                    projects = projectMutations,
+                    steps = stepMutations,
+                    supplies = supplyMutations,
+                ),
+            )
+            if (!resp.isSuccessful) return false
+            resp.body() ?: return false
+        } catch (e: Exception) {
+            return false
+        }
+
+        for (dto in response.projects) {
+            val local = projectDao.findById(dto.id)
+            if (local == null || dto.updatedTs > local.updatedTs) {
+                projectDao.upsert(dto.toEntity())
+            }
+        }
+        for (dto in response.steps) {
+            val local = projectStepDao.findById(dto.id)
+            if (local == null || dto.updatedTs > local.updatedTs) {
+                projectStepDao.upsert(dto.toEntity())
+            }
+        }
+        for (dto in response.supplies) {
+            val local = projectSupplyItemDao.findById(dto.id)
+            if (local == null || dto.updatedTs > local.updatedTs) {
+                projectSupplyItemDao.upsert(dto.toEntity())
+            }
+        }
+
+        for (mutation in pending) {
+            when (mutation.entityType) {
+                PROJECT_ENTITY_PROJECT -> {
+                    val serverDto = response.projects.firstOrNull { it.id == mutation.entityId } ?: continue
+                    val local = projectDao.findById(mutation.entityId) ?: continue
+                    if (serverDto.updatedTs >= local.updatedTs) {
+                        projectPendingDao.clear(mutation.entityType, mutation.entityId)
+                    }
+                }
+                PROJECT_ENTITY_STEP -> {
+                    val serverDto = response.steps.firstOrNull { it.id == mutation.entityId } ?: continue
+                    val local = projectStepDao.findById(mutation.entityId) ?: continue
+                    if (serverDto.updatedTs >= local.updatedTs) {
+                        projectPendingDao.clear(mutation.entityType, mutation.entityId)
+                    }
+                }
+                PROJECT_ENTITY_SUPPLY -> {
+                    val serverDto = response.supplies.firstOrNull { it.id == mutation.entityId } ?: continue
+                    val local = projectSupplyItemDao.findById(mutation.entityId) ?: continue
+                    if (serverDto.updatedTs >= local.updatedTs) {
+                        projectPendingDao.clear(mutation.entityType, mutation.entityId)
+                    }
+                }
+            }
+        }
+
+        projectSyncStateDao.save(ProjectSyncState(cursor = response.cursor))
+        return true
+    }
 }
 
 private fun ItemEntity.toState() = ItemState(
@@ -376,5 +588,71 @@ private fun CalendarEvent.toDto() = CalendarEventDto(
     deletedTs = deletedTs,
     source = source,
     externalId = externalId,
+    rowVersion = 0,
+)
+
+private fun ProjectDto.toEntity() = Project(
+    id = id,
+    name = name,
+    budgetSpentCents = budgetSpentCents,
+    budgetTotalCents = budgetTotalCents,
+    updatedTs = updatedTs,
+    deleted = deleted,
+    rowVersion = rowVersion,
+)
+
+private fun Project.toDto() = ProjectDto(
+    id = id,
+    name = name,
+    budgetSpentCents = budgetSpentCents,
+    budgetTotalCents = budgetTotalCents,
+    updatedTs = updatedTs,
+    deleted = deleted,
+    rowVersion = 0,
+)
+
+private fun ProjectStepDto.toEntity() = ProjectStep(
+    id = id,
+    projectId = projectId,
+    name = name,
+    note = note,
+    done = done,
+    orderIdx = orderIdx,
+    updatedTs = updatedTs,
+    deleted = deleted,
+    rowVersion = rowVersion,
+)
+
+private fun ProjectStep.toDto() = ProjectStepDto(
+    id = id,
+    projectId = projectId,
+    name = name,
+    note = note,
+    done = done,
+    orderIdx = orderIdx,
+    updatedTs = updatedTs,
+    deleted = deleted,
+    rowVersion = 0,
+)
+
+private fun ProjectSupplyItemDto.toEntity() = ProjectSupplyItem(
+    id = id,
+    projectId = projectId,
+    name = name,
+    quantity = quantity,
+    groceryItemId = groceryItemId,
+    updatedTs = updatedTs,
+    deleted = deleted,
+    rowVersion = rowVersion,
+)
+
+private fun ProjectSupplyItem.toDto() = ProjectSupplyItemDto(
+    id = id,
+    projectId = projectId,
+    name = name,
+    quantity = quantity,
+    groceryItemId = groceryItemId,
+    updatedTs = updatedTs,
+    deleted = deleted,
     rowVersion = 0,
 )
