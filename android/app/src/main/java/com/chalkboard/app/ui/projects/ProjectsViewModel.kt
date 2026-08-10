@@ -1,0 +1,119 @@
+package com.chalkboard.app.ui.projects
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.chalkboard.app.ChalkboardApp
+import com.chalkboard.app.data.projects.Project
+import com.chalkboard.app.data.projects.ProjectStep
+import com.chalkboard.app.data.projects.ProjectSupplyItem
+import com.chalkboard.app.data.sync.SyncRepository
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class ProjectsUiState(
+    val project: Project? = null,
+    val steps: List<ProjectStep> = emptyList(),
+    val supplies: List<ProjectSupplyItem> = emptyList(),
+) {
+    val doneSteps: Int get() = steps.count { it.done }
+    val totalSteps: Int get() = steps.size
+    val progress: Float get() = if (totalSteps == 0) 0f else doneSteps.toFloat() / totalSteps
+}
+
+class ProjectsViewModel(
+    private val syncRepository: SyncRepository,
+) : ViewModel() {
+
+    val uiState: StateFlow<ProjectsUiState> = combine(
+        syncRepository.projects,
+        syncRepository.projectSteps,
+        syncRepository.projectSupplyItems,
+    ) { projects, steps, supplies ->
+        val project = projects.firstOrNull()
+        ProjectsUiState(
+            project = project,
+            steps = if (project == null) emptyList() else steps.filter { it.projectId == project.id },
+            supplies = if (project == null) emptyList() else supplies.filter { it.projectId == project.id },
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = ProjectsUiState(),
+    )
+
+    init {
+        viewModelScope.launch {
+            if (syncRepository.projects.first().isNotEmpty()) return@launch
+            val projectId = syncRepository.createProject(
+                name = "Backyard remodel",
+                budgetSpentCents = 240_000,
+                budgetTotalCents = 400_000,
+            )
+            syncRepository.createProjectStep(projectId, "Get 3 paver quotes", "Dan - 2 of 3 in", done = true, orderIdx = 0)
+            syncRepository.createProjectStep(projectId, "Order pavers", "Home Depot", done = true, orderIdx = 1)
+            syncRepository.createProjectStep(projectId, "Rent the plate compactor", "this weekend", orderIdx = 2)
+            syncRepository.createProjectStep(projectId, "Lay the patio base", "Dan + Noah - Saturday", orderIdx = 3)
+            syncRepository.createProjectStep(projectId, "Plant the border beds", "Christina + Addison", orderIdx = 4)
+            syncRepository.createProjectSupplyItem(projectId, "Pavers", quantity = 200)
+            syncRepository.createProjectSupplyItem(projectId, "Paver base gravel", quantity = 10)
+            syncRepository.createProjectSupplyItem(projectId, "Landscape edging", quantity = 6)
+        }
+    }
+
+    fun toggleStep(step: ProjectStep) {
+        viewModelScope.launch {
+            syncRepository.updateProjectStep(step.copy(done = !step.done))
+        }
+    }
+
+    fun addStep(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        val project = uiState.value.project ?: return
+        val nextIdx = (uiState.value.steps.maxOfOrNull { it.orderIdx } ?: -1) + 1
+        viewModelScope.launch {
+            syncRepository.createProjectStep(
+                projectId = project.id,
+                name = trimmed,
+                orderIdx = nextIdx,
+            )
+        }
+    }
+
+    fun addSupply(name: String, qty: Int) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        val project = uiState.value.project ?: return
+        viewModelScope.launch {
+            syncRepository.createProjectSupplyItem(
+                projectId = project.id,
+                name = trimmed,
+                quantity = if (qty < 1) 1 else qty,
+            )
+        }
+    }
+
+    fun pushSupplyToGrocery(supply: ProjectSupplyItem) {
+        if (supply.groceryItemId != null) return
+        viewModelScope.launch {
+            val groceryItemId = syncRepository.create(supply.name, supply.quantity)
+            syncRepository.updateProjectSupplyItem(supply.copy(groceryItemId = groceryItemId))
+        }
+    }
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as ChalkboardApp
+                ProjectsViewModel(syncRepository = app.syncRepository)
+            }
+        }
+    }
+}

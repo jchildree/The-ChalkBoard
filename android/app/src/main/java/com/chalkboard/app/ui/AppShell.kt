@@ -27,6 +27,7 @@ import com.chalkboard.app.ui.cookbook.CookbookScreen
 import com.chalkboard.app.ui.health.HealthScreen
 import com.chalkboard.app.ui.home.HomeScreen
 import com.chalkboard.app.ui.inbox.InboxScreen
+import com.chalkboard.app.ui.projects.ProjectsScreen
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     HOME("home", "Home", Icons.Filled.Home),
@@ -70,7 +71,15 @@ fun AppShell(onLogout: () -> Unit) {
             startDestination = Tab.HOME.route,
             modifier = Modifier.padding(innerPadding),
         ) {
-            composable(Tab.HOME.route) { HomeScreen(onLogout = onLogout) }
+            composable(Tab.HOME.route) {
+                HomeScreen(
+                    onLogout = onLogout,
+                    onOpenProjects = { navController.navigate("projects") },
+                )
+            }
+            composable("projects") {
+                ProjectsScreen(onBack = { navController.popBackStack() })
+            }
             composable(Tab.INBOX.route) { InboxScreen() }
             composable(Tab.COOKBOOK.route) { CookbookScreen() }
             composable(Tab.CALENDAR.route) { CalendarScreen() }
