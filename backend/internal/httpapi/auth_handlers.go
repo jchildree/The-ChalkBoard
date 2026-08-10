@@ -68,6 +68,7 @@ func (s *Server) mountV1(r chi.Router) {
 			r.Post("/invites", s.handleCreateInvite)
 			r.Post("/sync", s.handleSync)
 			r.Post("/calendar/sync", s.handleCalendarSync)
+			r.Post("/projects/sync", s.handleProjectsSync)
 			r.Post("/health/steps", s.handleHealthStepsUpsert)
 			r.Get("/health/steps", s.handleHealthStepsList)
 
