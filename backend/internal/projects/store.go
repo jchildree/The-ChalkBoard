@@ -22,13 +22,16 @@ func NewStore(pool *pgxpool.Pool) *Store {
 // the projects aggregate. RowVersion is server-assigned (clients send 0);
 // UpdatedTs is the client wall-clock stamp that drives whole-row last-write-wins.
 type Project struct {
-	ID               string `json:"id"`
-	Name             string `json:"name"`
-	BudgetSpentCents int    `json:"budget_spent_cents"`
-	BudgetTotalCents int    `json:"budget_total_cents"`
-	UpdatedTs        int64  `json:"updated_ts"`
-	Deleted          bool   `json:"deleted"`
-	RowVersion       int64  `json:"row_version"`
+	ID               string  `json:"id"`
+	Name             string  `json:"name"`
+	BudgetSpentCents int     `json:"budget_spent_cents"`
+	BudgetTotalCents int     `json:"budget_total_cents"`
+	Kind             string  `json:"kind"`
+	StartDate        *string `json:"start_date"`
+	EndDate          *string `json:"end_date"`
+	UpdatedTs        int64   `json:"updated_ts"`
+	Deleted          bool    `json:"deleted"`
+	RowVersion       int64   `json:"row_version"`
 }
 
 type ProjectStep struct {
@@ -54,19 +57,22 @@ type ProjectSupplyItem struct {
 	RowVersion    int64   `json:"row_version"`
 }
 
-const projectCols = `id, name, budget_spent_cents, budget_total_cents, updated_ts, deleted, row_version`
+const projectCols = `id, name, budget_spent_cents, budget_total_cents, kind, start_date, end_date, updated_ts, deleted, row_version`
 
 const selectProjectForUpdate = `
 SELECT ` + projectCols + `
 FROM projects WHERE id = $1 FOR UPDATE`
 
 const upsertProject = `
-INSERT INTO projects (id, household_id, name, budget_spent_cents, budget_total_cents, updated_ts, deleted, row_version)
-VALUES ($1, $2, $3, $4, $5, $6, $7, nextval('project_row_version_seq'))
+INSERT INTO projects (id, household_id, name, budget_spent_cents, budget_total_cents, kind, start_date, end_date, updated_ts, deleted, row_version)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, nextval('project_row_version_seq'))
 ON CONFLICT (id) DO UPDATE SET
     name = EXCLUDED.name,
     budget_spent_cents = EXCLUDED.budget_spent_cents,
     budget_total_cents = EXCLUDED.budget_total_cents,
+    kind = EXCLUDED.kind,
+    start_date = EXCLUDED.start_date,
+    end_date = EXCLUDED.end_date,
     updated_ts = EXCLUDED.updated_ts,
     deleted = EXCLUDED.deleted,
     row_version = EXCLUDED.row_version`
@@ -191,7 +197,7 @@ func applyProjectMutations(ctx context.Context, tx pgx.Tx, householdID string, m
 		}
 		if _, err := tx.Exec(ctx, upsertProject,
 			m.ID, householdID, m.Name, m.BudgetSpentCents, m.BudgetTotalCents,
-			m.UpdatedTs, m.Deleted,
+			m.Kind, m.StartDate, m.EndDate, m.UpdatedTs, m.Deleted,
 		); err != nil {
 			return err
 		}
@@ -344,6 +350,7 @@ func scanProject(row scanner) (Project, error) {
 	var p Project
 	err := row.Scan(
 		&p.ID, &p.Name, &p.BudgetSpentCents, &p.BudgetTotalCents,
+		&p.Kind, &p.StartDate, &p.EndDate,
 		&p.UpdatedTs, &p.Deleted, &p.RowVersion,
 	)
 	return p, err
