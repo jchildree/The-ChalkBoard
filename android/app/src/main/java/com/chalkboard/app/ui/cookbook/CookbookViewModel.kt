@@ -12,6 +12,7 @@ import com.chalkboard.app.data.cookbook.RecipeDao
 import com.chalkboard.app.data.cookbook.RecipeEntity
 import com.chalkboard.app.data.cookbook.pantryMatch
 import com.chalkboard.app.data.inbox.PantryDao
+import com.chalkboard.app.data.sync.SyncRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -32,6 +33,7 @@ class CookbookViewModel(
     private val recipeDao: RecipeDao,
     private val pantryDao: PantryDao,
     private val dinnerPinDao: DinnerPinDao,
+    private val syncRepository: SyncRepository,
 ) : ViewModel() {
 
     val uiState: StateFlow<CookbookUiState> = combine(
@@ -53,8 +55,42 @@ class CookbookViewModel(
     init {
         viewModelScope.launch {
             if (recipeDao.count() == 0) {
-                recipeDao.upsertAll(SEED_RECIPES)
+                for (recipe in SEED_RECIPES) {
+                    recipeDao.upsert(recipe)
+                }
             }
+        }
+    }
+
+    fun addRecipe(
+        title: String,
+        minutes: Int,
+        cuisine: String,
+        protein: String,
+        ingredients: List<String>,
+        allergens: List<String>,
+    ) {
+        viewModelScope.launch {
+            syncRepository.createRecipe(
+                title = title,
+                minutes = minutes,
+                ingredients = ingredients,
+                allergens = allergens,
+                cuisine = cuisine,
+                protein = protein,
+            )
+        }
+    }
+
+    fun editRecipe(recipe: RecipeEntity) {
+        viewModelScope.launch {
+            syncRepository.updateRecipe(recipe)
+        }
+    }
+
+    fun deleteRecipe(id: String) {
+        viewModelScope.launch {
+            syncRepository.deleteRecipe(id)
         }
     }
 
@@ -77,6 +113,11 @@ class CookbookViewModel(
                 minutes = 25,
                 ingredients = listOf("spaghetti", "canned tomatoes", "garlic", "olive oil", "parmesan"),
                 allergens = listOf("gluten", "dairy"),
+                cuisine = "Italian",
+                protein = "none",
+                updatedTs = 0L,
+                deleted = false,
+                rowVersion = 0,
             ),
             RecipeEntity(
                 id = "seed-tacos",
@@ -85,6 +126,11 @@ class CookbookViewModel(
                 minutes = 35,
                 ingredients = listOf("chicken thighs", "tortillas", "onion", "lime", "cumin"),
                 allergens = listOf("gluten"),
+                cuisine = "Mexican",
+                protein = "chicken",
+                updatedTs = 0L,
+                deleted = false,
+                rowVersion = 0,
             ),
             RecipeEntity(
                 id = "seed-stirfry",
@@ -93,6 +139,11 @@ class CookbookViewModel(
                 minutes = 20,
                 ingredients = listOf("cooked rice", "eggs", "peas", "carrots", "soy sauce"),
                 allergens = listOf("egg", "soy"),
+                cuisine = "Asian",
+                protein = "egg",
+                updatedTs = 0L,
+                deleted = false,
+                rowVersion = 0,
             ),
             RecipeEntity(
                 id = "seed-oats",
@@ -101,6 +152,11 @@ class CookbookViewModel(
                 minutes = 5,
                 ingredients = listOf("rolled oats", "milk", "chia seeds", "honey"),
                 allergens = listOf("dairy"),
+                cuisine = "American",
+                protein = "none",
+                updatedTs = 0L,
+                deleted = false,
+                rowVersion = 0,
             ),
         )
 
@@ -111,6 +167,7 @@ class CookbookViewModel(
                     recipeDao = app.database.recipeDao(),
                     pantryDao = app.database.pantryDao(),
                     dinnerPinDao = app.database.dinnerPinDao(),
+                    syncRepository = app.syncRepository,
                 )
             }
         }

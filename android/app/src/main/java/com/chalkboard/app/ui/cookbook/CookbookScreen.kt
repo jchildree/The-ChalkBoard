@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.chalkboard.app.data.cookbook.RecipeEntity
 import com.chalkboard.app.ui.theme.ChalkBorder
 import com.chalkboard.app.ui.theme.ChalkInk
 import com.chalkboard.app.ui.theme.ChalkPurple
@@ -45,14 +47,53 @@ fun CookbookScreen(modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsState()
     var selectedId by remember { mutableStateOf<String?>(null) }
     var avoided by remember { mutableStateOf(emptySet<String>()) }
+    var editing by remember { mutableStateOf(false) }
+    var editingNew by remember { mutableStateOf(false) }
 
     val selected = state.rows.firstOrNull { it.recipe.id == selectedId }
+
+    if (editing) {
+        val editTarget = if (editingNew) null else selected?.recipe
+        BackHandler { editing = false }
+        RecipeEditor(
+            existing = editTarget,
+            onSave = { title, minutes, cuisine, protein, ingredients, allergens ->
+                if (editTarget == null) {
+                    viewModel.addRecipe(title, minutes, cuisine, protein, ingredients, allergens)
+                } else {
+                    viewModel.editRecipe(
+                        editTarget.copy(
+                            title = title,
+                            minutes = minutes,
+                            cuisine = cuisine,
+                            protein = protein,
+                            ingredients = ingredients,
+                            allergens = allergens,
+                        ),
+                    )
+                }
+                editing = false
+            },
+            onCancel = { editing = false },
+            modifier = modifier,
+        )
+        return
+    }
+
     if (selected != null) {
         BackHandler { selectedId = null }
         RecipeDetail(
             row = selected,
             pinned = state.pinnedId == selected.recipe.id,
             onTogglePin = { viewModel.togglePin(selected.recipe.id) },
+            onEdit = {
+                editingNew = false
+                editing = true
+            },
+            onDelete = {
+                viewModel.deleteRecipe(selected.recipe.id)
+                selectedId = null
+            },
             onBack = { selectedId = null },
             modifier = modifier,
         )
@@ -79,6 +120,26 @@ fun CookbookScreen(modifier: Modifier = Modifier) {
                 text = "What's for dinner?",
                 style = MaterialTheme.typography.bodyMedium,
                 color = ChalkPurpleText,
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = MinTapTarget)
+                .clip(RoundedCornerShape(22.dp))
+                .background(ChalkPurple)
+                .clickable {
+                    editingNew = true
+                    editing = true
+                }
+                .padding(vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = "Add recipe",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
             )
         }
 
@@ -201,6 +262,8 @@ private fun RecipeDetail(
     row: RecipeRow,
     pinned: Boolean,
     onTogglePin: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -276,5 +339,159 @@ private fun RecipeDetail(
                 color = ChalkPurpleText,
             )
         }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = MinTapTarget)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(ChalkPurpleWash)
+                    .clickable(onClick = onEdit)
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Edit",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkPurpleText,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = MinTapTarget)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(ChalkPurpleWash)
+                    .clickable(onClick = onDelete)
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Delete",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkPurple,
+                )
+            }
+        }
     }
 }
+
+@Composable
+private fun RecipeEditor(
+    existing: RecipeEntity?,
+    onSave: (
+        title: String,
+        minutes: Int,
+        cuisine: String,
+        protein: String,
+        ingredients: List<String>,
+        allergens: List<String>,
+    ) -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var title by remember { mutableStateOf(existing?.title ?: "") }
+    var minutes by remember { mutableStateOf(existing?.minutes?.toString() ?: "") }
+    var cuisine by remember { mutableStateOf(existing?.cuisine ?: "") }
+    var protein by remember { mutableStateOf(existing?.protein ?: "") }
+    var ingredients by remember { mutableStateOf(existing?.ingredients?.joinToString("\n") ?: "") }
+    var allergens by remember { mutableStateOf(existing?.allergens?.joinToString("\n") ?: "") }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(
+            text = "< Back",
+            style = MaterialTheme.typography.labelLarge,
+            color = ChalkPurple,
+            modifier = Modifier.clickable(onClick = onCancel),
+        )
+        Text(
+            text = if (existing == null) "New recipe" else "Edit recipe",
+            style = MaterialTheme.typography.headlineMedium,
+            color = ChalkInk,
+        )
+
+        OutlinedTextField(
+            value = title,
+            onValueChange = { title = it },
+            placeholder = { Text("Title") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = minutes,
+            onValueChange = { input -> minutes = input.filter { it.isDigit() } },
+            placeholder = { Text("Minutes") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = cuisine,
+            onValueChange = { cuisine = it },
+            placeholder = { Text("Cuisine") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = protein,
+            onValueChange = { protein = it },
+            placeholder = { Text("Protein") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = ingredients,
+            onValueChange = { ingredients = it },
+            placeholder = { Text("Ingredients (one per line)") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 96.dp),
+        )
+        OutlinedTextField(
+            value = allergens,
+            onValueChange = { allergens = it },
+            placeholder = { Text("Allergens (one per line)") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 72.dp),
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = MinTapTarget)
+                .clip(RoundedCornerShape(22.dp))
+                .background(if (title.isBlank()) ChalkPurpleWash else ChalkPurple)
+                .clickable(enabled = title.isNotBlank()) {
+                    onSave(
+                        title.trim(),
+                        minutes.toIntOrNull() ?: 0,
+                        cuisine.trim(),
+                        protein.trim(),
+                        splitLines(ingredients),
+                        splitLines(allergens),
+                    )
+                }
+                .padding(vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = "Save",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = if (title.isBlank()) ChalkPurpleText else Color.White,
+            )
+        }
+    }
+}
+
+private fun splitLines(text: String): List<String> =
+    text.split("\n", ",").map { it.trim() }.filter { it.isNotEmpty() }
