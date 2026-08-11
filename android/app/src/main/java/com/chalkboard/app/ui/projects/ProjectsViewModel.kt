@@ -64,6 +64,35 @@ class ProjectsViewModel(
             syncRepository.createProjectSupplyItem(projectId, "Pavers", quantity = 200)
             syncRepository.createProjectSupplyItem(projectId, "Paver base gravel", quantity = 10)
             syncRepository.createProjectSupplyItem(projectId, "Landscape edging", quantity = 6)
+
+            val vacationId = syncRepository.createProject(
+                name = "Smoky Mountains trip",
+                budgetSpentCents = 60_000,
+                budgetTotalCents = 150_000,
+                kind = "vacation",
+                startDate = "2026-08-03",
+                endDate = "2026-08-10",
+            )
+            syncRepository.createProjectStep(vacationId, "Drive to the cabin", "Fri afternoon", orderIdx = 0)
+            syncRepository.createProjectStep(vacationId, "Hike Laurel Falls", "Saturday", orderIdx = 1)
+            syncRepository.createProjectStep(vacationId, "Gatlinburg day", "Sunday", orderIdx = 2)
+            syncRepository.createProjectSupplyItem(vacationId, "Sunscreen", quantity = 2)
+            syncRepository.createProjectSupplyItem(vacationId, "Hiking boots", quantity = 4)
+            syncRepository.createProjectSupplyItem(vacationId, "Trail snacks", quantity = 12)
+        }
+    }
+
+    fun addProject(name: String, kind: String, startDate: String?, endDate: String?) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        val isVacation = kind == "vacation"
+        viewModelScope.launch {
+            syncRepository.createProject(
+                name = trimmed,
+                kind = if (isVacation) "vacation" else "project",
+                startDate = if (isVacation) startDate?.trim()?.ifEmpty { null } else null,
+                endDate = if (isVacation) endDate?.trim()?.ifEmpty { null } else null,
+            )
         }
     }
 

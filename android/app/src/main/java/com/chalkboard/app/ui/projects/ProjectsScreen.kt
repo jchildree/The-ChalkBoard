@@ -69,11 +69,17 @@ fun ProjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = ChalkPurpleText,
             )
+            NewProjectForm(onCreate = viewModel::addProject)
             return@Column
         }
 
+        val isVacation = project.kind == "vacation"
+
         Header(
+            eyebrow = if (isVacation) "FAMILY VACATION" else "FAMILY PROJECT",
             name = project.name,
+            dateRange = if (isVacation) dateRange(project.startDate, project.endDate) else null,
+            budgetLabel = if (isVacation) "trip budget" else "budget",
             progress = state.progress,
             doneSteps = state.doneSteps,
             totalSteps = state.totalSteps,
@@ -81,27 +87,32 @@ fun ProjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             budgetTotalCents = project.budgetTotalCents,
         )
 
-        SectionLabel("STEPS")
+        SectionLabel(if (isVacation) "ITINERARY" else "STEPS")
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             state.steps.forEach { step ->
                 StepRow(step = step, onToggle = { viewModel.toggleStep(step) })
             }
         }
-        AddRow(placeholder = "Add a step", onAdd = { viewModel.addStep(it) })
+        AddRow(placeholder = if (isVacation) "Add an itinerary item" else "Add a step", onAdd = { viewModel.addStep(it) })
 
-        SectionLabel("SUPPLIES")
+        SectionLabel(if (isVacation) "PACKING LIST" else "SUPPLIES")
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             state.supplies.forEach { supply ->
                 SupplyRow(supply = supply, onPush = { viewModel.pushSupplyToGrocery(supply) })
             }
         }
-        AddRow(placeholder = "Add a supply", onAdd = { viewModel.addSupply(it, 1) })
+        AddRow(placeholder = if (isVacation) "Add a packing item" else "Add a supply", onAdd = { viewModel.addSupply(it, 1) })
+
+        NewProjectForm(onCreate = viewModel::addProject)
     }
 }
 
 @Composable
 private fun Header(
+    eyebrow: String,
     name: String,
+    dateRange: String?,
+    budgetLabel: String,
     progress: Float,
     doneSteps: Int,
     totalSteps: Int,
@@ -117,7 +128,7 @@ private fun Header(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "FAMILY PROJECT",
+                text = eyebrow,
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White.copy(alpha = 0.8f),
             )
@@ -126,6 +137,13 @@ private fun Header(
                 style = MaterialTheme.typography.headlineSmall,
                 color = Color.White,
             )
+            if (dateRange != null) {
+                Text(
+                    text = dateRange,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.9f),
+                )
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -142,7 +160,7 @@ private fun Header(
                 )
             }
             Text(
-                text = "$doneSteps of $totalSteps steps done - budget ${dollars(budgetSpentCents)} of ${dollars(budgetTotalCents)}",
+                text = "$doneSteps of $totalSteps steps done - $budgetLabel ${dollars(budgetSpentCents)} of ${dollars(budgetTotalCents)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.9f),
             )
@@ -283,6 +301,111 @@ private fun SectionLabel(text: String) {
         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
         color = ChalkInk,
     )
+}
+
+@Composable
+private fun NewProjectForm(onCreate: (String, String, String?, String?) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var kind by remember { mutableStateOf("project") }
+    var startDate by remember { mutableStateOf("") }
+    var endDate by remember { mutableStateOf("") }
+    val isVacation = kind == "vacation"
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionLabel("NEW")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            KindChip("Project", selected = !isVacation, onClick = { kind = "project" })
+            KindChip("Vacation", selected = isVacation, onClick = { kind = "vacation" })
+        }
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            placeholder = { Text(if (isVacation) "Vacation name" else "Project name") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (isVacation) {
+            OutlinedTextField(
+                value = startDate,
+                onValueChange = { startDate = it },
+                placeholder = { Text("Start date YYYY-MM-DD") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = endDate,
+                onValueChange = { endDate = it },
+                placeholder = { Text("End date YYYY-MM-DD") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .heightIn(min = MinTapTarget)
+                .clip(RoundedCornerShape(22.dp))
+                .background(ChalkPurpleMid)
+                .clickable {
+                    onCreate(name, kind, startDate, endDate)
+                    name = ""
+                    startDate = ""
+                    endDate = ""
+                }
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = if (isVacation) "Create vacation" else "Create project",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+            )
+        }
+    }
+}
+
+@Composable
+private fun KindChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .heightIn(min = MinTapTarget)
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (selected) ChalkPurple else ChalkPurpleWash)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = if (selected) Color.White else ChalkPurpleText,
+        )
+    }
+}
+
+private val monthAbbrev = listOf(
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+)
+
+private fun formatDate(raw: String?): String? {
+    if (raw.isNullOrBlank()) return null
+    val parts = raw.split("-")
+    if (parts.size != 3) return raw
+    val month = parts[1].toIntOrNull() ?: return raw
+    val day = parts[2].toIntOrNull() ?: return raw
+    if (month < 1 || month > 12) return raw
+    return "${monthAbbrev[month - 1]} $day"
+}
+
+private fun dateRange(startDate: String?, endDate: String?): String? {
+    val start = formatDate(startDate)
+    val end = formatDate(endDate)
+    return when {
+        start != null && end != null -> "$start - $end"
+        start != null -> start
+        end != null -> end
+        else -> null
+    }
 }
 
 private fun dollars(cents: Int): String = "$" + "%.2f".format(cents / 100.0)
