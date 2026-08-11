@@ -4,6 +4,8 @@ import com.chalkboard.app.data.calendar.CalendarSyncRequest
 import com.chalkboard.app.data.calendar.CalendarSyncResponse
 import com.chalkboard.app.data.chalky.ChalkyChatRequest
 import com.chalkboard.app.data.chalky.ChalkyChatResponse
+import com.chalkboard.app.data.cookbook.RecipeSyncRequest
+import com.chalkboard.app.data.cookbook.RecipeSyncResponse
 import com.chalkboard.app.data.health.HealthStepsRequest
 import com.chalkboard.app.data.health.HealthStepsResponse
 import com.chalkboard.app.data.projects.ProjectSyncRequest
@@ -24,6 +26,9 @@ interface ChalkboardApi {
 
     @POST("v1/projects/sync")
     suspend fun syncProjects(@Body request: ProjectSyncRequest): Response<ProjectSyncResponse>
+
+    @POST("v1/recipes/sync")
+    suspend fun syncRecipes(@Body request: RecipeSyncRequest): Response<RecipeSyncResponse>
 
     @POST("v1/health/steps")
     suspend fun postHealthSteps(@Body request: HealthStepsRequest): Response<HealthStepsResponse>

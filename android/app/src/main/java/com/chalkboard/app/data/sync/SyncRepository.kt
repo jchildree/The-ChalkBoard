@@ -10,6 +10,14 @@ import com.chalkboard.app.data.calendar.CalendarState
 import com.chalkboard.app.data.calendar.CalendarSyncRequest
 import com.chalkboard.app.data.calendar.CalendarSyncState
 import com.chalkboard.app.data.calendar.CalendarSyncStateDao
+import com.chalkboard.app.data.cookbook.RecipeDao
+import com.chalkboard.app.data.cookbook.RecipeDto
+import com.chalkboard.app.data.cookbook.RecipeEntity
+import com.chalkboard.app.data.cookbook.RecipePendingMutationDao
+import com.chalkboard.app.data.cookbook.RecipePendingMutationEntity
+import com.chalkboard.app.data.cookbook.RecipeSyncRequest
+import com.chalkboard.app.data.cookbook.RecipeSyncState
+import com.chalkboard.app.data.cookbook.RecipeSyncStateDao
 import com.chalkboard.app.data.projects.PROJECT_ENTITY_PROJECT
 import com.chalkboard.app.data.projects.PROJECT_ENTITY_STEP
 import com.chalkboard.app.data.projects.PROJECT_ENTITY_SUPPLY
@@ -44,6 +52,9 @@ class SyncRepository(
     private val projectSupplyItemDao: ProjectSupplyItemDao,
     private val projectPendingDao: ProjectPendingMutationDao,
     private val projectSyncStateDao: ProjectSyncStateDao,
+    private val recipeDao: RecipeDao,
+    private val recipePendingDao: RecipePendingMutationDao,
+    private val recipeSyncStateDao: RecipeSyncStateDao,
     private val now: () -> Long = { System.currentTimeMillis() },
     private val onLocalMutation: () -> Unit = {},
 ) {
@@ -56,6 +67,8 @@ class SyncRepository(
     val projectSteps: Flow<List<ProjectStep>> = projectStepDao.observeAll()
 
     val projectSupplyItems: Flow<List<ProjectSupplyItem>> = projectSupplyItemDao.observeAll()
+
+    val recipes: Flow<List<RecipeEntity>> = recipeDao.observeAll()
 
     suspend fun create(name: String, quantity: Int = 1): String {
         val ts = now()
@@ -241,6 +254,9 @@ class SyncRepository(
         name: String,
         budgetSpentCents: Int = 0,
         budgetTotalCents: Int = 0,
+        kind: String = "project",
+        startDate: String? = null,
+        endDate: String? = null,
     ): String {
         val id = UUID.randomUUID().toString()
         val project = Project(
@@ -248,6 +264,9 @@ class SyncRepository(
             name = name,
             budgetSpentCents = budgetSpentCents,
             budgetTotalCents = budgetTotalCents,
+            kind = kind,
+            startDate = startDate,
+            endDate = endDate,
             updatedTs = now(),
             deleted = false,
             rowVersion = 0,
@@ -418,6 +437,83 @@ class SyncRepository(
         }
 
         projectSyncStateDao.save(ProjectSyncState(cursor = response.cursor))
+        return true
+    }
+
+    suspend fun createRecipe(
+        title: String,
+        description: String = "",
+        minutes: Int = 0,
+        ingredients: List<String> = emptyList(),
+        allergens: List<String> = emptyList(),
+        cuisine: String = "",
+        protein: String = "",
+        id: String = UUID.randomUUID().toString(),
+    ): String {
+        val recipe = RecipeEntity(
+            id = id,
+            title = title,
+            description = description,
+            minutes = minutes,
+            ingredients = ingredients,
+            allergens = allergens,
+            cuisine = cuisine,
+            protein = protein,
+            updatedTs = now(),
+            deleted = false,
+            rowVersion = 0,
+        )
+        recipeDao.upsert(recipe)
+        markRecipePending(id)
+        return id
+    }
+
+    suspend fun updateRecipe(recipe: RecipeEntity) {
+        recipeDao.findById(recipe.id) ?: return
+        recipeDao.upsert(recipe.copy(updatedTs = now()))
+        markRecipePending(recipe.id)
+    }
+
+    suspend fun deleteRecipe(id: String) {
+        val current = recipeDao.findById(id) ?: return
+        recipeDao.upsert(current.copy(deleted = true, updatedTs = now()))
+        markRecipePending(id)
+    }
+
+    private suspend fun markRecipePending(id: String) {
+        recipePendingDao.enqueue(RecipePendingMutationEntity(id))
+        onLocalMutation()
+    }
+
+    suspend fun syncRecipes(): Boolean {
+        val pendingIds = recipePendingDao.pendingIds()
+        val mutations = pendingIds.mapNotNull { id -> recipeDao.findById(id)?.toDto() }
+        val since = recipeSyncStateDao.cursor() ?: 0L
+
+        val response = try {
+            val resp = api.syncRecipes(RecipeSyncRequest(since = since, mutations = mutations))
+            if (!resp.isSuccessful) return false
+            resp.body() ?: return false
+        } catch (e: Exception) {
+            return false
+        }
+
+        for (dto in response.recipes) {
+            val local = recipeDao.findById(dto.id)
+            if (local == null || dto.updatedTs > local.updatedTs) {
+                recipeDao.upsert(dto.toEntity())
+            }
+        }
+
+        for (id in pendingIds) {
+            val serverDto = response.recipes.firstOrNull { it.id == id } ?: continue
+            val local = recipeDao.findById(id) ?: continue
+            if (serverDto.updatedTs >= local.updatedTs) {
+                recipePendingDao.clear(id)
+            }
+        }
+
+        recipeSyncStateDao.save(RecipeSyncState(cursor = response.cursor))
         return true
     }
 }
@@ -596,6 +692,9 @@ private fun ProjectDto.toEntity() = Project(
     name = name,
     budgetSpentCents = budgetSpentCents,
     budgetTotalCents = budgetTotalCents,
+    kind = kind,
+    startDate = startDate,
+    endDate = endDate,
     updatedTs = updatedTs,
     deleted = deleted,
     rowVersion = rowVersion,
@@ -606,6 +705,9 @@ private fun Project.toDto() = ProjectDto(
     name = name,
     budgetSpentCents = budgetSpentCents,
     budgetTotalCents = budgetTotalCents,
+    kind = kind,
+    startDate = startDate,
+    endDate = endDate,
     updatedTs = updatedTs,
     deleted = deleted,
     rowVersion = 0,
@@ -652,6 +754,34 @@ private fun ProjectSupplyItem.toDto() = ProjectSupplyItemDto(
     name = name,
     quantity = quantity,
     groceryItemId = groceryItemId,
+    updatedTs = updatedTs,
+    deleted = deleted,
+    rowVersion = 0,
+)
+
+private fun RecipeDto.toEntity() = RecipeEntity(
+    id = id,
+    title = title,
+    description = description,
+    minutes = minutes,
+    ingredients = ingredients.split("\n").filter { it.isNotBlank() },
+    allergens = allergens.split("\n").filter { it.isNotBlank() },
+    cuisine = cuisine,
+    protein = protein,
+    updatedTs = updatedTs,
+    deleted = deleted,
+    rowVersion = rowVersion,
+)
+
+private fun RecipeEntity.toDto() = RecipeDto(
+    id = id,
+    title = title,
+    description = description,
+    minutes = minutes,
+    cuisine = cuisine,
+    protein = protein,
+    ingredients = ingredients.joinToString("\n"),
+    allergens = allergens.joinToString("\n"),
     updatedTs = updatedTs,
     deleted = deleted,
     rowVersion = 0,

@@ -16,6 +16,10 @@ import com.chalkboard.app.data.cookbook.DinnerPin
 import com.chalkboard.app.data.cookbook.DinnerPinDao
 import com.chalkboard.app.data.cookbook.RecipeDao
 import com.chalkboard.app.data.cookbook.RecipeEntity
+import com.chalkboard.app.data.cookbook.RecipePendingMutationDao
+import com.chalkboard.app.data.cookbook.RecipePendingMutationEntity
+import com.chalkboard.app.data.cookbook.RecipeSyncState
+import com.chalkboard.app.data.cookbook.RecipeSyncStateDao
 import com.chalkboard.app.data.health.WalkEntry
 import com.chalkboard.app.data.health.WalkEntryDao
 import com.chalkboard.app.data.health.WeightEntry
@@ -56,6 +60,8 @@ import com.chalkboard.app.data.tasks.TaskEntity
         PaperEntity::class,
         RequestEntity::class,
         RecipeEntity::class,
+        RecipePendingMutationEntity::class,
+        RecipeSyncState::class,
         DinnerPin::class,
         CalendarEvent::class,
         CalendarPendingMutationEntity::class,
@@ -69,7 +75,7 @@ import com.chalkboard.app.data.tasks.TaskEntity
         ProjectPendingMutationEntity::class,
         ProjectSyncState::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = false,
 )
 @TypeConverters(InboxConverters::class, CookbookConverters::class)
@@ -82,6 +88,8 @@ abstract class ChalkboardDatabase : RoomDatabase() {
     abstract fun paperDao(): PaperDao
     abstract fun requestDao(): RequestDao
     abstract fun recipeDao(): RecipeDao
+    abstract fun recipePendingMutationDao(): RecipePendingMutationDao
+    abstract fun recipeSyncStateDao(): RecipeSyncStateDao
     abstract fun taskDao(): TaskDao
     abstract fun dinnerPinDao(): DinnerPinDao
     abstract fun calendarEventDao(): CalendarEventDao

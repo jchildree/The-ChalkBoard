@@ -16,16 +16,27 @@ data class RecipeEntity(
     val minutes: Int,
     val ingredients: List<String>,
     val allergens: List<String>,
+    val cuisine: String,
+    val protein: String,
+    val updatedTs: Long,
+    val deleted: Boolean,
+    val rowVersion: Long,
 )
 
 @Dao
 interface RecipeDao {
-    @Query("SELECT * FROM recipes ORDER BY title")
+    @Query("SELECT * FROM recipes WHERE deleted = 0 ORDER BY title")
     fun observeAll(): Flow<List<RecipeEntity>>
+
+    @Query("SELECT * FROM recipes WHERE id = :id")
+    suspend fun findById(id: String): RecipeEntity?
+
+    @Query("SELECT * FROM recipes")
+    suspend fun getAll(): List<RecipeEntity>
 
     @Query("SELECT COUNT(*) FROM recipes")
     suspend fun count(): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsertAll(recipes: List<RecipeEntity>)
+    suspend fun upsert(recipe: RecipeEntity)
 }

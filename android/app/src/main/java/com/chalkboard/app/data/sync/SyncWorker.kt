@@ -22,7 +22,8 @@ class SyncWorker(
         val itemsOk = app.syncRepository.sync()
         val calendarOk = app.syncRepository.syncCalendar()
         val projectsOk = app.syncRepository.syncProjects()
-        return if (itemsOk && calendarOk && projectsOk) Result.success() else Result.retry()
+        val recipesOk = app.syncRepository.syncRecipes()
+        return if (itemsOk && calendarOk && projectsOk && recipesOk) Result.success() else Result.retry()
     }
 
     companion object {

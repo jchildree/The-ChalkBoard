@@ -29,6 +29,9 @@ class ChalkboardApp : Application() {
             projectSupplyItemDao = database.projectSupplyItemDao(),
             projectPendingDao = database.projectPendingMutationDao(),
             projectSyncStateDao = database.projectSyncStateDao(),
+            recipeDao = database.recipeDao(),
+            recipePendingDao = database.recipePendingMutationDao(),
+            recipeSyncStateDao = database.recipeSyncStateDao(),
             onLocalMutation = { SyncWorker.syncNow(this) },
         )
     }
