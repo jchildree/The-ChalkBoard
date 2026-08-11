@@ -62,6 +62,7 @@ fun HomeScreen(
     onLogout: () -> Unit,
     onOpenProjects: () -> Unit,
     onOpenChalky: () -> Unit,
+    onOpenRandomizer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
@@ -104,6 +105,8 @@ fun HomeScreen(
         TonightCard(dinner = tonight)
 
         ProjectCard(onClick = onOpenProjects)
+
+        DinnerSpinnerCard(onClick = onOpenRandomizer)
 
         ChalkyCard(onClick = onOpenChalky)
 
@@ -226,6 +229,40 @@ private fun ProjectCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
             )
             Text(
                 text = "Tap to open steps, supplies, and budget",
+                style = MaterialTheme.typography.labelSmall,
+                color = ChalkPurpleText,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DinnerSpinnerCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = ChalkPurpleWash,
+        border = BorderStroke(1.dp, ChalkBorder),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier
+                .heightIn(min = MinTapTarget)
+                .clickable(onClick = onClick)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = "WHAT'S FOR DINNER",
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
+                color = ChalkPurpleText,
+            )
+            Text(
+                text = "Spin for tonight",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = ChalkInk,
+            )
+            Text(
+                text = "Tap or shake to pick a recipe at random",
                 style = MaterialTheme.typography.labelSmall,
                 color = ChalkPurpleText,
             )
