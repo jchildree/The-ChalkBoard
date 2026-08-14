@@ -403,7 +403,7 @@ private val monthAbbrev = listOf(
     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 )
 
-private fun formatDate(raw: String?): String? {
+internal fun formatDate(raw: String?): String? {
     if (raw.isNullOrBlank()) return null
     val parts = raw.split("-")
     if (parts.size != 3) return raw
@@ -413,7 +413,7 @@ private fun formatDate(raw: String?): String? {
     return "${monthAbbrev[month - 1]} $day"
 }
 
-private fun dateRange(startDate: String?, endDate: String?): String? {
+internal fun dateRange(startDate: String?, endDate: String?): String? {
     val start = formatDate(startDate)
     val end = formatDate(endDate)
     return when {

@@ -13,3 +13,9 @@
 
 # Local smoke-test screenshots
 /verify.png
+
+# Screen recordings
+*.gif
+
+# IDE caches
+.idea/caches/
