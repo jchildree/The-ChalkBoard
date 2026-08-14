@@ -34,6 +34,10 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	if err := db.Migrate(ctx, cfg.DatabaseURL); err != nil {
+		return err
+	}
+
 	pool, err := db.NewPool(ctx, cfg.DatabaseURL, cfg.DBAppRole)
 	if err != nil {
 		return err
