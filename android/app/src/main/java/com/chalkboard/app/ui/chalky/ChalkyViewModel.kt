@@ -13,6 +13,9 @@ import com.chalkboard.app.data.chalky.assembleContext
 import com.chalkboard.app.data.cookbook.DinnerPinDao
 import com.chalkboard.app.data.cookbook.RecipeDao
 import com.chalkboard.app.data.inbox.PantryDao
+import com.chalkboard.app.data.projects.ProjectDao
+import com.chalkboard.app.data.projects.ProjectStepDao
+import com.chalkboard.app.data.projects.ProjectSupplyItemDao
 import com.chalkboard.app.data.remote.ChalkboardApi
 import com.chalkboard.app.data.sync.ItemDao
 import com.chalkboard.app.data.tasks.TaskDao
@@ -41,6 +44,9 @@ class ChalkyViewModel(
     private val calendarDao: CalendarEventDao,
     private val dinnerPinDao: DinnerPinDao,
     private val recipeDao: RecipeDao,
+    private val projectDao: ProjectDao,
+    private val projectStepDao: ProjectStepDao,
+    private val projectSupplyItemDao: ProjectSupplyItemDao,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChalkyUiState())
@@ -64,6 +70,9 @@ class ChalkyViewModel(
                     calendarDao = calendarDao,
                     dinnerPinDao = dinnerPinDao,
                     recipeDao = recipeDao,
+                    projectDao = projectDao,
+                    projectStepDao = projectStepDao,
+                    projectSupplyItemDao = projectSupplyItemDao,
                 )
                 val history = _uiState.value.messages.map {
                     ChalkyMessageDto(
@@ -104,6 +113,9 @@ class ChalkyViewModel(
                     calendarDao = app.database.calendarEventDao(),
                     dinnerPinDao = app.database.dinnerPinDao(),
                     recipeDao = app.database.recipeDao(),
+                    projectDao = app.database.projectDao(),
+                    projectStepDao = app.database.projectStepDao(),
+                    projectSupplyItemDao = app.database.projectSupplyItemDao(),
                 )
             }
         }

@@ -4,6 +4,9 @@ import com.chalkboard.app.data.calendar.CalendarEventDao
 import com.chalkboard.app.data.cookbook.DinnerPinDao
 import com.chalkboard.app.data.cookbook.RecipeDao
 import com.chalkboard.app.data.inbox.PantryDao
+import com.chalkboard.app.data.projects.ProjectDao
+import com.chalkboard.app.data.projects.ProjectStepDao
+import com.chalkboard.app.data.projects.ProjectSupplyItemDao
 import com.chalkboard.app.data.sync.ItemDao
 import com.chalkboard.app.data.tasks.TaskDao
 import kotlinx.coroutines.flow.first
@@ -19,6 +22,9 @@ suspend fun assembleContext(
     calendarDao: CalendarEventDao,
     dinnerPinDao: DinnerPinDao,
     recipeDao: RecipeDao,
+    projectDao: ProjectDao,
+    projectStepDao: ProjectStepDao,
+    projectSupplyItemDao: ProjectSupplyItemDao,
 ): String {
     val pantry = pantryDao.observeAll().first()
     val groceries = itemDao.observeActive().first().filter { !it.checked }
@@ -26,6 +32,9 @@ suspend fun assembleContext(
     val events = calendarDao.observeAll().first()
     val pin = dinnerPinDao.observe().first()
     val recipes = recipeDao.observeAll().first()
+    val projects = projectDao.observeAll().first()
+    val projectSteps = projectStepDao.observeAll().first()
+    val projectSupplies = projectSupplyItemDao.observeAll().first()
 
     val zone = ZoneId.systemDefault()
     val today = Instant.now().atZone(zone).toLocalDate()
@@ -50,8 +59,33 @@ suspend fun assembleContext(
     val dinnerTitle = pin?.let { p -> recipes.firstOrNull { it.id == p.recipeId }?.title }
     lines += "Tonight's dinner: " + (dinnerTitle ?: "not planned")
 
+    if (projects.isEmpty()) {
+        lines += "Projects & trips: none"
+    } else {
+        lines += "Projects & trips:"
+        for (project in projects) {
+            val isVacation = project.kind == "vacation"
+            val header = buildString {
+                append("- ")
+                append(project.name)
+                append(if (isVacation) " (vacation" else " (project")
+                if (isVacation && project.startDate != null && project.endDate != null) {
+                    append(", ${project.startDate} to ${project.endDate}")
+                }
+                append("), budget ${dollars(project.budgetSpentCents)}/${dollars(project.budgetTotalCents)}")
+            }
+            lines += header
+            val stepsLeft = projectSteps.filter { it.projectId == project.id && !it.done }.map { it.name }
+            val supplies = projectSupplies.filter { it.projectId == project.id }.map { it.name }
+            lines += "  " + capped(if (isVacation) "itinerary left" else "steps left", stepsLeft)
+            lines += "  " + capped(if (isVacation) "packing" else "supplies", supplies)
+        }
+    }
+
     return lines.joinToString("\n")
 }
+
+private fun dollars(cents: Int): String = "$" + (cents / 100)
 
 private fun capped(label: String, items: List<String>): String {
     if (items.isEmpty()) return "$label: none"
