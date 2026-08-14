@@ -57,13 +57,14 @@ fun CookbookScreen(modifier: Modifier = Modifier) {
         BackHandler { editing = false }
         RecipeEditor(
             existing = editTarget,
-            onSave = { title, minutes, cuisine, protein, ingredients, allergens ->
+            onSave = { title, description, minutes, cuisine, protein, ingredients, allergens ->
                 if (editTarget == null) {
-                    viewModel.addRecipe(title, minutes, cuisine, protein, ingredients, allergens)
+                    viewModel.addRecipe(title, description, minutes, cuisine, protein, ingredients, allergens)
                 } else {
                     viewModel.editRecipe(
                         editTarget.copy(
                             title = title,
+                            description = description,
                             minutes = minutes,
                             cuisine = cuisine,
                             protein = protein,
@@ -385,6 +386,7 @@ private fun RecipeEditor(
     existing: RecipeEntity?,
     onSave: (
         title: String,
+        description: String,
         minutes: Int,
         cuisine: String,
         protein: String,
@@ -395,6 +397,7 @@ private fun RecipeEditor(
     modifier: Modifier = Modifier,
 ) {
     var title by remember { mutableStateOf(existing?.title ?: "") }
+    var description by remember { mutableStateOf(existing?.description ?: "") }
     var minutes by remember { mutableStateOf(existing?.minutes?.toString() ?: "") }
     var cuisine by remember { mutableStateOf(existing?.cuisine ?: "") }
     var protein by remember { mutableStateOf(existing?.protein ?: "") }
@@ -426,6 +429,14 @@ private fun RecipeEditor(
             placeholder = { Text("Title") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = description,
+            onValueChange = { description = it },
+            placeholder = { Text("Description") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 72.dp),
         )
         OutlinedTextField(
             value = minutes,
@@ -474,6 +485,7 @@ private fun RecipeEditor(
                 .clickable(enabled = title.isNotBlank()) {
                     onSave(
                         title.trim(),
+                        description.trim(),
                         minutes.toIntOrNull() ?: 0,
                         cuisine.trim(),
                         protein.trim(),

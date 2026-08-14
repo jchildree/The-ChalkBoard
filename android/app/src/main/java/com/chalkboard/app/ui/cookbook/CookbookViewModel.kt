@@ -64,6 +64,7 @@ class CookbookViewModel(
 
     fun addRecipe(
         title: String,
+        description: String,
         minutes: Int,
         cuisine: String,
         protein: String,
@@ -73,6 +74,7 @@ class CookbookViewModel(
         viewModelScope.launch {
             syncRepository.createRecipe(
                 title = title,
+                description = description,
                 minutes = minutes,
                 ingredients = ingredients,
                 allergens = allergens,
