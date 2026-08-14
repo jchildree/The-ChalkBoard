@@ -1,0 +1,9 @@
+HARNESS_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+HARNESS_ANDROID_DIR="$HARNESS_REPO_ROOT/android"
+HARNESS_GRADLEW="$HARNESS_REPO_ROOT/android/gradlew"
+HARNESS_BUILD_DIRS=("$HARNESS_REPO_ROOT/android/app/build" "$HARNESS_REPO_ROOT/android/build")
+HARNESS_ADB_PORT=5037
+HARNESS_BOOT_TIMEOUT=180
+HARNESS_MAX_RETRIES=2
+HARNESS_STATE_FILE="$HARNESS_REPO_ROOT/.claude/state/harness-build-progress.json"
+HARNESS_CHECKPOINT_JS="$HARNESS_REPO_ROOT/.claude/skills/audit/write-checkpoint.js"
