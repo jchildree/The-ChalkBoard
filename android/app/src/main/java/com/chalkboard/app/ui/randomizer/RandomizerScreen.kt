@@ -60,6 +60,7 @@ fun RandomizerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val viewModel: RandomizerViewModel = viewModel(factory = RandomizerViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
     val hasRecipes by viewModel.hasRecipes.collectAsState()
+    val pinnedId by viewModel.pinnedId.collectAsState()
 
     ShakeToSpin(enabled = hasRecipes && !state.spinning) { viewModel.spinNow() }
 
@@ -134,6 +135,8 @@ fun RandomizerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 minutes = winner.minutes,
                 cuisine = winner.cuisine,
                 protein = winner.protein,
+                pinned = winner.id == pinnedId,
+                onPin = { viewModel.pinWinner() },
             )
         }
     }
@@ -253,7 +256,14 @@ private fun SpinButton(enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun WinnerCard(title: String, minutes: Int, cuisine: String, protein: String) {
+private fun WinnerCard(
+    title: String,
+    minutes: Int,
+    cuisine: String,
+    protein: String,
+    pinned: Boolean,
+    onPin: () -> Unit,
+) {
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = ChalkPurpleWash,
@@ -263,7 +273,7 @@ private fun WinnerCard(title: String, minutes: Int, cuisine: String, protein: St
         Column(
             modifier = Modifier
                 .heightIn(min = MinTapTarget)
-                .clickable {}
+                .clickable(enabled = !pinned, onClick = onPin)
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -283,7 +293,7 @@ private fun WinnerCard(title: String, minutes: Int, cuisine: String, protein: St
                 color = ChalkPurpleText,
             )
             Text(
-                text = "Tap to view recipe",
+                text = if (pinned) "Pinned as tonight's dinner" else "Tap to make tonight's dinner",
                 style = MaterialTheme.typography.labelSmall,
                 color = ChalkPurple,
             )

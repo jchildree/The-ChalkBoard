@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.chalkboard.app.ChalkboardApp
+import com.chalkboard.app.data.cookbook.DinnerPin
+import com.chalkboard.app.data.cookbook.DinnerPinDao
 import com.chalkboard.app.data.cookbook.RecipeEntity
 import com.chalkboard.app.data.cookbook.SpinRecipe
 import com.chalkboard.app.data.cookbook.SpinResult
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 data class WinningRecipe(
@@ -36,6 +39,7 @@ data class RandomizerUiState(
 
 class RandomizerViewModel(
     private val syncRepository: SyncRepository,
+    private val dinnerPinDao: DinnerPinDao,
 ) : ViewModel() {
 
     private val recipes: StateFlow<List<RecipeEntity>> = syncRepository.recipes.stateIn(
@@ -43,6 +47,14 @@ class RandomizerViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = emptyList(),
     )
+
+    val pinnedId: StateFlow<String?> = dinnerPinDao.observe()
+        .map { it?.recipeId }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
+        )
 
     private val _uiState = MutableStateFlow(RandomizerUiState())
     val uiState: StateFlow<RandomizerUiState> = _uiState.asStateFlow()
@@ -84,11 +96,21 @@ class RandomizerViewModel(
         _uiState.value = _uiState.value.copy(spinning = false)
     }
 
+    fun pinWinner() {
+        val winner = _uiState.value.winner ?: return
+        viewModelScope.launch {
+            dinnerPinDao.set(DinnerPin(recipeId = winner.id))
+        }
+    }
+
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as ChalkboardApp
-                RandomizerViewModel(syncRepository = app.syncRepository)
+                RandomizerViewModel(
+                    syncRepository = app.syncRepository,
+                    dinnerPinDao = app.database.dinnerPinDao(),
+                )
             }
         }
     }
