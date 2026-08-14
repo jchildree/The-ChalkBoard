@@ -32,6 +32,30 @@ Before editing any file, run `git status <path>` and `git log -1 <path>` to
 confirm no other plan's agent has an in-flight or uncommitted change to it. On
 collision, stop and report rather than editing.
 
+## Re-scope after Wave 1 (2026-08-14, verified against code)
+
+The codebase is well ahead of the initial plan assumptions. Verified state per
+plan:
+
+- 04 OCR: draft/confirm inbox scaffold exists; gap = AI extraction + restock +
+  endpoint.
+- 05 allergen: per-recipe allergens exist; gap = household flags + filter +
+  warnings/swaps.
+- 06 calendar: DONE end-to-end (priority/provider/driver/prep fields + backend
+  sync + `ConflictResolver`, all tested). Only linked-docs remain -> drop this
+  plan, fold linked-docs into Plan 04.
+- 07 health: workout generator + walk streak client shipped + tested; gap =
+  backend persistence/sync only (or nothing if device-local by design).
+- 08 kid requests: client entity/lane/statuses shipped; gap = backend endpoint
+  + approve->grocery + sync only.
+- 09 settings/RBAC/billing: near-full remaining; `users.role` (adult/kid) exists
+  -> add `admin` to the CHECK, not a new table.
+- 10 M12 polish: Chalky tips card shipped; gap = price memory + reminders banner.
+
+Net effect: Wave 3 real work shrinks to 04 (full) + 05 (full) + 07 (backend);
+06 drops. Wave 4 = 08 (backend) + 09 (full) + 10 (shrunk). Re-estimate budgets
+before dispatch; 07/08 are now backend-only and may merge.
+
 ## Wave / plan table
 
 | # | Slice | Wave | Owns (exclusive) | Consumes | Produces |

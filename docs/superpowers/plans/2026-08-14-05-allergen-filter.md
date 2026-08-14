@@ -11,6 +11,14 @@ chips; in-recipe warnings with safe-substitute suggestions.
 `backend/internal/httpapi/household_prefs_handler.go`,
 `backend/db/migrations/00NN_allergens.sql`.
 
+## Re-scope (2026-08-14, verified against code)
+
+Already built: per-recipe allergens (`data/cookbook/Recipe.kt` -- `allergens:
+List<String>`, seeded in `CookbookViewModel`). Not built: household allergen
+flags, cross-filter, in-recipe warnings + swaps. Scope narrows to household
+prefs + filter chips + warning/swap UI; recipe-side allergen data already
+exists and is consumed, not created.
+
 ## Collision rule
 
 Before editing any file, run `git status <path>` and `git log -1 <path>`. On

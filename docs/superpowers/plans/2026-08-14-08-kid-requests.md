@@ -10,6 +10,16 @@ grocery segment.
 `android/app/src/main/java/com/chalkboard/app/data/requests/**`,
 `android/app/src/main/java/com/chalkboard/app/ui/inbox/requests/**`.
 
+## Re-scope (2026-08-14, verified against code): CLIENT DONE, BACKEND GAP
+
+Already built: `data/inbox/Request.kt` (`RequestEntity`, `kid_requests` table,
+`RequestStatus{PENDING,APPROVED,DECLINED}`, `observeByStatus`), inbox request
+lane in `ui/inbox` + `InboxViewModel`. No backend `/v1/requests` route exists.
+
+Remaining gap: backend endpoint (create + approve/deny), approve->grocery-item
+wiring, and sync (pending-mutation + cursor) so requests round-trip. Scope
+narrows to the backend + sync slice; the Android lane and entity are shipped.
+
 ## Collision rule
 
 Before editing any file, run `git status <path>` and `git log -1 <path>`. Plan

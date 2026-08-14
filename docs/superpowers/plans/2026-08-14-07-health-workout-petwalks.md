@@ -11,6 +11,19 @@ pet-walk streak tracker with route selector and streak count.
 `backend/internal/httpapi/health_handler.go`,
 `backend/db/migrations/00NN_health.sql`.
 
+## Re-scope (2026-08-14, verified against code): CLIENT DONE, BACKEND GAP
+
+Already built: `data/health/WorkoutGenerator.kt` (equipment presets + swap) and
+`data/health/WalkStreak.kt` (streak tracker), both unit-tested
+(`WorkoutGeneratorTest.kt`, `WalkStreakTest.kt`); `ui/health` screens.
+Backend has only `/v1/health/steps`.
+
+Remaining gap: server-side persistence + sync for workouts and pet walks
+(`pet_walk`, `workout_log` tables + sync payload). Scope narrows to the backend
+slice; the Android generator/streak logic is shipped and tested. If pet
+walks/workouts stay device-local by design, this plan drops to zero -- confirm
+the sync requirement before executing.
+
 ## Collision rule
 
 Before editing any file, run `git status <path>` and `git log -1 <path>`. On

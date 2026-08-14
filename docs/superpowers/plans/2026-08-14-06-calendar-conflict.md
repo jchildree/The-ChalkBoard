@@ -12,6 +12,19 @@ notes and linked-document references.
 `backend/internal/httpapi/calendar_conflict.go`,
 `backend/db/migrations/00NN_appt_docs.sql`.
 
+## Re-scope (2026-08-14, verified against code): MOSTLY DONE
+
+Already built end-to-end: `CalendarEvent`/`CalendarDtos` carry `priority`,
+`provider`, `driver`, `prepNotes` (+ ts); migration `0004_calendar.sql` has the
+matching columns; backend calendar sync round-trips them (covered by
+`calendar_sync_integration_test.go`); `data/calendar/ConflictResolver.kt` exists
+and is unit-tested (`ConflictResolverTest.kt`).
+
+Remaining gap: linked-document references only (`appointment_document` link
+table + add/remove UI). Everything else in this plan is shipped. Either shrink
+this plan to linked-docs or fold that into Plan 04 (inbox documents) and drop
+this plan. Recommend: drop, track linked-docs as a Plan 04 follow-up.
+
 ## Collision rule
 
 Before editing any file, run `git status <path>` and `git log -1 <path>`. On

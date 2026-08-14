@@ -10,6 +10,17 @@ Billing.
 `backend/internal/httpapi/rbac.go`,
 `backend/db/migrations/00NN_roles.sql`.
 
+## Re-scope (2026-08-14, verified against code)
+
+Already built: `users.role` column exists in schema with CHECK
+`role IN ('adult','kid')` (0001/0002). No `admin` role, no settings screen, no
+`RequireRole` guard, no Play Billing. This plan is the largest remaining Android
+slice and stays near-full.
+
+Adjust: migration adds `admin` to the role CHECK (not a new roles table) and the
+`entitlement` table; do not recreate the role column. Everything else in the
+plan stands.
+
 ## Collision rule
 
 Before editing any file, run `git status <path>` and `git log -1 <path>`. On
