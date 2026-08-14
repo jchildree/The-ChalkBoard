@@ -14,6 +14,7 @@ import (
 	"github.com/chalkboard/api/internal/auth"
 	"github.com/chalkboard/api/internal/chalky"
 	"github.com/chalkboard/api/internal/health"
+	"github.com/chalkboard/api/internal/inbox"
 	"github.com/chalkboard/api/internal/projects"
 	"github.com/chalkboard/api/internal/recipes"
 	"github.com/chalkboard/api/internal/syncengine"
@@ -32,6 +33,7 @@ type Server struct {
 	health   *health.Store
 	google   GoogleDeps
 	chalky   *chalky.Client
+	ocr      inbox.Extractor
 }
 
 func NewServer(pool *pgxpool.Pool, store *auth.Store, sync *syncengine.Store) *Server {
@@ -58,6 +60,17 @@ func (s *Server) WithChalky(client *chalky.Client) *Server {
 
 func (s *Server) chalkyEnabled() bool {
 	return s.chalky != nil
+}
+
+// WithInboxOCR enables the receipt-scan route. When left unset the
+// /v1/inbox/ocr endpoint is not registered.
+func (s *Server) WithInboxOCR(e inbox.Extractor) *Server {
+	s.ocr = e
+	return s
+}
+
+func (s *Server) ocrEnabled() bool {
+	return s.ocr != nil
 }
 
 func (s *Server) Router() http.Handler {

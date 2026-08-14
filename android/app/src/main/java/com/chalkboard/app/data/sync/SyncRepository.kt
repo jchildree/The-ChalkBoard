@@ -35,7 +35,11 @@ import com.chalkboard.app.data.projects.ProjectSupplyItemDto
 import com.chalkboard.app.data.projects.ProjectSyncRequest
 import com.chalkboard.app.data.projects.ProjectSyncState
 import com.chalkboard.app.data.projects.ProjectSyncStateDao
+import com.chalkboard.app.data.inbox.ocr.OcrLineItem
+import com.chalkboard.app.data.inbox.ocr.OcrRequest
+import com.chalkboard.app.data.inbox.ocr.toDomain
 import com.chalkboard.app.data.remote.ChalkboardApi
+import android.util.Base64
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
@@ -88,6 +92,14 @@ class SyncRepository(
         itemDao.upsert(entity)
         markPending(id)
         return id
+    }
+
+    suspend fun scanReceipt(imageBytes: ByteArray, mediaType: String): List<OcrLineItem> {
+        val b64 = Base64.encodeToString(imageBytes, Base64.NO_WRAP)
+        val resp = api.scanReceipt(OcrRequest(imageBase64 = b64, mediaType = mediaType))
+        val body = resp.body()
+        if (!resp.isSuccessful || body == null) return emptyList()
+        return body.items.map { it.toDomain() }
     }
 
     suspend fun rename(id: String, name: String) {

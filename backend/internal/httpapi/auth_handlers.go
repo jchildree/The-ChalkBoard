@@ -81,6 +81,10 @@ func (s *Server) mountV1(r chi.Router) {
 			if s.chalkyEnabled() {
 				r.Post("/chalky/chat", s.handleChalkyChat)
 			}
+
+			if s.ocrEnabled() {
+				r.Post("/inbox/ocr", s.handleInboxOCR)
+			}
 		})
 	})
 }

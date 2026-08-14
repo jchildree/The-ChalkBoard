@@ -15,9 +15,13 @@ import com.chalkboard.app.data.inbox.PaperStatus
 import com.chalkboard.app.data.inbox.RequestDao
 import com.chalkboard.app.data.inbox.RequestEntity
 import com.chalkboard.app.data.inbox.RequestStatus
+import com.chalkboard.app.data.inbox.ocr.OcrLineItem
+import com.chalkboard.app.data.inbox.ocr.restockPantry
 import com.chalkboard.app.data.sync.SyncRepository
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -48,6 +52,38 @@ class InboxViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = InboxUiState(),
     )
+
+    private val _scanDraft = MutableStateFlow<List<OcrLineItem>?>(null)
+    val scanDraft: StateFlow<List<OcrLineItem>?> = _scanDraft.asStateFlow()
+
+    private val _scanning = MutableStateFlow(false)
+    val scanning: StateFlow<Boolean> = _scanning.asStateFlow()
+
+    fun scanReceipt(imageBytes: ByteArray, mediaType: String) {
+        if (_scanning.value) return
+        viewModelScope.launch {
+            _scanning.value = true
+            try {
+                _scanDraft.value = syncRepository.scanReceipt(imageBytes, mediaType)
+            } finally {
+                _scanning.value = false
+            }
+        }
+    }
+
+    fun restockFromDraft() {
+        val draft = _scanDraft.value ?: return
+        val current = uiState.value.pantry
+        viewModelScope.launch {
+            restockPantry(current, draft, now()) { UUID.randomUUID().toString() }
+                .forEach { pantryDao.upsert(it) }
+            _scanDraft.value = null
+        }
+    }
+
+    fun clearScanDraft() {
+        _scanDraft.value = null
+    }
 
     fun addPantryItem(name: String, category: String, quantity: Int) {
         val trimmed = name.trim()

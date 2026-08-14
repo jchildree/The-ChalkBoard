@@ -17,6 +17,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -25,6 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.chalkboard.app.data.inbox.ocr.OcrLineItem
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
@@ -45,6 +50,16 @@ import com.chalkboard.app.ui.theme.MinTapTarget
 fun InboxScreen(modifier: Modifier = Modifier) {
     val viewModel: InboxViewModel = viewModel(factory = InboxViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
+    val scanDraft by viewModel.scanDraft.collectAsState()
+    val scanning by viewModel.scanning.collectAsState()
+    val context = LocalContext.current
+    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            val mediaType = context.contentResolver.getType(uri) ?: "image/jpeg"
+            if (bytes != null) viewModel.scanReceipt(bytes, mediaType)
+        }
+    }
     var showAddPantry by remember { mutableStateOf(false) }
     var showAddPaper by remember { mutableStateOf(false) }
     var showAddRequest by remember { mutableStateOf(false) }
@@ -76,6 +91,14 @@ fun InboxScreen(modifier: Modifier = Modifier) {
                 viewModel.addRequest(text, requestedBy)
                 showAddRequest = false
             },
+        )
+    }
+
+    scanDraft?.let { draft ->
+        OcrConfirmDialog(
+            items = draft,
+            onConfirm = { viewModel.restockFromDraft() },
+            onDismiss = { viewModel.clearScanDraft() },
         )
     }
 
@@ -123,8 +146,16 @@ fun InboxScreen(modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             SectionLabel("PAPER PILE - ${state.drafts.size} DRAFTS TO CONFIRM")
-            TextButton(onClick = { showAddPaper = true }) {
-                Text("+ Add", color = ChalkPurple)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (scanning) {
+                    CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp))
+                }
+                TextButton(enabled = !scanning, onClick = { pickImage.launch("image/*") }) {
+                    Text("Scan", color = ChalkPurple)
+                }
+                TextButton(onClick = { showAddPaper = true }) {
+                    Text("+ Add", color = ChalkPurple)
+                }
             }
         }
         if (state.drafts.isEmpty()) {
@@ -380,6 +411,38 @@ private fun AddRequestDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
+}
+
+@Composable
+private fun OcrConfirmDialog(
+    items: List<OcrLineItem>,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Confirm receipt items") },
+        text = {
+            if (items.isEmpty()) {
+                Text("Chalky could not read any items from that image.")
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items.forEach { item ->
+                        val qty = "${item.quantity}${if (item.unit.isNotBlank()) " ${item.unit}" else ""}"
+                        Text("$qty  ${item.name}", color = ChalkInk)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = items.isNotEmpty(), onClick = onConfirm) {
+                Text("Add to pantry", color = ChalkPurple)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = ChalkPurpleText) }
         },
     )
 }
