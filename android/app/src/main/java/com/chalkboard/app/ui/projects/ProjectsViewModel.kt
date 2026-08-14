@@ -10,6 +10,7 @@ import com.chalkboard.app.data.projects.Project
 import com.chalkboard.app.data.projects.ProjectStep
 import com.chalkboard.app.data.projects.ProjectSupplyItem
 import com.chalkboard.app.data.sync.SyncRepository
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class ProjectsUiState(
+    val projects: List<Project> = emptyList(),
     val project: Project? = null,
     val steps: List<ProjectStep> = emptyList(),
     val supplies: List<ProjectSupplyItem> = emptyList(),
@@ -31,13 +33,17 @@ class ProjectsViewModel(
     private val syncRepository: SyncRepository,
 ) : ViewModel() {
 
+    private val selectedId = MutableStateFlow<String?>(null)
+
     val uiState: StateFlow<ProjectsUiState> = combine(
         syncRepository.projects,
         syncRepository.projectSteps,
         syncRepository.projectSupplyItems,
-    ) { projects, steps, supplies ->
-        val project = projects.firstOrNull()
+        selectedId,
+    ) { projects, steps, supplies, selId ->
+        val project = projects.firstOrNull { it.id == selId } ?: projects.firstOrNull()
         ProjectsUiState(
+            projects = projects,
             project = project,
             steps = if (project == null) emptyList() else steps.filter { it.projectId == project.id },
             supplies = if (project == null) emptyList() else supplies.filter { it.projectId == project.id },
@@ -82,17 +88,22 @@ class ProjectsViewModel(
         }
     }
 
+    fun selectProject(id: String) {
+        selectedId.value = id
+    }
+
     fun addProject(name: String, kind: String, startDate: String?, endDate: String?) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
         val isVacation = kind == "vacation"
         viewModelScope.launch {
-            syncRepository.createProject(
+            val id = syncRepository.createProject(
                 name = trimmed,
                 kind = if (isVacation) "vacation" else "project",
                 startDate = if (isVacation) startDate?.trim()?.ifEmpty { null } else null,
                 endDate = if (isVacation) endDate?.trim()?.ifEmpty { null } else null,
             )
+            selectedId.value = id
         }
     }
 

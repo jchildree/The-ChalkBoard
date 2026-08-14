@@ -3,6 +3,7 @@ package com.chalkboard.app.ui.projects
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,6 +62,21 @@ fun ProjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             color = ChalkPurple,
             modifier = Modifier.clickable(onClick = onBack),
         )
+
+        if (state.projects.size > 1) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                state.projects.forEach { p ->
+                    KindChip(
+                        text = p.name,
+                        selected = p.id == state.project?.id,
+                        onClick = { viewModel.selectProject(p.id) },
+                    )
+                }
+            }
+        }
 
         val project = state.project
         if (project == null) {
