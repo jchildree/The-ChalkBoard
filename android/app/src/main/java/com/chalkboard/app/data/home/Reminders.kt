@@ -1,0 +1,27 @@
+package com.chalkboard.app.data.home
+
+import com.chalkboard.app.data.inbox.PantryItemEntity
+import com.chalkboard.app.data.inbox.RequestEntity
+
+enum class ReminderKind { LOW_STOCK, KID_REQUEST }
+
+data class Reminder(val kind: ReminderKind, val text: String)
+
+const val LOW_STOCK_THRESHOLD = 1
+
+fun buildReminders(
+    pantry: List<PantryItemEntity>,
+    pendingRequests: List<RequestEntity>,
+    lowStockThreshold: Int = LOW_STOCK_THRESHOLD,
+): List<Reminder> {
+    val lowStock = pantry
+        .filter { it.quantity <= lowStockThreshold }
+        .sortedBy { it.quantity }
+        .map { Reminder(ReminderKind.LOW_STOCK, "${it.name} is running low") }
+
+    val requests = pendingRequests
+        .sortedByDescending { it.createdAt }
+        .map { Reminder(ReminderKind.KID_REQUEST, "${it.requestedBy} asked for ${it.text}") }
+
+    return lowStock + requests
+}

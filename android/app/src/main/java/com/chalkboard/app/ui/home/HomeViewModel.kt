@@ -9,7 +9,11 @@ import com.chalkboard.app.ChalkboardApp
 import com.chalkboard.app.data.cookbook.DinnerPinDao
 import com.chalkboard.app.data.cookbook.RecipeDao
 import com.chalkboard.app.data.cookbook.pantryMatch
+import com.chalkboard.app.data.home.Reminder
+import com.chalkboard.app.data.home.buildReminders
 import com.chalkboard.app.data.inbox.PantryDao
+import com.chalkboard.app.data.inbox.RequestDao
+import com.chalkboard.app.data.inbox.RequestStatus
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -26,7 +30,19 @@ class HomeViewModel(
     recipeDao: RecipeDao,
     pantryDao: PantryDao,
     dinnerPinDao: DinnerPinDao,
+    requestDao: RequestDao,
 ) : ViewModel() {
+
+    val reminders: StateFlow<List<Reminder>> = combine(
+        pantryDao.observeAll(),
+        requestDao.observeByStatus(RequestStatus.PENDING),
+    ) { pantry, requests ->
+        buildReminders(pantry, requests)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList(),
+    )
 
     val tonight: StateFlow<TonightDinner?> = combine(
         dinnerPinDao.observe(),
@@ -52,6 +68,7 @@ class HomeViewModel(
                     recipeDao = app.database.recipeDao(),
                     pantryDao = app.database.pantryDao(),
                     dinnerPinDao = app.database.dinnerPinDao(),
+                    requestDao = app.database.requestDao(),
                 )
             }
         }

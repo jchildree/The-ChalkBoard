@@ -45,14 +45,6 @@ import java.time.LocalTime
 
 private data class Alert(val title: String, val subtitle: String)
 
-// ponytail: sample content and text-only icons until the meals/inbox tabs land
-// (M4+) and the vector icon set from the v2 prototype is imported.
-private val sampleAlerts = listOf(
-    Alert("Milk is running low", "Tap to review the pantry tracker"),
-    Alert("3 unsorted in the inbox", "Receipts and documents waiting to be filed"),
-    Alert("Tomorrow 8:30 AM - dentist for Noah", "Dan is driving, bring the insurance card"),
-)
-
 private val quickActions = listOf(
     "Scan receipt", "Add doc", "Add task", "Plan meal", "Add event", "Ask Chalky",
 )
@@ -67,6 +59,8 @@ fun HomeScreen(
 ) {
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
     val tonight by viewModel.tonight.collectAsState()
+    val reminders by viewModel.reminders.collectAsState()
+    var remindersExpanded by remember { mutableStateOf(false) }
     var showTip by remember { mutableStateOf(true) }
     val greeting = remember { greetingFor(LocalTime.now().hour) }
 
@@ -111,8 +105,25 @@ fun HomeScreen(
         ChalkyCard(onClick = onOpenChalky)
 
         SectionLabel("KEEP AN EYE ON")
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            sampleAlerts.forEach { AlertRow(it) }
+        if (reminders.isEmpty()) {
+            AlertRow(Alert("All caught up", "No low-stock items or pending requests"))
+        } else {
+            val shown = if (remindersExpanded) reminders else reminders.take(3)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                shown.forEach { AlertRow(Alert(it.text, "")) }
+            }
+            if (reminders.size > 3) {
+                Text(
+                    text = if (remindersExpanded) "Show less" else "Show ${reminders.size - 3} more",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ChalkPurple,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable { remindersExpanded = !remindersExpanded }
+                        .heightIn(min = MinTapTarget)
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                )
+            }
         }
 
         SectionLabel("QUICK ACTIONS")
