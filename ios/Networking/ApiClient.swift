@@ -45,6 +45,20 @@ final class ApiClient {
     func send<Body: Encodable, Response: Decodable>(
         _ path: String, method: String, body: Body?, as: Response.Type
     ) async throws -> Response {
+        let data = try await perform(path, method: method, body: body)
+        do {
+            return try decoder.decode(Response.self, from: data)
+        } catch {
+            throw ApiError.decoding(error.localizedDescription)
+        }
+    }
+
+    func send<Body: Encodable>(_ path: String, method: String, body: Body?) async throws {
+        _ = try await perform(path, method: method, body: body)
+    }
+
+    @discardableResult
+    private func perform<Body: Encodable>(_ path: String, method: String, body: Body?) async throws -> Data {
         let request = try makeRequest(path, method: method, body: body)
         let data: Data
         let response: URLResponse
@@ -60,11 +74,7 @@ final class ApiClient {
             let message = (try? decoder.decode(ErrorResponse.self, from: data))?.error ?? "request failed"
             throw ApiError.http(status: http.statusCode, message: message)
         }
-        do {
-            return try decoder.decode(Response.self, from: data)
-        } catch {
-            throw ApiError.decoding(error.localizedDescription)
-        }
+        return data
     }
 
     private struct Empty: Encodable {}
@@ -87,6 +97,6 @@ final class ApiClient {
     }
 
     func logout() async throws {
-        _ = try await send("v1/auth/logout", method: "POST", body: ApiClient.noBody, as: ErrorResponse.self)
+        try await send("v1/auth/logout", method: "POST", body: ApiClient.noBody)
     }
 }
