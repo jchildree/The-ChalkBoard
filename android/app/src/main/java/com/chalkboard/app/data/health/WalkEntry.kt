@@ -14,16 +14,22 @@ data class WalkEntry(
     val day: String,
     val miles: Double,
     val loggedAt: Long,
+    val updatedTs: Long = 0,
+    val deleted: Boolean = false,
+    val rowVersion: Long = 0,
 )
 
 @Dao
 interface WalkEntryDao {
-    @Query("SELECT * FROM walk_entries ORDER BY loggedAt DESC LIMIT :limit")
+    @Query("SELECT * FROM walk_entries WHERE deleted = 0 ORDER BY loggedAt DESC LIMIT :limit")
     fun observeRecent(limit: Int): Flow<List<WalkEntry>>
+
+    @Query("SELECT * FROM walk_entries WHERE id = :id")
+    suspend fun findById(id: String): WalkEntry?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entry: WalkEntry)
 
-    @Query("SELECT COUNT(*) FROM walk_entries")
+    @Query("SELECT COUNT(*) FROM walk_entries WHERE deleted = 0")
     suspend fun count(): Int
 }

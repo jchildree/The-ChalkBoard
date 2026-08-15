@@ -20,10 +20,16 @@ import com.chalkboard.app.data.cookbook.RecipePendingMutationDao
 import com.chalkboard.app.data.cookbook.RecipePendingMutationEntity
 import com.chalkboard.app.data.cookbook.RecipeSyncState
 import com.chalkboard.app.data.cookbook.RecipeSyncStateDao
+import com.chalkboard.app.data.health.HealthLogsSyncState
+import com.chalkboard.app.data.health.HealthLogsSyncStateDao
 import com.chalkboard.app.data.health.WalkEntry
 import com.chalkboard.app.data.health.WalkEntryDao
+import com.chalkboard.app.data.health.WalkPendingMutationDao
+import com.chalkboard.app.data.health.WalkPendingMutationEntity
 import com.chalkboard.app.data.health.WeightEntry
 import com.chalkboard.app.data.health.WeightEntryDao
+import com.chalkboard.app.data.health.WeightPendingMutationDao
+import com.chalkboard.app.data.health.WeightPendingMutationEntity
 import com.chalkboard.app.data.inbox.InboxConverters
 import com.chalkboard.app.data.inbox.PantryDao
 import com.chalkboard.app.data.inbox.PantryItemEntity
@@ -75,13 +81,16 @@ import com.chalkboard.app.data.tasks.TaskEntity
         TaskEntity::class,
         WeightEntry::class,
         WalkEntry::class,
+        WalkPendingMutationEntity::class,
+        WeightPendingMutationEntity::class,
+        HealthLogsSyncState::class,
         Project::class,
         ProjectStep::class,
         ProjectSupplyItem::class,
         ProjectPendingMutationEntity::class,
         ProjectSyncState::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = false,
 )
 @TypeConverters(InboxConverters::class, CookbookConverters::class)
@@ -105,6 +114,9 @@ abstract class ChalkboardDatabase : RoomDatabase() {
     abstract fun calendarSyncStateDao(): CalendarSyncStateDao
     abstract fun weightEntryDao(): WeightEntryDao
     abstract fun walkEntryDao(): WalkEntryDao
+    abstract fun walkPendingMutationDao(): WalkPendingMutationDao
+    abstract fun weightPendingMutationDao(): WeightPendingMutationDao
+    abstract fun healthLogsSyncStateDao(): HealthLogsSyncStateDao
     abstract fun projectDao(): ProjectDao
     abstract fun projectStepDao(): ProjectStepDao
     abstract fun projectSupplyItemDao(): ProjectSupplyItemDao

@@ -44,6 +44,21 @@ import com.chalkboard.app.data.inbox.RequestStatus
 import com.chalkboard.app.data.inbox.RequestSyncRequest
 import com.chalkboard.app.data.inbox.RequestSyncState
 import com.chalkboard.app.data.inbox.RequestSyncStateDao
+import com.chalkboard.app.data.cookbook.allergen.AllergensDto
+import com.chalkboard.app.data.cookbook.allergen.AllergenPrefs
+import com.chalkboard.app.data.health.HealthLogsSyncRequest
+import com.chalkboard.app.data.health.HealthLogsSyncState
+import com.chalkboard.app.data.health.HealthLogsSyncStateDao
+import com.chalkboard.app.data.health.WalkDto
+import com.chalkboard.app.data.health.WalkEntry
+import com.chalkboard.app.data.health.WalkEntryDao
+import com.chalkboard.app.data.health.WalkPendingMutationDao
+import com.chalkboard.app.data.health.WalkPendingMutationEntity
+import com.chalkboard.app.data.health.WeightDto
+import com.chalkboard.app.data.health.WeightEntry
+import com.chalkboard.app.data.health.WeightEntryDao
+import com.chalkboard.app.data.health.WeightPendingMutationDao
+import com.chalkboard.app.data.health.WeightPendingMutationEntity
 import com.chalkboard.app.data.inbox.ocr.OcrLineItem
 import com.chalkboard.app.data.inbox.ocr.OcrRequest
 import com.chalkboard.app.data.inbox.ocr.toDomain
@@ -71,6 +86,12 @@ class SyncRepository(
     private val requestDao: RequestDao,
     private val requestPendingDao: RequestPendingMutationDao,
     private val requestSyncStateDao: RequestSyncStateDao,
+    private val allergenPrefs: AllergenPrefs,
+    private val walkDao: WalkEntryDao,
+    private val weightDao: WeightEntryDao,
+    private val walkPendingDao: WalkPendingMutationDao,
+    private val weightPendingDao: WeightPendingMutationDao,
+    private val healthLogsSyncStateDao: HealthLogsSyncStateDao,
     private val now: () -> Long = { System.currentTimeMillis() },
     private val onLocalMutation: () -> Unit = {},
 ) {
@@ -601,6 +622,84 @@ class SyncRepository(
         requestSyncStateDao.save(RequestSyncState(cursor = response.cursor))
         return true
     }
+
+    suspend fun toggleAllergen(allergen: String) {
+        allergenPrefs.toggle(allergen, now())
+        onLocalMutation()
+    }
+
+    suspend fun syncAllergens(): Boolean {
+        val (avoided, updatedTs) = allergenPrefs.snapshot()
+        val response = try {
+            val resp = api.syncAllergens(AllergensDto(allergens = avoided.joinToString("\n"), updatedTs = updatedTs))
+            if (!resp.isSuccessful) return false
+            resp.body() ?: return false
+        } catch (e: Exception) {
+            return false
+        }
+        val remote = response.allergens.split("\n").filter { it.isNotBlank() }.toSet()
+        allergenPrefs.applyRemote(remote, response.updatedTs)
+        return true
+    }
+
+    suspend fun logWalk(day: String, miles: Double, id: String = UUID.randomUUID().toString()): String {
+        val ts = now()
+        walkDao.insert(WalkEntry(id = id, day = day, miles = miles, loggedAt = ts, updatedTs = ts, deleted = false, rowVersion = 0))
+        walkPendingDao.enqueue(WalkPendingMutationEntity(id))
+        onLocalMutation()
+        return id
+    }
+
+    suspend fun logWeight(weightLbs: Double, id: String = UUID.randomUUID().toString()): String {
+        val ts = now()
+        weightDao.insert(WeightEntry(id = id, weightLbs = weightLbs, loggedAt = ts, updatedTs = ts, deleted = false, rowVersion = 0))
+        weightPendingDao.enqueue(WeightPendingMutationEntity(id))
+        onLocalMutation()
+        return id
+    }
+
+    suspend fun syncHealthLogs(): Boolean {
+        val walkPending = walkPendingDao.pendingIds()
+        val weightPending = weightPendingDao.pendingIds()
+        val walkMuts = walkPending.mapNotNull { id -> walkDao.findById(id)?.toDto() }
+        val weightMuts = weightPending.mapNotNull { id -> weightDao.findById(id)?.toDto() }
+        val state = healthLogsSyncStateDao.state()
+        val sinceWalks = state?.cursorWalks ?: 0L
+        val sinceWeights = state?.cursorWeights ?: 0L
+
+        val response = try {
+            val resp = api.syncHealthLogs(
+                HealthLogsSyncRequest(sinceWalks = sinceWalks, sinceWeights = sinceWeights, walks = walkMuts, weights = weightMuts)
+            )
+            if (!resp.isSuccessful) return false
+            resp.body() ?: return false
+        } catch (e: Exception) {
+            return false
+        }
+
+        for (dto in response.walks) {
+            val local = walkDao.findById(dto.id)
+            if (local == null || dto.updatedTs > local.updatedTs) walkDao.insert(dto.toEntity())
+        }
+        for (dto in response.weights) {
+            val local = weightDao.findById(dto.id)
+            if (local == null || dto.updatedTs > local.updatedTs) weightDao.insert(dto.toEntity())
+        }
+
+        for (id in walkPending) {
+            val serverDto = response.walks.firstOrNull { it.id == id } ?: continue
+            val local = walkDao.findById(id) ?: continue
+            if (serverDto.updatedTs >= local.updatedTs) walkPendingDao.clear(id)
+        }
+        for (id in weightPending) {
+            val serverDto = response.weights.firstOrNull { it.id == id } ?: continue
+            val local = weightDao.findById(id) ?: continue
+            if (serverDto.updatedTs >= local.updatedTs) weightPendingDao.clear(id)
+        }
+
+        healthLogsSyncStateDao.save(HealthLogsSyncState(cursorWalks = response.cursorWalks, cursorWeights = response.cursorWeights))
+        return true
+    }
 }
 
 private fun ItemEntity.toState() = ItemState(
@@ -888,6 +987,44 @@ private fun RequestEntity.toDto() = RequestDto(
     text = text,
     requestedBy = requestedBy,
     status = status.name.lowercase(),
+    updatedTs = updatedTs,
+    deleted = deleted,
+    rowVersion = 0,
+)
+
+private fun WalkDto.toEntity() = WalkEntry(
+    id = id,
+    day = day,
+    miles = miles,
+    loggedAt = loggedAt,
+    updatedTs = updatedTs,
+    deleted = deleted,
+    rowVersion = rowVersion,
+)
+
+private fun WalkEntry.toDto() = WalkDto(
+    id = id,
+    day = day,
+    miles = miles,
+    loggedAt = loggedAt,
+    updatedTs = updatedTs,
+    deleted = deleted,
+    rowVersion = 0,
+)
+
+private fun WeightDto.toEntity() = WeightEntry(
+    id = id,
+    weightLbs = weightLbs,
+    loggedAt = loggedAt,
+    updatedTs = updatedTs,
+    deleted = deleted,
+    rowVersion = rowVersion,
+)
+
+private fun WeightEntry.toDto() = WeightDto(
+    id = id,
+    weightLbs = weightLbs,
+    loggedAt = loggedAt,
     updatedTs = updatedTs,
     deleted = deleted,
     rowVersion = 0,

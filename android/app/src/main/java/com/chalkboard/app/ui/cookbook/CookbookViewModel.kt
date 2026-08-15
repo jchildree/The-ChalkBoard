@@ -69,7 +69,7 @@ class CookbookViewModel(
     )
 
     fun toggleAvoid(allergen: String) {
-        viewModelScope.launch { allergenPrefs.toggle(allergen) }
+        viewModelScope.launch { syncRepository.toggleAllergen(allergen) }
     }
 
     fun setHideFlagged(hide: Boolean) {

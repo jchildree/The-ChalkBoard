@@ -4,6 +4,9 @@ import com.chalkboard.app.data.calendar.CalendarSyncRequest
 import com.chalkboard.app.data.calendar.CalendarSyncResponse
 import com.chalkboard.app.data.chalky.ChalkyChatRequest
 import com.chalkboard.app.data.chalky.ChalkyChatResponse
+import com.chalkboard.app.data.cookbook.allergen.AllergensDto
+import com.chalkboard.app.data.health.HealthLogsSyncRequest
+import com.chalkboard.app.data.health.HealthLogsSyncResponse
 import com.chalkboard.app.data.cookbook.RecipeSyncRequest
 import com.chalkboard.app.data.cookbook.RecipeSyncResponse
 import com.chalkboard.app.data.health.HealthStepsRequest
@@ -36,6 +39,12 @@ interface ChalkboardApi {
 
     @POST("v1/requests/sync")
     suspend fun syncRequests(@Body request: RequestSyncRequest): Response<RequestSyncResponse>
+
+    @POST("v1/household/allergens/sync")
+    suspend fun syncAllergens(@Body request: AllergensDto): Response<AllergensDto>
+
+    @POST("v1/health/logs/sync")
+    suspend fun syncHealthLogs(@Body request: HealthLogsSyncRequest): Response<HealthLogsSyncResponse>
 
     @POST("v1/health/steps")
     suspend fun postHealthSteps(@Body request: HealthStepsRequest): Response<HealthStepsResponse>

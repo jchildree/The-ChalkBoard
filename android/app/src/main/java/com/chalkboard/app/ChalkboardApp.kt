@@ -4,6 +4,7 @@ import android.app.Application
 import com.chalkboard.app.data.ChalkboardDatabase
 import com.chalkboard.app.data.auth.AuthRepository
 import com.chalkboard.app.data.auth.TokenStore
+import com.chalkboard.app.data.cookbook.allergen.AllergenPrefs
 import com.chalkboard.app.data.remote.ChalkboardApi
 import com.chalkboard.app.data.remote.buildApi
 import com.chalkboard.app.data.sync.SyncRepository
@@ -35,6 +36,12 @@ class ChalkboardApp : Application() {
             requestDao = database.requestDao(),
             requestPendingDao = database.requestPendingMutationDao(),
             requestSyncStateDao = database.requestSyncStateDao(),
+            allergenPrefs = AllergenPrefs(this),
+            walkDao = database.walkEntryDao(),
+            weightDao = database.weightEntryDao(),
+            walkPendingDao = database.walkPendingMutationDao(),
+            weightPendingDao = database.weightPendingMutationDao(),
+            healthLogsSyncStateDao = database.healthLogsSyncStateDao(),
             onLocalMutation = { SyncWorker.syncNow(this) },
         )
     }

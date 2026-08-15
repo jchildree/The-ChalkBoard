@@ -23,6 +23,7 @@ import com.chalkboard.app.data.health.generateWorkout
 import com.chalkboard.app.data.health.swapExercise
 import com.chalkboard.app.data.health.weekSummary
 import com.chalkboard.app.data.remote.ChalkboardApi
+import com.chalkboard.app.data.sync.SyncRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -53,6 +54,7 @@ class HealthViewModel(
     private val weightDao: WeightEntryDao,
     private val walkDao: WalkEntryDao,
     private val api: ChalkboardApi,
+    private val syncRepository: SyncRepository,
     val healthConnect: HealthConnectSource,
 ) : ViewModel() {
 
@@ -100,25 +102,12 @@ class HealthViewModel(
 
     fun logWeight(lbs: Double) {
         if (lbs <= 0.0) return
-        viewModelScope.launch {
-            weightDao.insert(
-                WeightEntry(id = UUID.randomUUID().toString(), weightLbs = lbs, loggedAt = System.currentTimeMillis()),
-            )
-        }
+        viewModelScope.launch { syncRepository.logWeight(lbs) }
     }
 
     fun logWalk(miles: Double) {
         if (miles <= 0.0) return
-        viewModelScope.launch {
-            walkDao.insert(
-                WalkEntry(
-                    id = UUID.randomUUID().toString(),
-                    day = LocalDate.now(zone).toString(),
-                    miles = miles,
-                    loggedAt = System.currentTimeMillis(),
-                ),
-            )
-        }
+        viewModelScope.launch { syncRepository.logWalk(LocalDate.now(zone).toString(), miles) }
     }
 
     fun setEquipment(value: Equipment) {
@@ -165,6 +154,7 @@ class HealthViewModel(
                     weightDao = app.database.weightEntryDao(),
                     walkDao = app.database.walkEntryDao(),
                     api = app.api,
+                    syncRepository = app.syncRepository,
                     healthConnect = HealthConnectSource(app),
                 )
             }
