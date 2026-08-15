@@ -17,6 +17,7 @@ import (
 	"github.com/chalkboard/api/internal/inbox"
 	"github.com/chalkboard/api/internal/projects"
 	"github.com/chalkboard/api/internal/recipes"
+	"github.com/chalkboard/api/internal/requests"
 	"github.com/chalkboard/api/internal/syncengine"
 )
 
@@ -30,6 +31,7 @@ type Server struct {
 	sync     *syncengine.Store
 	projects *projects.Store
 	recipes  *recipes.Store
+	requests *requests.Store
 	health   *health.Store
 	google   GoogleDeps
 	chalky   *chalky.Client
@@ -37,7 +39,7 @@ type Server struct {
 }
 
 func NewServer(pool *pgxpool.Pool, store *auth.Store, sync *syncengine.Store) *Server {
-	return &Server{pool: pool, store: store, sync: sync, projects: projects.NewStore(pool), recipes: recipes.NewStore(pool), health: health.NewStore(pool)}
+	return &Server{pool: pool, store: store, sync: sync, projects: projects.NewStore(pool), recipes: recipes.NewStore(pool), requests: requests.NewStore(pool), health: health.NewStore(pool)}
 }
 
 // WithGoogle enables the Google Calendar OAuth routes. When left unset the
