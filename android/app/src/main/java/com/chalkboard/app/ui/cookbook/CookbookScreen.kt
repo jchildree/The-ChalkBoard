@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chalkboard.app.data.cookbook.RecipeEntity
 import com.chalkboard.app.ui.theme.ChalkBorder
+import com.chalkboard.app.ui.theme.ChalkError
+import com.chalkboard.app.ui.theme.ChalkErrorWash
 import com.chalkboard.app.ui.theme.ChalkInk
 import com.chalkboard.app.ui.theme.ChalkPurple
 import com.chalkboard.app.ui.theme.ChalkPurpleText
@@ -46,7 +48,6 @@ fun CookbookScreen(modifier: Modifier = Modifier) {
     val viewModel: CookbookViewModel = viewModel(factory = CookbookViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
     var selectedId by remember { mutableStateOf<String?>(null) }
-    var avoided by remember { mutableStateOf(emptySet<String>()) }
     var editing by remember { mutableStateOf(false) }
     var editingNew by remember { mutableStateOf(false) }
 
@@ -101,8 +102,8 @@ fun CookbookScreen(modifier: Modifier = Modifier) {
         return
     }
 
-    val allergens = state.rows.flatMap { it.recipe.allergens }.distinct().sorted()
-    val visible = state.rows.filter { row -> row.recipe.allergens.none { it in avoided } }
+    val allergens = state.allAllergens
+    val visible = state.rows
 
     Column(
         modifier = modifier
@@ -154,12 +155,32 @@ fun CookbookScreen(modifier: Modifier = Modifier) {
                 allergens.forEach { allergen ->
                     AllergenChip(
                         label = allergen,
-                        avoided = allergen in avoided,
-                        onClick = {
-                            avoided = if (allergen in avoided) avoided - allergen else avoided + allergen
-                        },
+                        avoided = allergen in state.avoided,
+                        onClick = { viewModel.toggleAvoid(allergen) },
                     )
                 }
+            }
+        }
+
+        if (state.avoided.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MinTapTarget)
+                    .clickable { viewModel.setHideFlagged(!state.hideFlagged) },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "Hide recipes with avoided allergens",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ChalkInk,
+                )
+                Text(
+                    text = if (state.hideFlagged) "ON" else "OFF",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = if (state.hideFlagged) ChalkPurple else ChalkPurpleText,
+                )
             }
         }
 
@@ -254,6 +275,13 @@ private fun RecipeCard(row: RecipeRow, onClick: () -> Unit) {
                     color = ChalkPurpleText,
                 )
             }
+            if (row.warnings.isNotEmpty()) {
+                Text(
+                    text = "allergy warning: ${row.warnings.joinToString(", ")}",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkError,
+                )
+            }
         }
     }
 }
@@ -293,12 +321,27 @@ private fun RecipeDetail(
                 style = MaterialTheme.typography.labelMedium,
                 color = ChalkPurple,
             )
-            Text(
-                text = recipe.description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = ChalkPurpleText,
-            )
         }
+        if (row.warnings.isNotEmpty()) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = ChalkErrorWash,
+                border = BorderStroke(1.dp, ChalkError),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = "Allergy warning: contains ${row.warnings.joinToString(", ")}. Consider a safe swap.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ChalkError,
+                    modifier = Modifier.padding(14.dp),
+                )
+            }
+        }
+        Text(
+            text = recipe.description,
+            style = MaterialTheme.typography.bodyMedium,
+            color = ChalkPurpleText,
+        )
 
         Box(
             modifier = Modifier

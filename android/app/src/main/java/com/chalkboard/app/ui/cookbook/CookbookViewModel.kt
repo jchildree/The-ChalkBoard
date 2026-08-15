@@ -10,6 +10,9 @@ import com.chalkboard.app.data.cookbook.DinnerPin
 import com.chalkboard.app.data.cookbook.DinnerPinDao
 import com.chalkboard.app.data.cookbook.RecipeDao
 import com.chalkboard.app.data.cookbook.RecipeEntity
+import com.chalkboard.app.data.cookbook.allergen.AllergenPrefs
+import com.chalkboard.app.data.cookbook.allergen.allAllergens
+import com.chalkboard.app.data.cookbook.allergen.avoidedInRecipe
 import com.chalkboard.app.data.cookbook.pantryMatch
 import com.chalkboard.app.data.inbox.PantryDao
 import com.chalkboard.app.data.sync.SyncRepository
@@ -22,11 +25,15 @@ import kotlinx.coroutines.launch
 data class RecipeRow(
     val recipe: RecipeEntity,
     val matched: Set<String>,
+    val warnings: List<String> = emptyList(),
 )
 
 data class CookbookUiState(
     val rows: List<RecipeRow> = emptyList(),
     val pinnedId: String? = null,
+    val allAllergens: List<String> = emptyList(),
+    val avoided: Set<String> = emptySet(),
+    val hideFlagged: Boolean = false,
 )
 
 class CookbookViewModel(
@@ -34,23 +41,40 @@ class CookbookViewModel(
     private val pantryDao: PantryDao,
     private val dinnerPinDao: DinnerPinDao,
     private val syncRepository: SyncRepository,
+    private val allergenPrefs: AllergenPrefs,
 ) : ViewModel() {
 
     val uiState: StateFlow<CookbookUiState> = combine(
         recipeDao.observeAll(),
         pantryDao.observeAll(),
         dinnerPinDao.observe(),
-    ) { recipes, pantry, pin ->
+        allergenPrefs.avoided,
+        allergenPrefs.hideFlagged,
+    ) { recipes, pantry, pin, avoided, hideFlagged ->
         val pantryNames = pantry.map { it.name }
+        val rows = recipes
+            .map { RecipeRow(it, pantryMatch(it.ingredients, pantryNames), avoidedInRecipe(it.allergens, avoided)) }
+            .filterNot { hideFlagged && it.warnings.isNotEmpty() }
         CookbookUiState(
-            rows = recipes.map { RecipeRow(it, pantryMatch(it.ingredients, pantryNames)) },
+            rows = rows,
             pinnedId = pin?.recipeId,
+            allAllergens = allAllergens(recipes.map { it.allergens }),
+            avoided = avoided,
+            hideFlagged = hideFlagged,
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = CookbookUiState(),
     )
+
+    fun toggleAvoid(allergen: String) {
+        viewModelScope.launch { allergenPrefs.toggle(allergen) }
+    }
+
+    fun setHideFlagged(hide: Boolean) {
+        viewModelScope.launch { allergenPrefs.setHideFlagged(hide) }
+    }
 
     init {
         viewModelScope.launch {
@@ -170,6 +194,7 @@ class CookbookViewModel(
                     pantryDao = app.database.pantryDao(),
                     dinnerPinDao = app.database.dinnerPinDao(),
                     syncRepository = app.syncRepository,
+                    allergenPrefs = AllergenPrefs(app),
                 )
             }
         }
