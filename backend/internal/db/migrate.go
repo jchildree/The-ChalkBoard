@@ -11,13 +11,11 @@ import (
 	migrations "github.com/chalkboard/api/db"
 )
 
-// Migrate applies pending SQL migrations tracked in schema_migrations. It uses a
-// direct owner connection (not the app pool, which does SET ROLE to a non-owner
-// role that cannot create roles or own objects).
-//
-// An existing database initialized via docker-entrypoint-initdb.d has the
-// schema but no schema_migrations rows; Migrate baselines it by recording the
-// embedded versions as already applied rather than re-running them.
+// Migrate applies pending SQL migrations tracked in schema_migrations. It is the
+// sole migration authority: docker-entrypoint-initdb.d does NOT apply migrations
+// (see docker-compose.yml), so a fresh database runs every migration in order.
+// It uses a direct owner connection (not the app pool, which does SET ROLE to a
+// non-owner role that cannot create roles or own objects).
 func Migrate(ctx context.Context, databaseURL string) error {
 	conn, err := pgx.Connect(ctx, databaseURL)
 	if err != nil {
@@ -40,21 +38,6 @@ func Migrate(ctx context.Context, databaseURL string) error {
 	applied, err := appliedVersions(ctx, conn)
 	if err != nil {
 		return err
-	}
-
-	if len(applied) == 0 {
-		var existing *string
-		if err := conn.QueryRow(ctx, "SELECT to_regclass('public.households')::text").Scan(&existing); err != nil {
-			return err
-		}
-		if existing != nil {
-			for _, f := range files {
-				if _, err := conn.Exec(ctx, "INSERT INTO schema_migrations (version) VALUES ($1) ON CONFLICT DO NOTHING", f); err != nil {
-					return err
-				}
-				applied[f] = struct{}{}
-			}
-		}
 	}
 
 	for _, f := range files {

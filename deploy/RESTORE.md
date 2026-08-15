@@ -36,7 +36,8 @@ Compare row counts against production to confirm the dump is complete.
 
 ## Migrations note
 
-The `db` service applies `backend/db/migrations` only on first init
-(`docker-entrypoint-initdb.d`). New migrations against an existing database are
-not auto-applied; run them by hand (`psql -f`) or add a migration runner before
-relying on `deploy.sh` for schema changes.
+The API applies migrations on startup (see `internal/db/Migrate`), tracked in
+`schema_migrations`, and is the sole migration authority. `initdb` no longer
+mounts the migrations, so a fresh database gets every migration in order and an
+existing one gets only the pending ones. Restarting the API after adding a
+migration applies it.
