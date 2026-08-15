@@ -1,9 +1,13 @@
 package com.chalkboard.app.data.remote
 
+import com.chalkboard.app.data.billing.EntitlementDto
+import com.chalkboard.app.data.billing.VerifyPurchaseRequest
 import com.chalkboard.app.data.calendar.CalendarSyncRequest
 import com.chalkboard.app.data.calendar.CalendarSyncResponse
 import com.chalkboard.app.data.chalky.ChalkyChatRequest
 import com.chalkboard.app.data.chalky.ChalkyChatResponse
+import com.chalkboard.app.data.pricing.RecordPricesRequest
+import com.chalkboard.app.data.pricing.TypicalPricesResponse
 import com.chalkboard.app.data.cookbook.allergen.AllergensDto
 import com.chalkboard.app.data.health.HealthLogsSyncRequest
 import com.chalkboard.app.data.health.HealthLogsSyncResponse
@@ -21,6 +25,7 @@ import com.chalkboard.app.data.sync.SyncRequest
 import com.chalkboard.app.data.sync.SyncResponse
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.GET
 import retrofit2.http.POST
 
 interface ChalkboardApi {
@@ -54,6 +59,18 @@ interface ChalkboardApi {
 
     @POST("v1/inbox/ocr")
     suspend fun scanReceipt(@Body request: OcrRequest): Response<OcrResponse>
+
+    @GET("v1/entitlement")
+    suspend fun getEntitlement(): Response<EntitlementDto>
+
+    @POST("v1/entitlement/verify")
+    suspend fun verifyPurchase(@Body request: VerifyPurchaseRequest): Response<EntitlementDto>
+
+    @GET("v1/prices")
+    suspend fun getPrices(): Response<TypicalPricesResponse>
+
+    @POST("v1/prices")
+    suspend fun recordPrices(@Body request: RecordPricesRequest): Response<Unit>
 
     @POST("v1/households")
     suspend fun signup(@Body request: SignupRequest): Response<AuthResponse>

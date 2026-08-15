@@ -30,6 +30,7 @@ import com.chalkboard.app.ui.home.HomeScreen
 import com.chalkboard.app.ui.inbox.InboxScreen
 import com.chalkboard.app.ui.projects.ProjectsScreen
 import com.chalkboard.app.ui.randomizer.RandomizerScreen
+import com.chalkboard.app.ui.settings.SettingsScreen
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     HOME("home", "Home", Icons.Filled.Home),
@@ -79,7 +80,11 @@ fun AppShell(onLogout: () -> Unit) {
                     onOpenProjects = { navController.navigate("projects") },
                     onOpenChalky = { navController.navigate("chalky") },
                     onOpenRandomizer = { navController.navigate("randomizer") },
+                    onOpenSettings = { navController.navigate("settings") },
                 )
+            }
+            composable("settings") {
+                SettingsScreen(onBack = { navController.popBackStack() })
             }
             composable("projects") {
                 ProjectsScreen(onBack = { navController.popBackStack() })

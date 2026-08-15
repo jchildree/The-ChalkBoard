@@ -13,8 +13,12 @@ import (
 
 	"github.com/chalkboard/api/internal/auth"
 	"github.com/chalkboard/api/internal/chalky"
+	"github.com/chalkboard/api/internal/entitlement"
 	"github.com/chalkboard/api/internal/health"
+	"github.com/chalkboard/api/internal/healthlogs"
 	"github.com/chalkboard/api/internal/inbox"
+	"github.com/chalkboard/api/internal/prefs"
+	"github.com/chalkboard/api/internal/pricing"
 	"github.com/chalkboard/api/internal/projects"
 	"github.com/chalkboard/api/internal/recipes"
 	"github.com/chalkboard/api/internal/requests"
@@ -32,14 +36,18 @@ type Server struct {
 	projects *projects.Store
 	recipes  *recipes.Store
 	requests *requests.Store
-	health   *health.Store
+	prefs       *prefs.Store
+	health      *health.Store
+	healthLogs  *healthlogs.Store
+	entitlement *entitlement.Store
+	pricing     *pricing.Store
 	google   GoogleDeps
 	chalky   *chalky.Client
 	ocr      inbox.Extractor
 }
 
 func NewServer(pool *pgxpool.Pool, store *auth.Store, sync *syncengine.Store) *Server {
-	return &Server{pool: pool, store: store, sync: sync, projects: projects.NewStore(pool), recipes: recipes.NewStore(pool), requests: requests.NewStore(pool), health: health.NewStore(pool)}
+	return &Server{pool: pool, store: store, sync: sync, projects: projects.NewStore(pool), recipes: recipes.NewStore(pool), requests: requests.NewStore(pool), prefs: prefs.NewStore(pool), health: health.NewStore(pool), healthLogs: healthlogs.NewStore(pool), entitlement: entitlement.NewStore(pool), pricing: pricing.NewStore(pool)}
 }
 
 // WithGoogle enables the Google Calendar OAuth routes. When left unset the

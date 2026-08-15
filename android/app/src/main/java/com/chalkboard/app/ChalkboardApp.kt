@@ -4,8 +4,11 @@ import android.app.Application
 import com.chalkboard.app.data.ChalkboardDatabase
 import com.chalkboard.app.data.auth.AuthRepository
 import com.chalkboard.app.data.auth.TokenStore
+import com.chalkboard.app.data.billing.EntitlementRepository
 import com.chalkboard.app.data.cookbook.allergen.AllergenPrefs
+import com.chalkboard.app.data.pricing.PricingRepository
 import com.chalkboard.app.data.remote.ChalkboardApi
+import com.chalkboard.app.data.settings.SettingsPrefs
 import com.chalkboard.app.data.remote.buildApi
 import com.chalkboard.app.data.sync.SyncRepository
 import com.chalkboard.app.data.sync.SyncWorker
@@ -15,6 +18,9 @@ class ChalkboardApp : Application() {
     val tokenStore: TokenStore by lazy { TokenStore(this) }
     val api: ChalkboardApi by lazy { buildApi(tokenStore) }
     val authRepository: AuthRepository by lazy { AuthRepository(api, tokenStore) }
+    val pricingRepository: PricingRepository by lazy { PricingRepository(api) }
+    val entitlementRepository: EntitlementRepository by lazy { EntitlementRepository(api) }
+    val settingsPrefs: SettingsPrefs by lazy { SettingsPrefs(this) }
 
     val syncRepository: SyncRepository by lazy {
         SyncRepository(

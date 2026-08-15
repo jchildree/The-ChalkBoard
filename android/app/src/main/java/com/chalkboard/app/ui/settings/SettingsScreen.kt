@@ -1,0 +1,155 @@
+package com.chalkboard.app.ui.settings
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.chalkboard.app.data.billing.isActive
+import com.chalkboard.app.ui.theme.ChalkBorder
+import com.chalkboard.app.ui.theme.ChalkInk
+import com.chalkboard.app.ui.theme.ChalkPurple
+import com.chalkboard.app.ui.theme.ChalkPurpleText
+import com.chalkboard.app.ui.theme.ChalkPurpleWash
+import com.chalkboard.app.ui.theme.MinTapTarget
+
+@Composable
+fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)
+    val entitlement by viewModel.entitlement.collectAsState()
+    val subscribing by viewModel.subscribing.collectAsState()
+    val tipsEnabled by viewModel.tipsEnabled.collectAsState()
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(
+            text = "< Back",
+            style = MaterialTheme.typography.labelMedium,
+            color = ChalkPurple,
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .clickable(onClick = onBack)
+                .heightIn(min = MinTapTarget)
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+        )
+
+        Text(
+            text = "Settings",
+            style = MaterialTheme.typography.headlineMedium,
+            color = ChalkInk,
+        )
+
+        SectionLabel("CHALKBOARD PLUS")
+        Card {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = if (entitlement.isActive) "Plus is active" else "Free plan",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                )
+                Text(
+                    text = if (entitlement.isActive) {
+                        "Thanks for supporting the family board."
+                    } else {
+                        "Unlock price memory, richer tips, and more."
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurpleText,
+                )
+                if (!entitlement.isActive) {
+                    Button(
+                        onClick = viewModel::subscribe,
+                        enabled = !subscribing,
+                        modifier = Modifier.heightIn(min = MinTapTarget),
+                    ) {
+                        Text(if (subscribing) "Working..." else "Subscribe")
+                    }
+                }
+            }
+        }
+
+        SectionLabel("PREFERENCES")
+        Card {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Chalky tips",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                        color = ChalkInk,
+                    )
+                    Text(
+                        text = "Show the tip card on the home screen.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ChalkPurpleText,
+                    )
+                }
+                Switch(checked = tipsEnabled, onCheckedChange = viewModel::setTipsEnabled)
+            }
+        }
+
+        SectionLabel("PRIVACY")
+        Card {
+            Text(
+                text = "Your household data stays isolated to your family. Nothing is shared across households.",
+                style = MaterialTheme.typography.labelSmall,
+                color = ChalkPurpleText,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Card(content: @Composable () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = ChalkPurpleWash,
+        border = BorderStroke(1.dp, ChalkBorder),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) { content() }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall.copy(
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 1.sp,
+        ),
+        color = ChalkInk,
+        textAlign = TextAlign.Start,
+    )
+}
