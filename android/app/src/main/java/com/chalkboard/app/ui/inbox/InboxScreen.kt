@@ -52,6 +52,7 @@ fun InboxScreen(modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsState()
     val scanDraft by viewModel.scanDraft.collectAsState()
     val scanning by viewModel.scanning.collectAsState()
+    val priceLabels by viewModel.priceLabels.collectAsState()
     val context = LocalContext.current
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
@@ -136,7 +137,7 @@ fun InboxScreen(modifier: Modifier = Modifier) {
             EmptyLane("Nothing tracked yet. Add a pantry item to start the replenish loop.")
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.pantry.forEach { PantryRow(it) }
+                state.pantry.forEach { PantryRow(it, priceLabels[it.name.trim().lowercase()]) }
             }
         }
 
@@ -256,8 +257,9 @@ private fun LaneRow(title: String, subtitle: String, trailing: String) {
 }
 
 @Composable
-private fun PantryRow(item: PantryItemEntity) {
-    LaneRow(item.name, item.category, "x${item.quantity}")
+private fun PantryRow(item: PantryItemEntity, priceLabel: String?) {
+    val subtitle = if (priceLabel.isNullOrEmpty()) item.category else "${item.category} - $priceLabel"
+    LaneRow(item.name, subtitle, "x${item.quantity}")
 }
 
 @Composable

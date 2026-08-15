@@ -55,13 +55,15 @@ fun HomeScreen(
     onOpenProjects: () -> Unit,
     onOpenChalky: () -> Unit,
     onOpenRandomizer: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
     val tonight by viewModel.tonight.collectAsState()
     val reminders by viewModel.reminders.collectAsState()
+    val tipsEnabled by viewModel.tipsEnabled.collectAsState()
     var remindersExpanded by remember { mutableStateOf(false) }
-    var showTip by remember { mutableStateOf(true) }
+    var tipDismissed by remember { mutableStateOf(false) }
     val greeting = remember { greetingFor(LocalTime.now().hour) }
 
     Column(
@@ -84,6 +86,16 @@ fun HomeScreen(
                     color = ChalkPurpleText,
                 )
             }
+            Text(
+                text = "Settings",
+                style = MaterialTheme.typography.labelSmall,
+                color = ChalkPurple,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .clickable(onClick = onOpenSettings)
+                    .heightIn(min = MinTapTarget)
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+            )
             Text(
                 text = "Log out",
                 style = MaterialTheme.typography.labelSmall,
@@ -129,8 +141,8 @@ fun HomeScreen(
         SectionLabel("QUICK ACTIONS")
         QuickActionGrid()
 
-        if (showTip) {
-            ChalkyTip(onDismiss = { showTip = false })
+        if (tipsEnabled && !tipDismissed) {
+            ChalkyTip(onDismiss = { tipDismissed = true })
         }
     }
 }

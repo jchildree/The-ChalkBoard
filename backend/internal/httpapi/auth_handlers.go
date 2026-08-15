@@ -71,8 +71,14 @@ func (s *Server) mountV1(r chi.Router) {
 			r.Post("/projects/sync", s.handleProjectsSync)
 			r.Post("/recipes/sync", s.handleRecipesSync)
 			r.Post("/requests/sync", s.handleRequestsSync)
+			r.Post("/household/allergens/sync", s.handleAllergensSync)
+			r.Post("/health/logs/sync", s.handleHealthLogsSync)
 			r.Post("/health/steps", s.handleHealthStepsUpsert)
 			r.Get("/health/steps", s.handleHealthStepsList)
+			r.Get("/entitlement", s.handleEntitlementGet)
+			r.With(s.requireRole("admin")).Post("/entitlement/verify", s.handleEntitlementVerify)
+			r.Post("/prices", s.handlePricesRecord)
+			r.Get("/prices", s.handlePricesList)
 
 			if s.googleEnabled() {
 				r.Get("/google/connect", s.handleGoogleConnect)

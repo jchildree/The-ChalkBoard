@@ -14,6 +14,7 @@ import com.chalkboard.app.data.home.buildReminders
 import com.chalkboard.app.data.inbox.PantryDao
 import com.chalkboard.app.data.inbox.RequestDao
 import com.chalkboard.app.data.inbox.RequestStatus
+import com.chalkboard.app.data.settings.SettingsPrefs
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -31,7 +32,14 @@ class HomeViewModel(
     pantryDao: PantryDao,
     dinnerPinDao: DinnerPinDao,
     requestDao: RequestDao,
+    settingsPrefs: SettingsPrefs,
 ) : ViewModel() {
+
+    val tipsEnabled: StateFlow<Boolean> = settingsPrefs.tipsEnabled.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = true,
+    )
 
     val reminders: StateFlow<List<Reminder>> = combine(
         pantryDao.observeAll(),
@@ -69,6 +77,7 @@ class HomeViewModel(
                     pantryDao = app.database.pantryDao(),
                     dinnerPinDao = app.database.dinnerPinDao(),
                     requestDao = app.database.requestDao(),
+                    settingsPrefs = app.settingsPrefs,
                 )
             }
         }

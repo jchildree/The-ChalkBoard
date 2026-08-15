@@ -68,8 +68,8 @@ before dispatch; 07/08 are now backend-only and may merge.
 | 06 | Calendar conflict + appointment prep/docs | 3 | `android/.../ui/calendar/**`, `android/.../data/calendar/conflict/**`, `backend/.../calendar_conflict.go`, `00NN_appt_docs.sql` | RLS guard (02); calendar sync | conflict auto-reschedule; prep notes + linked-doc refs |
 | 07 | Health: workout generator + pet walks | 3 | `android/.../ui/health/**`, `android/.../data/health/**`, `backend/.../health_handler.go`, `00NN_health.sql` | RLS guard (02); steps sync | workout presets/swap; pet-walk streak tracker |
 | 08 | Kid Requests approval lane | 4 | `backend/.../requests_handler.go`, `00NN_requests.sql`, `android/.../data/requests/**`, `android/.../ui/inbox/requests/**` | RLS guard (02); inbox (04) | `POST /v1/requests` + approve; kid-request lane |
-| 09 | Settings + RBAC + Plus/Billing | 4 | `android/.../ui/settings/**`, `backend/.../rbac.go`, `00NN_roles.sql` | RLS guard (02) | Admin/Adult/Kid roles; settings screen; Play Billing |
-| 10 | M12 polish: price memory + reminders + Chalky tips | 4 | `android/.../ui/home/reminders/**`, `android/.../data/pricing/**`, `backend/.../price_history.go`, `00NN_prices.sql` | receipt OCR (04); calendar (06) | price memory; reminders banner; Chalky tips card |
+| 09 (done) | Settings + RBAC + Plus/Billing | 4 | `android/.../ui/settings/**`, `backend/.../rbac.go`, `00NN_roles.sql` | RLS guard (02) | Admin/Adult/Kid roles; settings screen; Play Billing (device flow stubbed) |
+| 10 (done) | M12 polish: price memory + reminders + Chalky tips | 4 | `android/.../ui/home/reminders/**`, `android/.../data/pricing/**`, `backend/.../price_history.go`, `00NN_prices.sql` | receipt OCR (04); calendar (06) | price memory; reminders banner; Chalky tips card |
 | 11 | iOS foundation | 5 | `ios/**` | all `/v1/*` contracts; prototype tokens | iOS shell; GRDB+sync mirror; auth screens |
 | 12+ | iOS feature screens | 6 | `ios/.../Features/<screen>/**` | iOS foundation (11); backend contracts | SwiftUI mirrors of shipped Android screens |
 
