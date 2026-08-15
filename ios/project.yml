@@ -1,0 +1,51 @@
+name: Chalkboard
+options:
+  bundleIdPrefix: com.chalkboard
+  deploymentTarget:
+    iOS: "16.0"
+packages:
+  GRDB:
+    url: https://github.com/groue/GRDB.swift
+    from: "6.24.1"
+targets:
+  Chalkboard:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Theme
+      - Networking
+      - Auth
+    resources:
+      - Resources
+    dependencies:
+      - package: GRDB
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Chalkboard
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UIAppFonts:
+          - nunito.ttf
+          - caveat.ttf
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.chalkboard.app
+        TARGETED_DEVICE_FAMILY: 1
+  ChalkboardTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+    dependencies:
+      - target: Chalkboard
+schemes:
+  Chalkboard:
+    build:
+      targets:
+        Chalkboard: all
+        ChalkboardTests: [test]
+    test:
+      targets:
+        - ChalkboardTests
