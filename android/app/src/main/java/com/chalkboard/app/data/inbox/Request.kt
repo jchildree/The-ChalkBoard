@@ -17,12 +17,21 @@ data class RequestEntity(
     val requestedBy: String,
     val status: RequestStatus,
     val createdAt: Long,
+    val updatedTs: Long = 0,
+    val deleted: Boolean = false,
+    val rowVersion: Long = 0,
 )
 
 @Dao
 interface RequestDao {
-    @Query("SELECT * FROM kid_requests WHERE status = :status ORDER BY createdAt DESC")
+    @Query("SELECT * FROM kid_requests WHERE status = :status AND deleted = 0 ORDER BY createdAt DESC")
     fun observeByStatus(status: RequestStatus): Flow<List<RequestEntity>>
+
+    @Query("SELECT * FROM kid_requests WHERE id = :id")
+    suspend fun findById(id: String): RequestEntity?
+
+    @Query("SELECT * FROM kid_requests")
+    suspend fun getAll(): List<RequestEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(request: RequestEntity)

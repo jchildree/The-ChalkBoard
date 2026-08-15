@@ -8,6 +8,8 @@ import com.chalkboard.app.data.cookbook.RecipeSyncRequest
 import com.chalkboard.app.data.cookbook.RecipeSyncResponse
 import com.chalkboard.app.data.health.HealthStepsRequest
 import com.chalkboard.app.data.health.HealthStepsResponse
+import com.chalkboard.app.data.inbox.RequestSyncRequest
+import com.chalkboard.app.data.inbox.RequestSyncResponse
 import com.chalkboard.app.data.inbox.ocr.OcrRequest
 import com.chalkboard.app.data.inbox.ocr.OcrResponse
 import com.chalkboard.app.data.projects.ProjectSyncRequest
@@ -31,6 +33,9 @@ interface ChalkboardApi {
 
     @POST("v1/recipes/sync")
     suspend fun syncRecipes(@Body request: RecipeSyncRequest): Response<RecipeSyncResponse>
+
+    @POST("v1/requests/sync")
+    suspend fun syncRequests(@Body request: RequestSyncRequest): Response<RequestSyncResponse>
 
     @POST("v1/health/steps")
     suspend fun postHealthSteps(@Body request: HealthStepsRequest): Response<HealthStepsResponse>

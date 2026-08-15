@@ -105,15 +105,7 @@ class InboxViewModel(
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
-            requestDao.upsert(
-                RequestEntity(
-                    id = UUID.randomUUID().toString(),
-                    text = trimmed,
-                    requestedBy = requestedBy.trim().ifEmpty { "Kid" },
-                    status = RequestStatus.PENDING,
-                    createdAt = now(),
-                )
-            )
+            syncRepository.createRequest(trimmed, requestedBy.trim().ifEmpty { "Kid" })
         }
     }
 
@@ -146,7 +138,7 @@ class InboxViewModel(
         viewModelScope.launch {
             try {
                 syncRepository.create(request.text)
-                requestDao.upsert(request.copy(status = RequestStatus.APPROVED))
+                syncRepository.setRequestStatus(request.id, RequestStatus.APPROVED)
             } finally {
                 inFlightRequests.remove(request.id)
             }
@@ -155,7 +147,7 @@ class InboxViewModel(
 
     fun declineRequest(request: RequestEntity) {
         viewModelScope.launch {
-            requestDao.upsert(request.copy(status = RequestStatus.DECLINED))
+            syncRepository.setRequestStatus(request.id, RequestStatus.DECLINED)
         }
     }
 

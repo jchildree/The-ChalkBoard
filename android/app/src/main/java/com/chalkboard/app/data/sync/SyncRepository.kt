@@ -35,6 +35,15 @@ import com.chalkboard.app.data.projects.ProjectSupplyItemDto
 import com.chalkboard.app.data.projects.ProjectSyncRequest
 import com.chalkboard.app.data.projects.ProjectSyncState
 import com.chalkboard.app.data.projects.ProjectSyncStateDao
+import com.chalkboard.app.data.inbox.RequestDao
+import com.chalkboard.app.data.inbox.RequestDto
+import com.chalkboard.app.data.inbox.RequestEntity
+import com.chalkboard.app.data.inbox.RequestPendingMutationDao
+import com.chalkboard.app.data.inbox.RequestPendingMutationEntity
+import com.chalkboard.app.data.inbox.RequestStatus
+import com.chalkboard.app.data.inbox.RequestSyncRequest
+import com.chalkboard.app.data.inbox.RequestSyncState
+import com.chalkboard.app.data.inbox.RequestSyncStateDao
 import com.chalkboard.app.data.inbox.ocr.OcrLineItem
 import com.chalkboard.app.data.inbox.ocr.OcrRequest
 import com.chalkboard.app.data.inbox.ocr.toDomain
@@ -59,6 +68,9 @@ class SyncRepository(
     private val recipeDao: RecipeDao,
     private val recipePendingDao: RecipePendingMutationDao,
     private val recipeSyncStateDao: RecipeSyncStateDao,
+    private val requestDao: RequestDao,
+    private val requestPendingDao: RequestPendingMutationDao,
+    private val requestSyncStateDao: RequestSyncStateDao,
     private val now: () -> Long = { System.currentTimeMillis() },
     private val onLocalMutation: () -> Unit = {},
 ) {
@@ -528,6 +540,67 @@ class SyncRepository(
         recipeSyncStateDao.save(RecipeSyncState(cursor = response.cursor))
         return true
     }
+
+    suspend fun createRequest(text: String, requestedBy: String, id: String = UUID.randomUUID().toString()): String {
+        val ts = now()
+        requestDao.upsert(
+            RequestEntity(
+                id = id,
+                text = text,
+                requestedBy = requestedBy,
+                status = RequestStatus.PENDING,
+                createdAt = ts,
+                updatedTs = ts,
+                deleted = false,
+                rowVersion = 0,
+            )
+        )
+        markRequestPending(id)
+        return id
+    }
+
+    suspend fun setRequestStatus(id: String, status: RequestStatus) {
+        val current = requestDao.findById(id) ?: return
+        requestDao.upsert(current.copy(status = status, updatedTs = now()))
+        markRequestPending(id)
+    }
+
+    private suspend fun markRequestPending(id: String) {
+        requestPendingDao.enqueue(RequestPendingMutationEntity(id))
+        onLocalMutation()
+    }
+
+    suspend fun syncRequests(): Boolean {
+        val pendingIds = requestPendingDao.pendingIds()
+        val mutations = pendingIds.mapNotNull { id -> requestDao.findById(id)?.toDto() }
+        val since = requestSyncStateDao.cursor() ?: 0L
+
+        val response = try {
+            val resp = api.syncRequests(RequestSyncRequest(since = since, mutations = mutations))
+            if (!resp.isSuccessful) return false
+            resp.body() ?: return false
+        } catch (e: Exception) {
+            return false
+        }
+
+        for (dto in response.requests) {
+            val local = requestDao.findById(dto.id)
+            if (local == null || dto.updatedTs > local.updatedTs) {
+                requestDao.upsert(dto.toEntity(local?.createdAt ?: dto.updatedTs))
+            }
+        }
+
+        for (id in pendingIds) {
+            val serverDto = response.requests.firstOrNull { it.id == id } ?: continue
+            val local = requestDao.findById(id) ?: continue
+            if (serverDto.updatedTs >= local.updatedTs) {
+                requestPendingDao.clear(id)
+            }
+        }
+
+        requestSyncStateDao.save(RequestSyncState(cursor = response.cursor))
+        return true
+    }
 }
 
 private fun ItemEntity.toState() = ItemState(
@@ -794,6 +867,27 @@ private fun RecipeEntity.toDto() = RecipeDto(
     protein = protein,
     ingredients = ingredients.joinToString("\n"),
     allergens = allergens.joinToString("\n"),
+    updatedTs = updatedTs,
+    deleted = deleted,
+    rowVersion = 0,
+)
+
+private fun RequestDto.toEntity(createdAt: Long) = RequestEntity(
+    id = id,
+    text = text,
+    requestedBy = requestedBy,
+    status = RequestStatus.valueOf(status.uppercase()),
+    createdAt = createdAt,
+    updatedTs = updatedTs,
+    deleted = deleted,
+    rowVersion = rowVersion,
+)
+
+private fun RequestEntity.toDto() = RequestDto(
+    id = id,
+    text = text,
+    requestedBy = requestedBy,
+    status = status.name.lowercase(),
     updatedTs = updatedTs,
     deleted = deleted,
     rowVersion = 0,
