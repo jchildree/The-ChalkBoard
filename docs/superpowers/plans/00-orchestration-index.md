@@ -92,8 +92,10 @@ before dispatch; 07/08 are now backend-only and may merge.
 
 ## iOS caveat
 
-M13 iOS is a whole sub-project. Plans 11-12+ are a coarse split; before Wave 5,
-run a dedicated `parallel-wave-planning` pass scoped only to iOS.
+M13 iOS is a whole sub-project. The coarse rows 11-12+ above are superseded by a
+dedicated iOS wave plan: `docs/superpowers/plans/ios/00-ios-orchestration-index.md`
+(9 plans, 4 waves: shell/auth -> sync engine -> feature screens -> home).
+Execute on a Mac (Xcode required).
 
 ## Execution
 
