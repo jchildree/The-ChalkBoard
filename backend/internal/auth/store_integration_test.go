@@ -50,6 +50,9 @@ func TestSignupThenAuthenticate(t *testing.T) {
 	if p.UserID != sess.UserID {
 		t.Fatalf("user mismatch: got %s want %s", p.UserID, sess.UserID)
 	}
+	if p.Role != "admin" {
+		t.Fatalf("household creator role: got %q want admin", p.Role)
+	}
 }
 
 func TestLoginWrongPassword(t *testing.T) {

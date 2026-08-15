@@ -33,6 +33,7 @@ type Session struct {
 type Principal struct {
 	UserID      string
 	HouseholdID string
+	Role        string
 }
 
 type Invite struct {
@@ -93,12 +94,12 @@ func (s *Store) Login(ctx context.Context, email, password string) (Session, err
 }
 
 func (s *Store) Authenticate(ctx context.Context, plaintextToken string) (Principal, error) {
-	var userID, householdID string
+	var userID, householdID, role string
 	var expiresAt time.Time
 	err := s.pool.QueryRow(ctx,
-		"SELECT user_id, household_id, expires_at FROM session_lookup($1)",
+		"SELECT user_id, household_id, expires_at, role FROM session_lookup($1)",
 		HashToken(plaintextToken),
-	).Scan(&userID, &householdID, &expiresAt)
+	).Scan(&userID, &householdID, &expiresAt, &role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Principal{}, ErrInvalidSession
 	}
@@ -110,7 +111,7 @@ func (s *Store) Authenticate(ctx context.Context, plaintextToken string) (Princi
 		return Principal{}, ErrInvalidSession
 	}
 
-	return Principal{UserID: userID, HouseholdID: householdID}, nil
+	return Principal{UserID: userID, HouseholdID: householdID, Role: role}, nil
 }
 
 func (s *Store) Logout(ctx context.Context, householdID, plaintextToken string) error {

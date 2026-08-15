@@ -65,7 +65,7 @@ func (s *Server) mountV1(r chi.Router) {
 		r.Group(func(r chi.Router) {
 			r.Use(s.requireAuth)
 			r.Post("/auth/logout", s.handleLogout)
-			r.Post("/invites", s.handleCreateInvite)
+			r.With(s.requireRole("adult")).Post("/invites", s.handleCreateInvite)
 			r.Post("/sync", s.handleSync)
 			r.Post("/calendar/sync", s.handleCalendarSync)
 			r.Post("/projects/sync", s.handleProjectsSync)
