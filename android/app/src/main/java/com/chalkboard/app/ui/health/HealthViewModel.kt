@@ -123,7 +123,7 @@ class HealthViewModel(
 
     fun stopGpsWalk() {
         val miles = walkTracker.stop()
-        logWalk(miles)
+        if (miles > 0.0) logWalk(miles)
     }
 
     fun setEquipment(value: Equipment) {
