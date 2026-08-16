@@ -45,6 +45,14 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
 fun AppShell(onLogout: () -> Unit) {
     val navController = rememberNavController()
 
+    fun selectTab(route: String) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
     Scaffold(
         bottomBar = {
             val backStackEntry by navController.currentBackStackEntryAsState()
@@ -54,15 +62,7 @@ fun AppShell(onLogout: () -> Unit) {
                     val selected = currentRoute?.any { it.route == tab.route } == true
                     NavigationBarItem(
                         selected = selected,
-                        onClick = {
-                            navController.navigate(tab.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
+                        onClick = { selectTab(tab.route) },
                         icon = { Icon(tab.icon, contentDescription = tab.label) },
                         label = { Text(tab.label, style = NavLabelStyle) },
                     )
@@ -82,11 +82,11 @@ fun AppShell(onLogout: () -> Unit) {
                     onOpenChalky = { navController.navigate("chalky") },
                     onOpenRandomizer = { navController.navigate("randomizer") },
                     onOpenSettings = { navController.navigate("settings") },
-                    onScanReceipt = { navController.navigate(Tab.INBOX.route) },
-                    onAddDoc = { navController.navigate(Tab.INBOX.route) },
-                    onAddTask = { navController.navigate(Tab.CALENDAR.route) },
+                    onScanReceipt = { selectTab(Tab.INBOX.route) },
+                    onAddDoc = { selectTab(Tab.INBOX.route) },
+                    onAddTask = { selectTab(Tab.CALENDAR.route) },
                     onPlanMeal = { navController.navigate("randomizer") },
-                    onAddEvent = { navController.navigate(Tab.CALENDAR.route) },
+                    onAddEvent = { selectTab(Tab.CALENDAR.route) },
                 )
             }
             composable("settings") {
