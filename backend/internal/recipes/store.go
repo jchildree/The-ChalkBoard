@@ -30,21 +30,22 @@ type Recipe struct {
 	Cuisine     string `json:"cuisine"`
 	Protein     string `json:"protein"`
 	Ingredients string `json:"ingredients"`
+	Steps       string `json:"steps"`
 	Allergens   string `json:"allergens"`
 	UpdatedTs   int64  `json:"updated_ts"`
 	Deleted     bool   `json:"deleted"`
 	RowVersion  int64  `json:"row_version"`
 }
 
-const recipeCols = `id, title, description, minutes, cuisine, protein, ingredients, allergens, updated_ts, deleted, row_version`
+const recipeCols = `id, title, description, minutes, cuisine, protein, ingredients, steps, allergens, updated_ts, deleted, row_version`
 
 const selectRecipeForUpdate = `
 SELECT ` + recipeCols + `
 FROM recipes WHERE id = $1 FOR UPDATE`
 
 const upsertRecipe = `
-INSERT INTO recipes (id, household_id, title, description, minutes, cuisine, protein, ingredients, allergens, updated_ts, deleted, row_version)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, nextval('recipe_row_version_seq'))
+INSERT INTO recipes (id, household_id, title, description, minutes, cuisine, protein, ingredients, steps, allergens, updated_ts, deleted, row_version)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, nextval('recipe_row_version_seq'))
 ON CONFLICT (id) DO UPDATE SET
     title = EXCLUDED.title,
     description = EXCLUDED.description,
@@ -52,6 +53,7 @@ ON CONFLICT (id) DO UPDATE SET
     cuisine = EXCLUDED.cuisine,
     protein = EXCLUDED.protein,
     ingredients = EXCLUDED.ingredients,
+    steps = EXCLUDED.steps,
     allergens = EXCLUDED.allergens,
     updated_ts = EXCLUDED.updated_ts,
     deleted = EXCLUDED.deleted,
@@ -110,7 +112,7 @@ func applyRecipeMutations(ctx context.Context, tx pgx.Tx, householdID string, mu
 		}
 		if _, err := tx.Exec(ctx, upsertRecipe,
 			m.ID, householdID, m.Title, m.Description, m.Minutes, m.Cuisine,
-			m.Protein, m.Ingredients, m.Allergens, m.UpdatedTs, m.Deleted,
+			m.Protein, m.Ingredients, m.Steps, m.Allergens, m.UpdatedTs, m.Deleted,
 		); err != nil {
 			return err
 		}
@@ -159,7 +161,7 @@ func scanRecipe(row scanner) (Recipe, error) {
 	var rc Recipe
 	err := row.Scan(
 		&rc.ID, &rc.Title, &rc.Description, &rc.Minutes, &rc.Cuisine,
-		&rc.Protein, &rc.Ingredients, &rc.Allergens, &rc.UpdatedTs,
+		&rc.Protein, &rc.Ingredients, &rc.Steps, &rc.Allergens, &rc.UpdatedTs,
 		&rc.Deleted, &rc.RowVersion,
 	)
 	return rc, err

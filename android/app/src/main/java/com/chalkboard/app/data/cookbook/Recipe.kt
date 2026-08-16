@@ -15,6 +15,7 @@ data class RecipeEntity(
     val description: String,
     val minutes: Int,
     val ingredients: List<String>,
+    val steps: List<String>,
     val allergens: List<String>,
     val cuisine: String,
     val protein: String,

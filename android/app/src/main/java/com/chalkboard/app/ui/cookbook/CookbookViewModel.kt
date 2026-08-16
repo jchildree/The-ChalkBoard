@@ -93,6 +93,7 @@ class CookbookViewModel(
         cuisine: String,
         protein: String,
         ingredients: List<String>,
+        steps: List<String>,
         allergens: List<String>,
     ) {
         viewModelScope.launch {
@@ -101,6 +102,7 @@ class CookbookViewModel(
                 description = description,
                 minutes = minutes,
                 ingredients = ingredients,
+                steps = steps,
                 allergens = allergens,
                 cuisine = cuisine,
                 protein = protein,
@@ -138,6 +140,11 @@ class CookbookViewModel(
                 description = "Simple tomato and garlic pasta the kids will eat.",
                 minutes = 25,
                 ingredients = listOf("spaghetti", "canned tomatoes", "garlic", "olive oil", "parmesan"),
+                steps = listOf(
+                    "Boil the spaghetti until al dente.",
+                    "Simmer tomatoes with garlic in olive oil.",
+                    "Toss pasta in sauce and top with parmesan.",
+                ),
                 allergens = listOf("gluten", "dairy"),
                 cuisine = "Italian",
                 protein = "none",
@@ -151,6 +158,11 @@ class CookbookViewModel(
                 description = "Roast, shred, wrap. One pan, little cleanup.",
                 minutes = 35,
                 ingredients = listOf("chicken thighs", "tortillas", "onion", "lime", "cumin"),
+                steps = listOf(
+                    "Season chicken with cumin and roast on a sheet pan.",
+                    "Shred the chicken and squeeze lime over it.",
+                    "Warm tortillas and fill with chicken and onion.",
+                ),
                 allergens = listOf("gluten"),
                 cuisine = "Mexican",
                 protein = "chicken",
@@ -164,6 +176,11 @@ class CookbookViewModel(
                 description = "Use up leftover rice and whatever is in the crisper.",
                 minutes = 20,
                 ingredients = listOf("cooked rice", "eggs", "peas", "carrots", "soy sauce"),
+                steps = listOf(
+                    "Scramble the eggs and set aside.",
+                    "Stir-fry peas and carrots, then add rice.",
+                    "Fold in eggs and soy sauce and heat through.",
+                ),
                 allergens = listOf("egg", "soy"),
                 cuisine = "Asian",
                 protein = "egg",
@@ -177,6 +194,10 @@ class CookbookViewModel(
                 description = "Grab-and-go breakfast, made the night before.",
                 minutes = 5,
                 ingredients = listOf("rolled oats", "milk", "chia seeds", "honey"),
+                steps = listOf(
+                    "Combine oats, milk, chia seeds, and honey in a jar.",
+                    "Stir well and refrigerate overnight.",
+                ),
                 allergens = listOf("dairy"),
                 cuisine = "American",
                 protein = "none",

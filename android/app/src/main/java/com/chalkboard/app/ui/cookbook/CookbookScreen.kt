@@ -50,17 +50,39 @@ fun CookbookScreen(modifier: Modifier = Modifier) {
     var selectedId by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf(false) }
     var editingNew by remember { mutableStateOf(false) }
+    var cooking by remember { mutableStateOf<RecipeEntity?>(null) }
+    var stepIndex by remember { mutableStateOf(0) }
 
     val selected = state.rows.firstOrNull { it.recipe.id == selectedId }
+
+    val cookingRecipe = cooking
+    if (cookingRecipe != null) {
+        BackHandler { cooking = null }
+        CookModeSheet(
+            recipe = cookingRecipe,
+            stepIndex = stepIndex,
+            onNext = {
+                if (stepIndex >= cookingRecipe.steps.lastIndex) {
+                    cooking = null
+                } else {
+                    stepIndex += 1
+                }
+            },
+            onPrev = { if (stepIndex > 0) stepIndex -= 1 },
+            onDone = { cooking = null },
+            modifier = modifier,
+        )
+        return
+    }
 
     if (editing) {
         val editTarget = if (editingNew) null else selected?.recipe
         BackHandler { editing = false }
         RecipeEditor(
             existing = editTarget,
-            onSave = { title, description, minutes, cuisine, protein, ingredients, allergens ->
+            onSave = { title, description, minutes, cuisine, protein, ingredients, steps, allergens ->
                 if (editTarget == null) {
-                    viewModel.addRecipe(title, description, minutes, cuisine, protein, ingredients, allergens)
+                    viewModel.addRecipe(title, description, minutes, cuisine, protein, ingredients, steps, allergens)
                 } else {
                     viewModel.editRecipe(
                         editTarget.copy(
@@ -70,6 +92,7 @@ fun CookbookScreen(modifier: Modifier = Modifier) {
                             cuisine = cuisine,
                             protein = protein,
                             ingredients = ingredients,
+                            steps = steps,
                             allergens = allergens,
                         ),
                     )
@@ -95,6 +118,10 @@ fun CookbookScreen(modifier: Modifier = Modifier) {
             onDelete = {
                 viewModel.deleteRecipe(selected.recipe.id)
                 selectedId = null
+            },
+            onStartCooking = {
+                cooking = selected.recipe
+                stepIndex = 0
             },
             onBack = { selectedId = null },
             modifier = modifier,
@@ -293,6 +320,7 @@ private fun RecipeDetail(
     onTogglePin: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onStartCooking: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -384,6 +412,40 @@ private fun RecipeDetail(
             )
         }
 
+        if (recipe.steps.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Steps",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                )
+                recipe.steps.forEachIndexed { index, step ->
+                    Text(
+                        text = "${index + 1}. $step",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ChalkPurpleText,
+                    )
+                }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = MinTapTarget)
+                .clip(RoundedCornerShape(22.dp))
+                .background(if (recipe.steps.isEmpty()) ChalkPurpleWash else ChalkPurple)
+                .clickable(enabled = recipe.steps.isNotEmpty(), onClick = onStartCooking)
+                .padding(vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = if (recipe.steps.isEmpty()) "No steps yet" else "Start cooking",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = if (recipe.steps.isEmpty()) ChalkPurpleText else Color.White,
+            )
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -434,6 +496,7 @@ private fun RecipeEditor(
         cuisine: String,
         protein: String,
         ingredients: List<String>,
+        steps: List<String>,
         allergens: List<String>,
     ) -> Unit,
     onCancel: () -> Unit,
@@ -445,6 +508,7 @@ private fun RecipeEditor(
     var cuisine by remember { mutableStateOf(existing?.cuisine ?: "") }
     var protein by remember { mutableStateOf(existing?.protein ?: "") }
     var ingredients by remember { mutableStateOf(existing?.ingredients?.joinToString("\n") ?: "") }
+    var steps by remember { mutableStateOf(existing?.steps?.joinToString("\n") ?: "") }
     var allergens by remember { mutableStateOf(existing?.allergens?.joinToString("\n") ?: "") }
 
     Column(
@@ -511,6 +575,14 @@ private fun RecipeEditor(
                 .heightIn(min = 96.dp),
         )
         OutlinedTextField(
+            value = steps,
+            onValueChange = { steps = it },
+            placeholder = { Text("Steps (one per line)") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 96.dp),
+        )
+        OutlinedTextField(
             value = allergens,
             onValueChange = { allergens = it },
             placeholder = { Text("Allergens (one per line)") },
@@ -533,6 +605,7 @@ private fun RecipeEditor(
                         cuisine.trim(),
                         protein.trim(),
                         splitLines(ingredients),
+                        splitStepLines(steps),
                         splitLines(allergens),
                     )
                 }
@@ -548,5 +621,112 @@ private fun RecipeEditor(
     }
 }
 
+@Composable
+private fun CookModeSheet(
+    recipe: RecipeEntity,
+    stepIndex: Int,
+    onNext: () -> Unit,
+    onPrev: () -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            text = "Done",
+            style = MaterialTheme.typography.labelLarge,
+            color = ChalkPurple,
+            modifier = Modifier.clickable(onClick = onDone),
+        )
+        Text(
+            text = recipe.title,
+            style = MaterialTheme.typography.headlineMedium,
+            color = ChalkInk,
+        )
+
+        if (recipe.steps.isEmpty()) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, ChalkBorder),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = "No steps yet.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ChalkPurpleText,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+            return@Column
+        }
+
+        val safeIndex = stepIndex.coerceIn(0, recipe.steps.lastIndex)
+        Text(
+            text = "Step ${safeIndex + 1} of ${recipe.steps.size}",
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            color = ChalkPurple,
+        )
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = ChalkPurpleWash,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = recipe.steps[safeIndex],
+                style = MaterialTheme.typography.bodyLarge,
+                color = ChalkInk,
+                modifier = Modifier.padding(18.dp),
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = MinTapTarget)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(ChalkPurpleWash)
+                    .clickable(enabled = safeIndex > 0, onClick = onPrev)
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Prev",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = if (safeIndex == 0) ChalkBorder else ChalkPurpleText,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = MinTapTarget)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(ChalkPurple)
+                    .clickable(onClick = onNext)
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = if (safeIndex >= recipe.steps.lastIndex) "Finish" else "Next",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                )
+            }
+        }
+    }
+}
+
 private fun splitLines(text: String): List<String> =
     text.split("\n", ",").map { it.trim() }.filter { it.isNotEmpty() }
+
+private fun splitStepLines(text: String): List<String> =
+    text.split("\n").map { it.trim() }.filter { it.isNotEmpty() }

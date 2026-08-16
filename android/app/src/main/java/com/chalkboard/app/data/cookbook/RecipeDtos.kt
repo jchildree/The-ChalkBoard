@@ -12,6 +12,7 @@ data class RecipeDto(
     @SerialName("cuisine") val cuisine: String,
     @SerialName("protein") val protein: String,
     @SerialName("ingredients") val ingredients: String,
+    @SerialName("steps") val steps: String = "",
     @SerialName("allergens") val allergens: String,
     @SerialName("updated_ts") val updatedTs: Long,
     @SerialName("deleted") val deleted: Boolean,
