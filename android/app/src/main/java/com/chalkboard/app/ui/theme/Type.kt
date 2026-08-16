@@ -46,6 +46,12 @@ val CaveatDisplay = TextStyle(
     lineHeight = 48.sp,
 )
 
+val NavLabelStyle = TextStyle(
+    fontFamily = NunitoFamily,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 12.sp,
+)
+
 val ChalkboardTypography = Typography(
     headlineMedium = TextStyle(
         fontFamily = NunitoFamily,
@@ -76,25 +82,25 @@ val ChalkboardTypography = Typography(
     ),
     bodyLarge = TextStyle(
         fontFamily = NunitoFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.ExtraBold,
         fontSize = 15.sp,
         lineHeight = 22.sp,
     ),
     bodyMedium = TextStyle(
         fontFamily = NunitoFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.ExtraBold,
         fontSize = 14.sp,
         lineHeight = 20.sp,
     ),
     bodySmall = TextStyle(
         fontFamily = NunitoFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.ExtraBold,
         fontSize = 13.sp,
         lineHeight = 18.sp,
     ),
     labelSmall = TextStyle(
         fontFamily = NunitoFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.ExtraBold,
         fontSize = 12.sp,
         lineHeight = 16.sp,
     ),

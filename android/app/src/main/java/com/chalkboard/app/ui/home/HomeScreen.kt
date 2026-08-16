@@ -30,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -45,10 +47,6 @@ import java.time.LocalTime
 
 private data class Alert(val title: String, val subtitle: String)
 
-private val quickActions = listOf(
-    "Scan receipt", "Add doc", "Add task", "Plan meal", "Add event", "Ask Chalky",
-)
-
 @Composable
 fun HomeScreen(
     onLogout: () -> Unit,
@@ -56,8 +54,21 @@ fun HomeScreen(
     onOpenChalky: () -> Unit,
     onOpenRandomizer: () -> Unit,
     onOpenSettings: () -> Unit,
+    onScanReceipt: () -> Unit,
+    onAddDoc: () -> Unit,
+    onAddTask: () -> Unit,
+    onPlanMeal: () -> Unit,
+    onAddEvent: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val quickActions = listOf(
+        "Scan receipt" to onScanReceipt,
+        "Add doc" to onAddDoc,
+        "Add task" to onAddTask,
+        "Plan meal" to onPlanMeal,
+        "Add event" to onAddEvent,
+        "Ask Chalky" to onOpenChalky,
+    )
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
     val tonight by viewModel.tonight.collectAsState()
     val reminders by viewModel.reminders.collectAsState()
@@ -86,26 +97,42 @@ fun HomeScreen(
                     color = ChalkPurpleText,
                 )
             }
-            Text(
-                text = "Settings",
-                style = MaterialTheme.typography.labelSmall,
-                color = ChalkPurple,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .clickable(onClick = onOpenSettings)
-                    .heightIn(min = MinTapTarget)
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-            )
-            Text(
-                text = "Log out",
-                style = MaterialTheme.typography.labelSmall,
-                color = ChalkPurple,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .clickable(onClick = onLogout)
-                    .heightIn(min = MinTapTarget)
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(MinTapTarget)
+                        .clip(RoundedCornerShape(50))
+                        .clickable(onClick = onOpenChalky)
+                        .background(ChalkPurple)
+                        .semantics { contentDescription = "Ask Chalky" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(text = "C", color = Color.White, fontWeight = FontWeight.ExtraBold)
+                }
+                Text(
+                    text = "Settings",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurple,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable(onClick = onOpenSettings)
+                        .heightIn(min = MinTapTarget)
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                )
+                Text(
+                    text = "Log out",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurple,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable(onClick = onLogout)
+                        .heightIn(min = MinTapTarget)
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                )
+            }
         }
 
         TonightCard(dinner = tonight)
@@ -139,7 +166,7 @@ fun HomeScreen(
         }
 
         SectionLabel("QUICK ACTIONS")
-        QuickActionGrid()
+        QuickActionGrid(actions = quickActions)
 
         if (tipsEnabled && !tipDismissed) {
             ChalkyTip(onDismiss = { tipDismissed = true })
@@ -390,15 +417,18 @@ private fun AlertRow(alert: Alert, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun QuickActionGrid(modifier: Modifier = Modifier) {
+private fun QuickActionGrid(
+    actions: List<Pair<String, () -> Unit>>,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        quickActions.chunked(3).forEach { rowActions ->
+        actions.chunked(3).forEach { rowActions ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                rowActions.forEach { label ->
-                    QuickActionButton(label, modifier = Modifier.weight(1f))
+                rowActions.forEach { (label, onClick) ->
+                    QuickActionButton(label, onClick, modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -406,14 +436,17 @@ private fun QuickActionGrid(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun QuickActionButton(label: String, modifier: Modifier = Modifier) {
+private fun QuickActionButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Box(
         modifier = modifier
             .heightIn(min = 74.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(Brush.verticalGradient(listOf(ChalkPurpleWash, Color(0xFFC4AEDB))))
-            // ponytail: inert until the target features exist (M4+).
-            .clickable {}
+            .clickable(onClick = onClick)
             .padding(vertical = 12.dp, horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {

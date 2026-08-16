@@ -31,6 +31,7 @@ import com.chalkboard.app.ui.inbox.InboxScreen
 import com.chalkboard.app.ui.projects.ProjectsScreen
 import com.chalkboard.app.ui.randomizer.RandomizerScreen
 import com.chalkboard.app.ui.settings.SettingsScreen
+import com.chalkboard.app.ui.theme.NavLabelStyle
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     HOME("home", "Home", Icons.Filled.Home),
@@ -63,7 +64,7 @@ fun AppShell(onLogout: () -> Unit) {
                             }
                         },
                         icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label) },
+                        label = { Text(tab.label, style = NavLabelStyle) },
                     )
                 }
             }
@@ -81,6 +82,11 @@ fun AppShell(onLogout: () -> Unit) {
                     onOpenChalky = { navController.navigate("chalky") },
                     onOpenRandomizer = { navController.navigate("randomizer") },
                     onOpenSettings = { navController.navigate("settings") },
+                    onScanReceipt = { navController.navigate(Tab.INBOX.route) },
+                    onAddDoc = { navController.navigate(Tab.INBOX.route) },
+                    onAddTask = { navController.navigate(Tab.CALENDAR.route) },
+                    onPlanMeal = { navController.navigate("randomizer") },
+                    onAddEvent = { navController.navigate(Tab.CALENDAR.route) },
                 )
             }
             composable("settings") {
