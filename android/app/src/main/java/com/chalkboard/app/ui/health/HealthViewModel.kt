@@ -15,6 +15,7 @@ import com.chalkboard.app.data.health.HealthStepsRequest
 import com.chalkboard.app.data.health.TodaySteps
 import com.chalkboard.app.data.health.WalkEntry
 import com.chalkboard.app.data.health.WalkEntryDao
+import com.chalkboard.app.data.health.WalkGpsTracker
 import com.chalkboard.app.data.health.WalkWeek
 import com.chalkboard.app.data.health.WeightEntry
 import com.chalkboard.app.data.health.WeightEntryDao
@@ -24,6 +25,8 @@ import com.chalkboard.app.data.health.swapExercise
 import com.chalkboard.app.data.health.weekSummary
 import com.chalkboard.app.data.remote.ChalkboardApi
 import com.chalkboard.app.data.sync.SyncRepository
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationServices
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -56,7 +59,11 @@ class HealthViewModel(
     private val api: ChalkboardApi,
     private val syncRepository: SyncRepository,
     val healthConnect: HealthConnectSource,
+    locationClient: FusedLocationProviderClient,
 ) : ViewModel() {
+
+    private val walkTracker = WalkGpsTracker(locationClient)
+    val liveWalkMiles: StateFlow<Double> = walkTracker.liveMiles
 
     private val equipment = MutableStateFlow(Equipment.NONE)
     private val focus = MutableStateFlow(Focus.FULL_BODY)
@@ -110,6 +117,15 @@ class HealthViewModel(
         viewModelScope.launch { syncRepository.logWalk(LocalDate.now(zone).toString(), miles) }
     }
 
+    fun startGpsWalk() {
+        walkTracker.start()
+    }
+
+    fun stopGpsWalk() {
+        val miles = walkTracker.stop()
+        logWalk(miles)
+    }
+
     fun setEquipment(value: Equipment) {
         equipment.value = value
         workout.value = generateWorkout(value, focus.value)
@@ -156,6 +172,7 @@ class HealthViewModel(
                     api = app.api,
                     syncRepository = app.syncRepository,
                     healthConnect = HealthConnectSource(app),
+                    locationClient = LocationServices.getFusedLocationProviderClient(app),
                 )
             }
         }

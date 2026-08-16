@@ -1,6 +1,8 @@
 package com.chalkboard.app.ui.health
 
+import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -95,11 +97,15 @@ fun HealthScreen(modifier: Modifier = Modifier) {
             onSwap = viewModel::swap,
         )
 
+        val liveMiles by viewModel.liveWalkMiles.collectAsState()
         WalksCard(
             walks = state.week.walks,
             miles = state.week.totalMiles,
             streak = state.streak,
             onLog = viewModel::logWalk,
+            liveMiles = liveMiles,
+            onStartGpsWalk = viewModel::startGpsWalk,
+            onStopGpsWalk = viewModel::stopGpsWalk,
         )
 
         CareRemindersCard()
@@ -338,13 +344,49 @@ private fun WorkoutCard(
 }
 
 @Composable
-private fun WalksCard(walks: Int, miles: Double, streak: Int, onLog: (Double) -> Unit) {
+private fun WalksCard(
+    walks: Int,
+    miles: Double,
+    streak: Int,
+    onLog: (Double) -> Unit,
+    liveMiles: Double,
+    onStartGpsWalk: () -> Unit,
+    onStopGpsWalk: () -> Unit,
+) {
+    var tracking by remember { mutableStateOf(false) }
+    val locationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            onStartGpsWalk()
+            tracking = true
+        }
+    }
     CardSurface {
-        SectionTitle("Pet walks")
+        SectionTitle("Walks")
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             StatCell("This week", "$walks walks")
             StatCell("Distance", "${(miles * 10).roundToInt() / 10.0} mi")
             StatCell("Streak", "$streak days")
+        }
+        if (tracking) {
+            Text(
+                text = "Tracking: ${(liveMiles * 100).roundToInt() / 100.0} mi",
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                color = ChalkPurple,
+            )
+            PrimaryButton(
+                label = "Stop walk",
+                onClick = {
+                    onStopGpsWalk()
+                    tracking = false
+                },
+            )
+        } else {
+            PrimaryButton(
+                label = "Start GPS walk",
+                onClick = { locationLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION) },
+            )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(0.5, 1.0, 2.0).forEach { quick ->
