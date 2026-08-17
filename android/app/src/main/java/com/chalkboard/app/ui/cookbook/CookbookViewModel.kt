@@ -95,7 +95,11 @@ class CookbookViewModel(
         ingredients: List<String>,
         steps: List<String>,
         allergens: List<String>,
+        cookSource: String = "",
     ) {
+        // ponytail: server parses cook_source; the edited recipe shows raw
+        // source until the next sync returns parsed. Add a Kotlin parser only if
+        // offline structured preview is requested.
         viewModelScope.launch {
             syncRepository.createRecipe(
                 title = title,
@@ -106,6 +110,7 @@ class CookbookViewModel(
                 allergens = allergens,
                 cuisine = cuisine,
                 protein = protein,
+                cookSource = cookSource,
             )
         }
     }

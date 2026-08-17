@@ -90,7 +90,7 @@ import com.chalkboard.app.data.tasks.TaskEntity
         ProjectPendingMutationEntity::class,
         ProjectSyncState::class,
     ],
-    version = 13,
+    version = 14,
     exportSchema = false,
 )
 @TypeConverters(InboxConverters::class, CookbookConverters::class)

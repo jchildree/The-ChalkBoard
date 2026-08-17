@@ -19,6 +19,8 @@ data class RecipeEntity(
     val allergens: List<String>,
     val cuisine: String,
     val protein: String,
+    val cookSource: String = "",
+    val parsed: ParsedRecipeDto? = null,
     val updatedTs: Long,
     val deleted: Boolean,
     val rowVersion: Long,
