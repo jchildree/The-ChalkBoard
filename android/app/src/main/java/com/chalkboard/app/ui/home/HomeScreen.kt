@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -143,11 +144,11 @@ fun HomeScreen(
             }
         }
 
+        DinnerSpinnerCard(onClick = onOpenRandomizer)
+
         TonightCard(dinner = tonight)
 
         ProjectCard(onClick = onOpenProjects)
-
-        DinnerSpinnerCard(onClick = onOpenRandomizer)
 
         ChalkyCard(onClick = onOpenChalky)
 
@@ -296,33 +297,46 @@ private fun ProjectCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 @Composable
 private fun DinnerSpinnerCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = ChalkPurpleWash,
-        border = BorderStroke(1.dp, ChalkBorder),
-        modifier = modifier.fillMaxWidth(),
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Brush.linearGradient(listOf(ChalkPurpleMid, ChalkPurple)))
+            .clickable(onClick = onClick)
+            .heightIn(min = MinTapTarget)
+            .padding(20.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .heightIn(min = MinTapTarget)
-                .clickable(onClick = onClick)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .size(56.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color.White),
+            contentAlignment = Alignment.Center,
         ) {
+            Icon(
+                imageVector = Icons.Filled.Refresh,
+                contentDescription = null,
+                tint = ChalkPurple,
+                modifier = Modifier.size(32.dp),
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = "WHAT'S FOR DINNER",
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-                color = ChalkPurpleText,
+                color = Color.White.copy(alpha = 0.85f),
             )
             Text(
                 text = "Spin for tonight",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = ChalkInk,
+                style = MaterialTheme.typography.titleLarge,
+                color = Color.White,
             )
             Text(
                 text = "Tap or shake to pick a recipe at random",
-                style = MaterialTheme.typography.labelSmall,
-                color = ChalkPurpleText,
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.9f),
             )
         }
     }
