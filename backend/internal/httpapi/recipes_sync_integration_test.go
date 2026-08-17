@@ -92,6 +92,66 @@ func TestIntegrationRecipesSyncPushPull(t *testing.T) {
 	}
 }
 
+func TestIntegrationRecipesCookSourceParsed(t *testing.T) {
+	h := integrationServer(t)
+	token := signupToken(t, h, "Cook Source House")
+
+	recipeID := newUUID(t)
+	resp := postRecipesSync(t, h, token, recipesSyncRequest{
+		Since: 0,
+		Mutations: []recipes.Recipe{{
+			ID: recipeID, Title: "Bread", CookSource: "@flour{200%g}\n\nMix.",
+			UpdatedTs: 100,
+		}},
+	})
+
+	got, ok := findRecipe(resp.Recipes, recipeID)
+	if !ok {
+		t.Fatalf("pushed recipe not returned; recipes=%+v", resp.Recipes)
+	}
+	if got.CookSource != "@flour{200%g}\n\nMix." {
+		t.Fatalf("cook_source roundtrip mismatch: %q", got.CookSource)
+	}
+	if got.Parsed == nil {
+		t.Fatal("parsed must be present for a recipe with cook_source")
+	}
+	if len(got.Parsed.Ingredients) == 0 {
+		t.Fatalf("expected parsed ingredients; parsed=%+v", got.Parsed)
+	}
+	ing := got.Parsed.Ingredients[0]
+	if ing.Name != "flour" || ing.Quantity != 200 || ing.Unit != "g" {
+		t.Fatalf("parsed ingredient = %+v, want flour/200/g", ing)
+	}
+	if len(got.Parsed.Steps) == 0 {
+		t.Fatalf("expected parsed steps; parsed=%+v", got.Parsed)
+	}
+}
+
+func TestIntegrationRecipesLegacySynthesized(t *testing.T) {
+	h := integrationServer(t)
+	token := signupToken(t, h, "Legacy House")
+
+	recipeID := newUUID(t)
+	resp := postRecipesSync(t, h, token, recipesSyncRequest{
+		Since: 0,
+		Mutations: []recipes.Recipe{{
+			ID: recipeID, Title: "Legacy Soup",
+			Ingredients: "2 cup broth\nsalt", UpdatedTs: 100,
+		}},
+	})
+
+	got, ok := findRecipe(resp.Recipes, recipeID)
+	if !ok {
+		t.Fatalf("pushed recipe not returned; recipes=%+v", resp.Recipes)
+	}
+	if got.CookSource == "" {
+		t.Fatal("legacy recipe must come back with synthesized cook_source")
+	}
+	if got.Parsed == nil || len(got.Parsed.Ingredients) == 0 {
+		t.Fatalf("legacy recipe must have parsed ingredients; parsed=%+v", got.Parsed)
+	}
+}
+
 func TestIntegrationRecipesIsolation(t *testing.T) {
 	h := integrationServer(t)
 	tokenA := signupToken(t, h, "Recipe House A")
