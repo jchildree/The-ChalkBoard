@@ -1,0 +1,132 @@
+package com.chalkboard.app.ui.shopping
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.chalkboard.app.ChalkboardApp
+import com.chalkboard.app.data.cookbook.RecipeEntity
+import com.chalkboard.app.data.cookbook.pantryMatch
+import com.chalkboard.app.data.shopping.AggregateResponse
+import com.chalkboard.app.data.shopping.ShoppingRepository
+import com.chalkboard.app.data.sync.SyncRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+enum class SourceMode { Calendar, AdHoc }
+
+data class ShoppingUiState(
+    val mode: SourceMode = SourceMode.AdHoc,
+    val selectedRecipeIds: Set<String> = emptySet(),
+    val rangeStartTs: Long? = null,
+    val rangeEndTs: Long? = null,
+    val scale: Double = 1.0,
+    val result: AggregateResponse? = null,
+    val struckThrough: Set<String> = emptySet(),
+    val loading: Boolean = false,
+    val error: String? = null,
+    val calendarNote: String? = null,
+)
+
+class ShoppingViewModel(
+    private val repository: ShoppingRepository,
+    syncRepository: SyncRepository,
+) : ViewModel() {
+
+    val recipes: StateFlow<List<RecipeEntity>> = syncRepository.recipes.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList(),
+    )
+
+    private val _uiState = MutableStateFlow(ShoppingUiState())
+    val uiState: StateFlow<ShoppingUiState> = _uiState.asStateFlow()
+
+    fun setMode(mode: SourceMode) {
+        _uiState.value = _uiState.value.copy(mode = mode, error = null)
+    }
+
+    fun toggleRecipe(id: String) {
+        val current = _uiState.value.selectedRecipeIds
+        val next = if (current.contains(id)) current - id else current + id
+        _uiState.value = _uiState.value.copy(selectedRecipeIds = next)
+    }
+
+    fun setRange(startTs: Long?, endTs: Long?) {
+        _uiState.value = _uiState.value.copy(rangeStartTs = startTs, rangeEndTs = endTs)
+    }
+
+    fun setScale(scale: Double) {
+        _uiState.value = _uiState.value.copy(scale = scale)
+    }
+
+    fun generate() {
+        val state = _uiState.value
+        _uiState.value = state.copy(loading = true, error = null, calendarNote = null)
+        viewModelScope.launch {
+            try {
+                val ids: List<String>
+                var note: String? = null
+                when (state.mode) {
+                    SourceMode.AdHoc -> ids = state.selectedRecipeIds.toList()
+                    SourceMode.Calendar -> {
+                        val start = state.rangeStartTs
+                        val end = state.rangeEndTs
+                        if (start == null || end == null) {
+                            _uiState.value = state.copy(loading = false, error = "Pick a start and end date.")
+                            return@launch
+                        }
+                        ids = repository.recipeIdsInRange(start, end)
+                        note = "Calendar events carry no recipe link; range mode uses the pinned dinner only."
+                    }
+                }
+                if (ids.isEmpty()) {
+                    _uiState.value = state.copy(
+                        loading = false,
+                        error = "No recipes to aggregate.",
+                        calendarNote = note,
+                    )
+                    return@launch
+                }
+                val result = repository.aggregate(ids, state.scale)
+                val pantry = repository.pantryNames()
+                val allNames = result.aisles.flatMap { it.items }.map { it.name } +
+                    result.ungrouped.map { it.name }
+                val struck = pantryMatch(allNames, pantry)
+                _uiState.value = _uiState.value.copy(
+                    loading = false,
+                    result = result,
+                    struckThrough = struck,
+                    calendarNote = note,
+                )
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    loading = false,
+                    error = e.message ?: "Could not build the list.",
+                )
+            }
+        }
+    }
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as ChalkboardApp
+                ShoppingViewModel(
+                    repository = ShoppingRepository(
+                        api = app.api,
+                        calendarEventDao = app.database.calendarEventDao(),
+                        dinnerPinDao = app.database.dinnerPinDao(),
+                        pantryDao = app.database.pantryDao(),
+                    ),
+                    syncRepository = app.syncRepository,
+                )
+            }
+        }
+    }
+}
