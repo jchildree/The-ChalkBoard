@@ -22,6 +22,11 @@ data class AuthUiState(
     val error: String? = null,
 )
 
+private const val DEV_EMAIL = "admin@chalkboard.dev"
+private const val DEV_PASSWORD = "chalkboard-dev"
+private const val DEV_HOUSEHOLD = "Dev Household"
+private const val DEV_NAME = "Admin"
+
 class AuthViewModel(private val repo: AuthRepository) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuthUiState())
@@ -53,6 +58,19 @@ class AuthViewModel(private val repo: AuthRepository) : ViewModel() {
         viewModelScope.launch {
             _uiState.update { it.copy(loading = true, error = null) }
             val result = repo.acceptInvite(code, email, displayName, password)
+            _uiState.update { it.copy(loading = false, error = result.toErrorMessage()) }
+        }
+    }
+
+    // ponytail: temporary dev-only shortcut, DEBUG-gated at the call site. Logs
+    // into a fixed admin account, creating it on first run. Delete before release.
+    fun devLogin() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(loading = true, error = null) }
+            var result = repo.login(DEV_EMAIL, DEV_PASSWORD)
+            if (result !is AuthResult.Success) {
+                result = repo.signup(DEV_HOUSEHOLD, DEV_EMAIL, DEV_NAME, DEV_PASSWORD)
+            }
             _uiState.update { it.copy(loading = false, error = result.toErrorMessage()) }
         }
     }

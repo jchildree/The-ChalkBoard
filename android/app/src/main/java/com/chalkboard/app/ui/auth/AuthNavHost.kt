@@ -30,6 +30,7 @@ fun AuthNavHost(
                     viewModel.clearError()
                     navController.navigate("acceptInvite")
                 },
+                onDevLogin = { viewModel.devLogin() },
             )
         }
         composable("signup") {
