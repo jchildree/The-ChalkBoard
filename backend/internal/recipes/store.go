@@ -178,13 +178,21 @@ func scanRecipe(row scanner) (Recipe, error) {
 }
 
 // BackfillCookSource synthesizes cook_source for every already-stored recipe
-// that has none but does carry legacy ingredients/steps text. It runs as a
-// superuser content-only UPDATE guarded to cook_source = '' so it is idempotent
-// and household-agnostic. Invoke once at boot after migrations.
-func (s *Store) BackfillCookSource(ctx context.Context) error {
+// that has none but does carry legacy ingredients/steps text. It connects with
+// the owner/superuser role (which is RLS-exempt) because the pass spans all
+// households at once; the app pool sets app.household_id per request and could
+// not see cross-household rows. Guarded to cook_source = '' so it is idempotent.
+// Invoke once at boot after migrations.
+func BackfillCookSource(ctx context.Context, databaseURL string) error {
+	conn, err := pgx.Connect(ctx, databaseURL)
+	if err != nil {
+		return err
+	}
+	defer conn.Close(ctx)
+
 	const q = `SELECT id, ingredients, steps FROM recipes
 WHERE cook_source = '' AND (ingredients <> '' OR steps <> '')`
-	rows, err := s.pool.Query(ctx, q)
+	rows, err := conn.Query(ctx, q)
 	if err != nil {
 		return err
 	}
@@ -209,7 +217,7 @@ WHERE cook_source = '' AND (ingredients <> '' OR steps <> '')`
 
 	for _, r := range pending {
 		src := SynthesizeCookSource(r.ingredients, r.steps)
-		if _, err := s.pool.Exec(ctx,
+		if _, err := conn.Exec(ctx,
 			`UPDATE recipes SET cook_source = $2 WHERE id = $1 AND cook_source = ''`,
 			r.id, src,
 		); err != nil {

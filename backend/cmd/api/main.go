@@ -17,6 +17,7 @@ import (
 	"github.com/chalkboard/api/internal/google"
 	"github.com/chalkboard/api/internal/httpapi"
 	"github.com/chalkboard/api/internal/inbox"
+	"github.com/chalkboard/api/internal/recipes"
 	"github.com/chalkboard/api/internal/syncengine"
 )
 
@@ -36,6 +37,10 @@ func run() error {
 	defer stop()
 
 	if err := db.Migrate(ctx, cfg.DatabaseURL); err != nil {
+		return err
+	}
+
+	if err := recipes.BackfillCookSource(ctx, cfg.DatabaseURL); err != nil {
 		return err
 	}
 
