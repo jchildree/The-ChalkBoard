@@ -60,7 +60,7 @@ final class InboxTests: XCTestCase {
         StubURLProtocol.response = (200, Data(json.utf8))
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubURLProtocol.self]
-        let db = try AppDatabase.inMemory()
+        let db = try AppDatabase.inMemory(migrations: [AppDatabase.recipesMigration, InboxSchema.migration])
         let api = ApiClient(tokens: InMemoryTokenStore(), session: URLSession(configuration: config))
         let repo = RequestSyncRepository(db: db, api: api)
 
