@@ -18,6 +18,7 @@ targets:
       - Networking
       - Auth
       - Data
+      - Sync
     resources:
       - Resources
     dependencies:
