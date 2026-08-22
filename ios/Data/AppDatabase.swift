@@ -32,7 +32,7 @@ final class AppDatabase {
         try migrator.migrate(dbQueue)
     }
 
-    static let defaultMigrations: [SchemaMigration] = [recipesMigration]
+    static let defaultMigrations: [SchemaMigration] = [recipesMigration, InboxSchema.migration]
 
     static let recipesMigration = SchemaMigration(id: "v1_recipes") { db in
         try db.create(table: "recipes") { t in
