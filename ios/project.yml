@@ -16,6 +16,7 @@ targets:
       - Theme
       - Networking
       - Auth
+      - Data
     resources:
       - Resources
     dependencies:
@@ -40,6 +41,7 @@ targets:
       - Tests
     dependencies:
       - target: Chalkboard
+      - package: GRDB
 schemes:
   Chalkboard:
     build:
