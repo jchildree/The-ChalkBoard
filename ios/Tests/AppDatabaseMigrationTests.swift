@@ -32,4 +32,18 @@ final class AppDatabaseMigrationTests: XCTestCase {
             XCTAssertTrue(try dbc.tableExists("items"))
         }
     }
+
+    func testInboxAndCalendarMigrationsCoexist() throws {
+        let db = try AppDatabase.inMemory(migrations: [
+            AppDatabase.recipesMigration,
+            InboxSchema.migration,
+            CalendarSchema.migration,
+        ])
+        try db.dbQueue.read { dbc in
+            XCTAssertTrue(try dbc.tableExists("pantry_items"))
+            XCTAssertTrue(try dbc.tableExists("requests"))
+            XCTAssertTrue(try dbc.tableExists("calendar_events"))
+            XCTAssertTrue(try dbc.tableExists("tasks"))
+        }
+    }
 }
