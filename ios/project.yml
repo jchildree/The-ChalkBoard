@@ -14,6 +14,7 @@ targets:
     sources:
       - App
       - Theme
+      - Components
       - Networking
       - Auth
       - Data
