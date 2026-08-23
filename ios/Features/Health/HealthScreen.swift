@@ -8,40 +8,37 @@ struct HealthScreen: View {
     @State private var milesInput = ""
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                LazyVStack(spacing: 12) {
-                    StepsCard(vm: vm)
-                    WeightCard(vm: vm, showSheet: $showWeightSheet)
-                    WorkoutCard(vm: vm)
-                    WalksCard(vm: vm, showSheet: $showWalkSheet)
-                    RemindersCard(reminders: vm.careReminders)
-                }
-                .padding(16)
+        ScreenScaffold(title: "Health", scrollable: true) {
+            LazyVStack(spacing: 12) {
+                StepsCard(vm: vm)
+                WeightCard(vm: vm, showSheet: $showWeightSheet)
+                WorkoutCard(vm: vm)
+                WalksCard(vm: vm, showSheet: $showWalkSheet)
+                RemindersCard(reminders: vm.careReminders)
             }
-            .navigationTitle("Health")
-            .task { await vm.refreshSteps() }
-            .sheet(isPresented: $showWeightSheet) {
-                QuickEntrySheet(
-                    title: "Log Weight",
-                    placeholder: "lbs",
-                    input: $weightInput
-                ) { val in
-                    if let lbs = Double(val) { vm.logWeight(lbs) }
-                    showWeightSheet = false
-                    weightInput = ""
-                }
+            .padding(16)
+        }
+        .task { await vm.refreshSteps() }
+        .sheet(isPresented: $showWeightSheet) {
+            QuickEntrySheet(
+                title: "Log Weight",
+                placeholder: "lbs",
+                input: $weightInput
+            ) { val in
+                if let lbs = Double(val) { vm.logWeight(lbs) }
+                showWeightSheet = false
+                weightInput = ""
             }
-            .sheet(isPresented: $showWalkSheet) {
-                QuickEntrySheet(
-                    title: "Add Walk",
-                    placeholder: "miles",
-                    input: $milesInput
-                ) { val in
-                    if let miles = Double(val) { vm.addWalk(miles: miles) }
-                    showWalkSheet = false
-                    milesInput = ""
-                }
+        }
+        .sheet(isPresented: $showWalkSheet) {
+            QuickEntrySheet(
+                title: "Add Walk",
+                placeholder: "miles",
+                input: $milesInput
+            ) { val in
+                if let miles = Double(val) { vm.addWalk(miles: miles) }
+                showWalkSheet = false
+                milesInput = ""
             }
         }
     }
