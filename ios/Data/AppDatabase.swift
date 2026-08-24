@@ -38,6 +38,8 @@ final class AppDatabase {
         CalendarSchema.migration,
         ProjectsSchema.migration,
         HealthSchema.migration,
+        ItemsSchema.migration,
+        CookbookSchema.migration,
     ]
 
     static let recipesMigration = SchemaMigration(id: "v1_recipes") { db in

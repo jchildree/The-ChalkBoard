@@ -6,14 +6,18 @@ struct AppShellDestinations {
     let cookbook: () -> AnyView
     let calendar: () -> AnyView
     let health: () -> AnyView
+    let projects: () -> AnyView
+    let settings: () -> AnyView
+    let shopping: () -> AnyView
+    let chalky: () -> AnyView
 }
 
 struct AppShell: View {
     let destinations: AppShellDestinations
-    @State private var tab: Tab = .home
+    @Binding var selectedTab: Tab
 
     enum Tab: String, CaseIterable {
-        case home, inbox, cookbook, calendar, health
+        case home, inbox, cookbook, calendar, health, projects, settings, shopping, chalky
 
         var label: String {
             switch self {
@@ -22,6 +26,10 @@ struct AppShell: View {
             case .cookbook: return "Cookbook"
             case .calendar: return "Calendar"
             case .health: return "Health"
+            case .projects: return "Projects"
+            case .settings: return "Settings"
+            case .shopping: return "Shopping"
+            case .chalky: return "Chalky"
             }
         }
 
@@ -32,12 +40,16 @@ struct AppShell: View {
             case .cookbook: return "book.fill"
             case .calendar: return "calendar"
             case .health: return "heart.fill"
+            case .projects: return "folder.fill"
+            case .settings: return "gearshape.fill"
+            case .shopping: return "cart.fill"
+            case .chalky: return "bubble.left.and.bubble.right.fill"
             }
         }
     }
 
     var body: some View {
-        TabView(selection: $tab) {
+        TabView(selection: $selectedTab) {
             ForEach(Tab.allCases, id: \.self) { t in
                 view(for: t)
                     .tabItem {
@@ -61,16 +73,27 @@ struct AppShell: View {
         case .cookbook: destinations.cookbook()
         case .calendar: destinations.calendar()
         case .health: destinations.health()
+        case .projects: destinations.projects()
+        case .settings: destinations.settings()
+        case .shopping: destinations.shopping()
+        case .chalky: destinations.chalky()
         }
     }
 }
 
 #Preview {
-    AppShell(destinations: AppShellDestinations(
-        home: { AnyView(ScreenScaffold(title: "Home") { Text("Home") }) },
-        inbox: { AnyView(ScreenScaffold(title: "Inbox") { Text("Inbox") }) },
-        cookbook: { AnyView(ScreenScaffold(title: "Cookbook") { Text("Cookbook") }) },
-        calendar: { AnyView(ScreenScaffold(title: "Calendar") { Text("Calendar") }) },
-        health: { AnyView(ScreenScaffold(title: "Health") { Text("Health") }) }
-    ))
+    AppShell(
+        destinations: AppShellDestinations(
+            home: { AnyView(ScreenScaffold(title: "Home") { Text("Home") }) },
+            inbox: { AnyView(ScreenScaffold(title: "Inbox") { Text("Inbox") }) },
+            cookbook: { AnyView(ScreenScaffold(title: "Cookbook") { Text("Cookbook") }) },
+            calendar: { AnyView(ScreenScaffold(title: "Calendar") { Text("Calendar") }) },
+            health: { AnyView(ScreenScaffold(title: "Health") { Text("Health") }) },
+            projects: { AnyView(ScreenScaffold(title: "Projects") { Text("Projects") }) },
+            settings: { AnyView(ScreenScaffold(title: "Settings") { Text("Settings") }) },
+            shopping: { AnyView(ScreenScaffold(title: "Shopping") { Text("Shopping") }) },
+            chalky: { AnyView(ScreenScaffold(title: "Chalky") { Text("Chalky") }) }
+        ),
+        selectedTab: .constant(.home)
+    )
 }
