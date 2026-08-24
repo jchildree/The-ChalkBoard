@@ -49,6 +49,18 @@ final class HomeTests: XCTestCase {
         XCTAssertEqual(cartItems.count, 15)
     }
 
+    func test_buildReminders_combinedCapAt15() {
+        let pantry = (1...10).map { i in
+            PantryItem(id: "p\(i)", name: "Item\(i)", category: "cat", quantity: "0", updatedAt: 0)
+        }
+        let requests = (1...10).map { i in
+            Request(id: "r\(i)", text: "Request\(i)", requestedBy: "Kid",
+                    status: "pending", createdAt: 0, updatedTs: 0, deleted: false, rowVersion: 0)
+        }
+        let result = buildReminders(pantry: pantry, requests: requests)
+        XCTAssertLessThanOrEqual(result.count, 15)
+    }
+
     func test_buildReminders_mergedOutputFrom6Inputs() {
         let pantry = (1...3).map { i in
             PantryItem(id: "p\(i)", name: "Item\(i)", category: "cat", quantity: "1", updatedAt: 0)

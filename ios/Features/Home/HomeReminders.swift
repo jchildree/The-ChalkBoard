@@ -1,6 +1,7 @@
 import Foundation
 
 struct Reminder: Equatable {
+    var id: UUID = UUID()
     var text: String
     var icon: String
 }
@@ -22,5 +23,5 @@ func buildReminders(pantry: [PantryItem], requests: [Request]) -> [Reminder] {
         .filter { $0.status != "done" && !$0.deleted }
         .map { Reminder(text: $0.text, icon: "envelope") }
 
-    return lowStock + openRequests
+    return Array((lowStock + openRequests).prefix(pantryCapacity))
 }

@@ -76,7 +76,7 @@ private struct RemindersSection: View {
                 Text("Reminders")
                     .font(ChalkText.labelLarge)
                     .foregroundColor(Chalk.purpleText)
-                ForEach(visible, id: \.text) { reminder in
+                ForEach(visible, id: \.id) { reminder in
                     HStack(spacing: 10) {
                         Image(systemName: reminder.icon)
                             .foregroundColor(Chalk.purple)
