@@ -17,10 +17,8 @@ struct ChalkyScreen: View {
                         .padding(.horizontal, 16)
                         .padding(.vertical, 12)
                     }
-                    .onChange(of: vm.messages.count) { _ in
-                        if let last = vm.messages.last {
-                            withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
-                        }
+                    .onChange(of: vm.messages.count) { _, _ in
+                        withAnimation { proxy.scrollTo(vm.messages.last?.id, anchor: .bottom) }
                     }
                 }
 

@@ -3,7 +3,13 @@ import GRDB
 
 private let LIST_CAP = 15
 
-func assembleContext(db: AppDatabase, dinnerPinStore: DinnerPinStore) async throws -> String {
+private let eventTimeFormatter: DateFormatter = {
+    let f = DateFormatter()
+    f.dateFormat = "HH:mm"
+    return f
+}()
+
+func assembleContext(db: AppDatabase) async throws -> String {
     var lines: [String] = []
 
     try db.dbQueue.read { dbc in
@@ -47,15 +53,16 @@ func assembleContext(db: AppDatabase, dinnerPinStore: DinnerPinStore) async thro
         let todayStartMs = Int64(todayStart.timeIntervalSince1970 * 1000)
         let tomorrowStartMs = Int64(tomorrowStart.timeIntervalSince1970 * 1000)
 
-        let allEvents = try CalendarEvent.filter(Column("deleted") == false).fetchAll(dbc)
-        let todayEvents = allEvents.filter { $0.startsAt >= todayStartMs && $0.startsAt < tomorrowStartMs }
+        let todayEvents = try CalendarEvent
+            .filter(Column("deleted") == false)
+            .filter(Column("startsAt") >= todayStartMs)
+            .filter(Column("startsAt") < tomorrowStartMs)
+            .fetchAll(dbc)
         if !todayEvents.isEmpty {
-            let fmt = DateFormatter()
-            fmt.dateFormat = "HH:mm"
             let capped = todayEvents.prefix(LIST_CAP)
             var parts = capped.map { ev -> String in
                 let date = Date(timeIntervalSince1970: TimeInterval(ev.startsAt) / 1000)
-                return "\(fmt.string(from: date)) \(ev.title) (\(ev.kind))"
+                return "\(eventTimeFormatter.string(from: date)) \(ev.title) (\(ev.kind))"
             }
             let overflow = todayEvents.count - capped.count
             if overflow > 0 { parts.append("+\(overflow) more") }

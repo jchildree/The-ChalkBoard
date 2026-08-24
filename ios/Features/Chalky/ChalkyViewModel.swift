@@ -9,12 +9,10 @@ import Foundation
 
     private let api: ApiClient
     private let db: AppDatabase
-    private let dinnerPinStore: DinnerPinStore
 
-    init(api: ApiClient, db: AppDatabase, dinnerPinStore: DinnerPinStore) {
+    init(api: ApiClient, db: AppDatabase) {
         self.api = api
         self.db = db
-        self.dinnerPinStore = dinnerPinStore
     }
 
     func send() async {
@@ -26,7 +24,7 @@ import Foundation
         draft = ""
 
         do {
-            let context = try await assembleContext(db: db, dinnerPinStore: dinnerPinStore)
+            let context = try await assembleContext(db: db)
             let history = messages.map { ChalkyMessageDto(role: $0.fromUser ? "user" : "assistant", text: $0.text) }
             let response = try await api.chalkyChat(ChalkyChatRequest(context: context, messages: history))
             messages.append(ChatMessage(id: UUID(), fromUser: false, text: response.reply))
