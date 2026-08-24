@@ -4,12 +4,7 @@ private let scaleSteps: [Double] = [0.5, 1.0, 1.5, 2.0, 3.0, 4.0]
 
 struct ShoppingScreen: View {
     let onBack: () -> Void
-    @StateObject private var vm: ShoppingViewModel
-
-    init(onBack: @escaping () -> Void, vm: ShoppingViewModel) {
-        self.onBack = onBack
-        _vm = StateObject(wrappedValue: vm)
-    }
+    @ObservedObject var vm: ShoppingViewModel
 
     var body: some View {
         ScreenScaffold(scrollable: true) {

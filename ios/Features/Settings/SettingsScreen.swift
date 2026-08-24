@@ -2,12 +2,7 @@ import SwiftUI
 
 struct SettingsScreen: View {
     let onBack: () -> Void
-    @StateObject private var vm: SettingsViewModel
-
-    init(onBack: @escaping () -> Void, vm: SettingsViewModel) {
-        self.onBack = onBack
-        _vm = StateObject(wrappedValue: vm)
-    }
+    @ObservedObject var vm: SettingsViewModel
 
     var body: some View {
         ScreenScaffold(title: "Settings", onBack: onBack) {

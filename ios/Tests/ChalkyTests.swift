@@ -5,9 +5,7 @@ import GRDB
 final class ChalkyTests: XCTestCase {
 
     private func makeDb() throws -> AppDatabase {
-        try AppDatabase.inMemory(migrations:
-            AppDatabase.defaultMigrations + [ItemsSchema.migration, CookbookSchema.migration]
-        )
+        try AppDatabase.inMemory(migrations: AppDatabase.defaultMigrations)
     }
 
     // MARK: - assembleContext: basic sections
