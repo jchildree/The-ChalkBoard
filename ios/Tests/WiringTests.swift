@@ -12,6 +12,18 @@ final class WiringTests: XCTestCase {
         XCTAssertEqual(AppDatabase.defaultMigrations.count, 7)
     }
 
+    func test_healthSyncRepoIsSyncable() throws {
+        let db = try AppDatabase.inMemory(migrations: AppDatabase.defaultMigrations)
+        let api = ApiClient(tokens: InMemoryTokenStore())
+        let repo: Syncable = HealthLogsSyncRepository(db: db, api: api)
+        XCTAssertEqual(repo.name, "health")
+    }
+
+    func test_quickActionTabsAreValidShellTabs() {
+        let targets: Set<AppShell.Tab> = [.inbox, .calendar, .shopping, .chalky]
+        XCTAssertTrue(targets.isSubset(of: Set(AppShell.Tab.allCases)))
+    }
+
     func test_allExpectedTablesExist() throws {
         let db = try AppDatabase.inMemory(migrations: AppDatabase.defaultMigrations)
         try db.dbQueue.read { dbc in

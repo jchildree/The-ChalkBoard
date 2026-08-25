@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HomeScreen: View {
     @ObservedObject var vm: HomeViewModel
+    let switchTab: (AppShell.Tab) -> Void
 
     var body: some View {
         ScreenScaffold(scrollable: true) {
@@ -17,7 +18,7 @@ struct HomeScreen: View {
 
                 RemindersSection(reminders: vm.reminders, expanded: $vm.expanded)
 
-                QuickActionGrid()
+                QuickActionGrid(switchTab: switchTab)
             }
             .padding(.vertical, 16)
         }
@@ -103,29 +104,30 @@ private struct RemindersSection: View {
     }
 }
 
-private let quickActions = [
-    ("Scan receipt", "doc.text.viewfinder"),
-    ("Add doc", "doc.badge.plus"),
-    ("Add task", "checkmark.circle.badge.plus"),
-    ("Plan meal", "fork.knife"),
-    ("Add event", "calendar.badge.plus"),
-    ("Ask Chalky", "bubble.left"),
+private let quickActions: [(String, String, AppShell.Tab)] = [
+    ("Scan receipt", "doc.text.viewfinder", .inbox),
+    ("Add doc", "doc.badge.plus", .inbox),
+    ("Add task", "checkmark.circle.badge.plus", .calendar),
+    ("Plan meal", "fork.knife", .shopping),
+    ("Add event", "calendar.badge.plus", .calendar),
+    ("Ask Chalky", "bubble.left", .chalky),
 ]
 
 private struct QuickActionGrid: View {
+    let switchTab: (AppShell.Tab) -> Void
     private let columns = [GridItem(.flexible()), GridItem(.flexible())]
 
     var body: some View {
         LazyVGrid(columns: columns, spacing: 12) {
-            ForEach(quickActions, id: \.0) { action, icon in
+            ForEach(quickActions, id: \.0) { label, icon, tab in
                 Button {
-                    print(action)
+                    switchTab(tab)
                 } label: {
                     VStack(spacing: 8) {
                         Image(systemName: icon)
                             .font(.title2)
                             .foregroundColor(Chalk.purple)
-                        Text(action)
+                        Text(label)
                             .font(ChalkText.body)
                             .foregroundColor(Chalk.ink)
                             .multilineTextAlignment(.center)

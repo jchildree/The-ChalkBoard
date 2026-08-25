@@ -45,6 +45,29 @@ final class InboxTests: XCTestCase {
         XCTAssertEqual(result.count, 1)
     }
 
+    // MARK: - approveRequest -> ItemsStore seam
+
+    func test_approveRequest_addsGroceryItem() throws {
+        let db = try AppDatabase.inMemory(migrations: [AppDatabase.recipesMigration, InboxSchema.migration, ItemsSchema.migration])
+        let items = ItemsStore(db: db)
+        let api = ApiClient(tokens: InMemoryTokenStore())
+        let sync = RequestSyncRepository(db: db, api: api)
+        let vm = InboxViewModel(db: db, sync: sync, api: api, items: items)
+
+        let request = Request(
+            id: "req-1", text: "Chocolate", requestedBy: "Kid",
+            status: "PENDING", createdAt: 1000, updatedTs: 1000,
+            deleted: false, rowVersion: 0
+        )
+        try db.dbQueue.write { try request.save($0) }
+
+        vm.approveRequest(request)
+
+        let groceries = try items.all()
+        XCTAssertEqual(groceries.count, 1)
+        XCTAssertEqual(groceries[0].name, "Chocolate")
+    }
+
     // MARK: - RequestSyncRepository
 
     func test_syncRepo_queueClearsOnAck() async throws {

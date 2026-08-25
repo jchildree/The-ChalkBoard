@@ -13,12 +13,14 @@ final class InboxViewModel: ObservableObject {
     private let db: AppDatabase
     private let sync: RequestSyncRepository
     private let api: ApiClient
+    private let items: ItemsStore
     private var observations: [AnyObject] = []
 
-    init(db: AppDatabase, sync: RequestSyncRepository, api: ApiClient) {
+    init(db: AppDatabase, sync: RequestSyncRepository, api: ApiClient, items: ItemsStore) {
         self.db = db
         self.sync = sync
         self.api = api
+        self.items = items
         startObserving()
     }
 
@@ -118,6 +120,25 @@ final class InboxViewModel: ObservableObject {
     }
 
     func approveRequest(_ request: Request) {
+        let groceryItem = GroceryItem(
+            id: UUID().uuidString,
+            name: request.text,
+            checked: false,
+            quantity: "1",
+            category: "",
+            nameTs: now(),
+            checkedTs: now(),
+            quantityTs: now(),
+            categoryTs: now(),
+            updatedTs: now(),
+            deleted: false,
+            rowVersion: 0
+        )
+        do {
+            try items.addItem(groceryItem)
+        } catch {
+            self.error = error.localizedDescription
+        }
         setRequestStatus(request, status: "APPROVED")
     }
 

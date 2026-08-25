@@ -21,7 +21,7 @@ struct RootView: View {
         if auth.isLoggedIn {
             AppShell(
                 destinations: AppShellDestinations(
-                    home: { AnyView(HomeScreen(vm: homeVM)) },
+                    home: { AnyView(HomeScreen(vm: homeVM, switchTab: { selectedTab = $0 })) },
                     inbox: { AnyView(InboxScreen(vm: inboxVM)) },
                     cookbook: { AnyView(CookbookScreen(vm: cookbookVM)) },
                     calendar: { AnyView(CalendarScreen(repo: calendarSyncRepo, db: db)) },

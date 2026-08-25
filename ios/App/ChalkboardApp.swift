@@ -28,19 +28,20 @@ struct ChalkboardApp: App {
         let requestSync = RequestSyncRepository(db: db, api: api)
         let calendarSync = CalendarSyncRepository(db: db, api: api)
         let projectSync = ProjectSyncRepository(db: db, api: api)
+        let healthSync = HealthLogsSyncRepository(db: db, api: api)
         let items = ItemsStore(db: db)
         self.calendarSyncRepo = calendarSync
 
         _auth = StateObject(wrappedValue: AuthViewModel(api: api, tokens: tokens))
         _homeVM = StateObject(wrappedValue: HomeViewModel(db: db, dinnerPinStore: dinnerPins))
-        _inboxVM = StateObject(wrappedValue: InboxViewModel(db: db, sync: requestSync, api: api))
+        _inboxVM = StateObject(wrappedValue: InboxViewModel(db: db, sync: requestSync, api: api, items: items))
         _cookbookVM = StateObject(wrappedValue: CookbookViewModel(db: db, recipes: recipeRepo, pins: dinnerPins))
         _healthVM = StateObject(wrappedValue: HealthViewModel(db: db, api: api))
         _projectsVM = StateObject(wrappedValue: ProjectsViewModel(db: db, sync: projectSync, items: items))
         _settingsVM = StateObject(wrappedValue: SettingsViewModel(repo: EntitlementRepository(api: api), prefs: SettingsPrefs()))
         _shoppingVM = StateObject(wrappedValue: ShoppingViewModel(api: api, recipeRepo: recipeRepo, pins: dinnerPins, db: db))
         _chalkyVM = StateObject(wrappedValue: ChalkyViewModel(api: api, db: db))
-        _syncScheduler = StateObject(wrappedValue: SyncScheduler([recipeRepo, requestSync, calendarSync, projectSync]))
+        _syncScheduler = StateObject(wrappedValue: SyncScheduler([recipeRepo, requestSync, calendarSync, projectSync, healthSync]))
     }
 
     var body: some Scene {
