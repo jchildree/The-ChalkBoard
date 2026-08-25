@@ -58,9 +58,9 @@ type acceptInviteRequest struct {
 // mountV1 wires the /v1 auth and invite endpoints onto the router.
 func (s *Server) mountV1(r chi.Router) {
 	r.Route("/v1", func(r chi.Router) {
-		r.Post("/households", s.handleSignup)
-		r.Post("/auth/login", s.handleLogin)
-		r.Post("/invites/accept", s.handleAcceptInvite)
+		r.With(s.authRL.Middleware).Post("/households", s.handleSignup)
+		r.With(s.authRL.Middleware).Post("/auth/login", s.handleLogin)
+		r.With(s.authRL.Middleware).Post("/invites/accept", s.handleAcceptInvite)
 
 		r.Group(func(r chi.Router) {
 			r.Use(s.requireAuth)

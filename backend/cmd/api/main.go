@@ -53,7 +53,7 @@ func run() error {
 	store := auth.NewStore(pool)
 	syncStore := syncengine.NewStore(pool)
 
-	apiServer := httpapi.NewServer(pool, store, syncStore)
+	apiServer := httpapi.NewServer(pool, store, syncStore).WithCORSOrigin(cfg.CORSOrigin)
 
 	if cfg.GoogleEnabled() {
 		key := []byte(cfg.GoogleTokenKey)
@@ -79,6 +79,8 @@ func run() error {
 		Addr:              cfg.Addr,
 		Handler:           apiServer.Router(),
 		ReadHeaderTimeout: 5 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 
 	go func() {

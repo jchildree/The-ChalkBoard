@@ -42,6 +42,11 @@ func (s *Server) handleGoogleCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if r.URL.Query().Get("state") != principal.HouseholdID {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid state"})
+		return
+	}
+
 	code := r.URL.Query().Get("code")
 	if code == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "missing code"})

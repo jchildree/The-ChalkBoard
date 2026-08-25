@@ -3,8 +3,10 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"net"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -46,10 +48,30 @@ type Server struct {
 	google   GoogleDeps
 	chalky   *chalky.Client
 	ocr      inbox.Extractor
+	corsOrigin string
+	authRL     *ipRateLimiter
 }
 
 func NewServer(pool *pgxpool.Pool, store *auth.Store, sync *syncengine.Store) *Server {
-	return &Server{pool: pool, store: store, sync: sync, projects: projects.NewStore(pool), recipes: recipes.NewStore(pool), shopping: shopping.NewStore(pool), requests: requests.NewStore(pool), prefs: prefs.NewStore(pool), health: health.NewStore(pool), healthLogs: healthlogs.NewStore(pool), entitlement: entitlement.NewStore(pool), pricing: pricing.NewStore(pool)}
+	return &Server{
+		pool: pool, store: store, sync: sync,
+		projects:    projects.NewStore(pool),
+		recipes:     recipes.NewStore(pool),
+		shopping:    shopping.NewStore(pool),
+		requests:    requests.NewStore(pool),
+		prefs:       prefs.NewStore(pool),
+		health:      health.NewStore(pool),
+		healthLogs:  healthlogs.NewStore(pool),
+		entitlement: entitlement.NewStore(pool),
+		pricing:     pricing.NewStore(pool),
+		corsOrigin:  "*",
+		authRL:      newIPRateLimiter(10, time.Minute),
+	}
+}
+
+func (s *Server) WithCORSOrigin(origin string) *Server {
+	s.corsOrigin = origin
+	return s
 }
 
 // WithGoogle enables the Google Calendar OAuth routes. When left unset the
@@ -90,6 +112,7 @@ func (s *Server) Router() http.Handler {
 	r.Use(middleware.RequestID)
 	r.Use(middleware.RealIP)
 	r.Use(middleware.Recoverer)
+	r.Use(corsMiddleware(s.corsOrigin))
 
 	r.Get("/healthz", s.handleLive)
 	r.Get("/readyz", s.handleReady)
@@ -140,4 +163,62 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(body)
+}
+
+type ipRateLimiter struct {
+	mu      sync.Mutex
+	entries map[string]*rlEntry
+	limit   int
+	window  time.Duration
+}
+
+type rlEntry struct {
+	count int
+	reset time.Time
+}
+
+func newIPRateLimiter(limit int, window time.Duration) *ipRateLimiter {
+	return &ipRateLimiter{entries: make(map[string]*rlEntry), limit: limit, window: window}
+}
+
+func (l *ipRateLimiter) allow(ip string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := time.Now()
+	e, ok := l.entries[ip]
+	if !ok || now.After(e.reset) {
+		l.entries[ip] = &rlEntry{count: 1, reset: now.Add(l.window)}
+		return true
+	}
+	if e.count >= l.limit {
+		return false
+	}
+	e.count++
+	return true
+}
+
+func (l *ipRateLimiter) Middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ip, _, _ := net.SplitHostPort(r.RemoteAddr)
+		if !l.allow(ip) {
+			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate limit exceeded"})
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func corsMiddleware(allowedOrigin string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Access-Control-Allow-Origin", allowedOrigin)
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
+			if r.Method == http.MethodOptions {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
 }
