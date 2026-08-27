@@ -5,6 +5,7 @@ import com.chalkboard.app.data.ChalkboardDatabase
 import com.chalkboard.app.data.auth.AuthRepository
 import com.chalkboard.app.data.auth.TokenStore
 import com.chalkboard.app.data.billing.EntitlementRepository
+import com.chalkboard.app.data.mealplan.MealPlanRepository
 import com.chalkboard.app.data.cookbook.allergen.AllergenPrefs
 import com.chalkboard.app.data.pricing.PricingRepository
 import com.chalkboard.app.data.remote.ChalkboardApi
@@ -26,6 +27,13 @@ class ChalkboardApp : Application() {
     val pricingRepository: PricingRepository by lazy { PricingRepository(api) }
     val entitlementRepository: EntitlementRepository by lazy { EntitlementRepository(api) }
     val settingsPrefs: SettingsPrefs by lazy { SettingsPrefs(this) }
+    val mealPlanRepository: MealPlanRepository by lazy {
+        MealPlanRepository(
+            api = api,
+            entryDao = database.mealPlanEntryDao(),
+            syncStateDao = database.mealPlanSyncStateDao(),
+        )
+    }
 
     val syncRepository: SyncRepository by lazy {
         SyncRepository(

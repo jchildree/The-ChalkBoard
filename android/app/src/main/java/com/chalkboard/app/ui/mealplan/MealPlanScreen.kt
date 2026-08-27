@@ -1,0 +1,256 @@
+package com.chalkboard.app.ui.mealplan
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.chalkboard.app.data.mealplan.MealPlanEntry
+import com.chalkboard.app.ui.theme.ChalkPurple
+import com.chalkboard.app.ui.theme.MinTapTarget
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
+
+private val MEAL_TYPES = listOf("breakfast", "lunch", "dinner", "snack")
+private val DAY_LABELS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+private val DATE_FMT = DateTimeFormatter.ISO_LOCAL_DATE
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
+fun MealPlanScreen(
+    modifier: Modifier = Modifier,
+    vm: MealPlanViewModel = viewModel(factory = MealPlanViewModel.Factory),
+) {
+    val state by vm.uiState.collectAsState()
+
+    var pickerTarget by remember { mutableStateOf<Pair<LocalDate, String>?>(null) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    Column(modifier = modifier.fillMaxSize()) {
+        WeekHeader(
+            weekStart = state.weekStart,
+            onPrev = vm::previousWeek,
+            onNext = vm::nextWeek,
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+        ) {
+            Spacer(modifier = Modifier.weight(1f))
+            DAY_LABELS.forEach { label ->
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        MEAL_TYPES.forEach { mealType ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = mealType.replaceFirstChar { it.uppercase() },
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                (0..6).forEach { dayOffset ->
+                    val date = state.weekStart.plusDays(dayOffset.toLong())
+                    val dateStr = date.format(DATE_FMT)
+                    val entry = state.entries.firstOrNull {
+                        it.plannedDate == dateStr && it.mealType == mealType
+                    }
+                    val recipe = entry?.let { e -> state.recipes.firstOrNull { it.id == e.recipeId } }
+
+                    MealCell(
+                        title = recipe?.title,
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(1f)
+                            .padding(2.dp),
+                        onClick = { pickerTarget = date to mealType },
+                        onLongClick = { entry?.let { vm.removeEntry(it.id) } },
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(
+            onClick = { vm.addToShoppingList(state.weekStart) },
+            enabled = !state.loading,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = MinTapTarget)
+                .padding(horizontal = 16.dp),
+        ) {
+            Text("Add to Shopping List")
+        }
+
+        state.error?.let { msg ->
+            Text(
+                text = msg,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+    }
+
+    if (pickerTarget != null) {
+        ModalBottomSheet(
+            onDismissRequest = { pickerTarget = null },
+            sheetState = sheetState,
+            dragHandle = { BottomSheetDefaults.DragHandle() },
+        ) {
+            RecipePickerSheet(
+                recipes = state.recipes,
+                onPick = { recipeId ->
+                    val (date, mealType) = pickerTarget!!
+                    vm.addEntry(recipeId, date, mealType)
+                    pickerTarget = null
+                },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun MealCell(
+    title: String?,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)
+            .background(
+                if (title != null) ChalkPurple.copy(alpha = 0.08f) else Color.Transparent,
+                MaterialTheme.shapes.small,
+            )
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .heightIn(min = MinTapTarget),
+    ) {
+        Text(
+            text = title ?: "+",
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            color = if (title != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
+            modifier = Modifier.padding(2.dp),
+        )
+    }
+}
+
+@Composable
+private fun WeekHeader(
+    weekStart: LocalDate,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = MinTapTarget)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        IconButton(onClick = onPrev) {
+            Icon(Icons.Filled.ArrowBack, contentDescription = "Previous week")
+        }
+        Text(
+            text = "${weekStart.format(DateTimeFormatter.ofPattern("MMM d"))} - " +
+                "${weekStart.plusDays(6).format(DateTimeFormatter.ofPattern("MMM d, yyyy"))}",
+            style = MaterialTheme.typography.titleSmall,
+        )
+        IconButton(onClick = onNext) {
+            Icon(Icons.Filled.ArrowForward, contentDescription = "Next week")
+        }
+    }
+}
+
+@Composable
+private fun RecipePickerSheet(
+    recipes: List<com.chalkboard.app.data.cookbook.RecipeEntity>,
+    onPick: (String) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 32.dp)
+            .verticalScroll(rememberScrollState()),
+    ) {
+        Text(
+            text = "Pick a recipe",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        recipes.forEach { recipe ->
+            Text(
+                text = recipe.title,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MinTapTarget)
+                    .clickable { onPick(recipe.id) }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            )
+        }
+    }
+}

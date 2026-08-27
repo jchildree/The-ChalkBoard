@@ -18,6 +18,7 @@ struct Recipe: Codable, Equatable, FetchableRecord, PersistableRecord {
     var updatedTs: Int64
     var deleted: Bool
     var rowVersion: Int64
+    var isCommunity: Bool
 }
 
 extension Recipe {
@@ -36,7 +37,8 @@ extension Recipe {
             parsedJson: Recipe.encodeParsed(dto.parsed),
             updatedTs: dto.updatedTs,
             deleted: dto.deleted,
-            rowVersion: dto.rowVersion
+            rowVersion: dto.rowVersion,
+            isCommunity: dto.isCommunity
         )
     }
 
@@ -55,7 +57,8 @@ extension Recipe {
             parsed: Recipe.decodeParsed(parsedJson),
             updatedTs: updatedTs,
             deleted: deleted,
-            rowVersion: rowVersion
+            rowVersion: rowVersion,
+            isCommunity: isCommunity
         )
     }
 

@@ -1,5 +1,7 @@
 package com.chalkboard.app.ui.cookbook
 
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -16,20 +18,33 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -47,14 +62,52 @@ import com.chalkboard.app.ui.theme.ChalkPurpleWash
 import com.chalkboard.app.ui.theme.MinTapTarget
 
 @Composable
-fun CookbookScreen(modifier: Modifier = Modifier) {
+fun CookbookScreen(onNavigateImport: () -> Unit = {}, modifier: Modifier = Modifier) {
     val viewModel: CookbookViewModel = viewModel(factory = CookbookViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
+    val pendingImport by viewModel.pendingImport.collectAsState()
     var selectedId by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf(false) }
     var editingNew by remember { mutableStateOf(false) }
+    var importedPrefill by remember { mutableStateOf<com.chalkboard.app.data.cookbook.ImportedRecipeDto?>(null) }
     var cooking by remember { mutableStateOf<RecipeEntity?>(null) }
     var stepIndex by remember { mutableStateOf(0) }
+
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        viewModel.exportEvents.collect { event ->
+            when (event) {
+                is ExportEvent.Saved -> {
+                    val result = snackbarHostState.showSnackbar(
+                        message = "Cookbook saved to Downloads",
+                        actionLabel = "Open",
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(event.uri, "application/pdf")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(intent)
+                    }
+                }
+                ExportEvent.Error -> {
+                    snackbarHostState.showSnackbar("Export failed")
+                }
+            }
+        }
+    }
+
+    val consumed = pendingImport
+    if (consumed != null) {
+        importedPrefill = consumed
+        editingNew = true
+        editing = true
+        viewModel.consumePendingImport()
+    }
 
     val selected = state.rows.firstOrNull { it.recipe.id == selectedId }
 
@@ -82,9 +135,14 @@ fun CookbookScreen(modifier: Modifier = Modifier) {
 
     if (editing) {
         val editTarget = if (editingNew) null else selected?.recipe
-        BackHandler { editing = false }
+        val prefill = if (editingNew) importedPrefill else null
+        BackHandler {
+            editing = false
+            importedPrefill = null
+        }
         RecipeEditor(
             existing = editTarget,
+            prefill = prefill,
             onSave = { title, description, minutes, cuisine, protein, ingredients, steps, allergens, cookSource ->
                 if (editTarget == null) {
                     viewModel.addRecipe(title, description, minutes, cuisine, protein, ingredients, steps, allergens, cookSource)
@@ -104,8 +162,12 @@ fun CookbookScreen(modifier: Modifier = Modifier) {
                     )
                 }
                 editing = false
+                importedPrefill = null
             },
-            onCancel = { editing = false },
+            onCancel = {
+                editing = false
+                importedPrefill = null
+            },
             modifier = modifier,
         )
         return
@@ -137,25 +199,65 @@ fun CookbookScreen(modifier: Modifier = Modifier) {
 
     val allergens = state.allAllergens
     val visible = state.rows
+    var showMenu by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Column {
-            Text(
-                text = "Cookbook",
-                style = MaterialTheme.typography.headlineMedium,
-                color = ChalkInk,
-            )
-            Text(
-                text = "What's for dinner?",
-                style = MaterialTheme.typography.bodyMedium,
-                color = ChalkPurpleText,
-            )
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column {
+                Text(
+                    text = "Cookbook",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = ChalkInk,
+                )
+                Text(
+                    text = "What's for dinner?",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ChalkPurpleText,
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Import",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = ChalkPurple,
+                    modifier = Modifier
+                        .heightIn(min = MinTapTarget)
+                        .clickable(onClick = onNavigateImport)
+                        .padding(horizontal = 8.dp, vertical = 12.dp),
+                )
+                Box {
+                    IconButton(onClick = { showMenu = true }) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = "More options",
+                            tint = ChalkInk,
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showMenu,
+                        onDismissRequest = { showMenu = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Export Cookbook") },
+                            onClick = {
+                                showMenu = false
+                                viewModel.exportCookbook()
+                            },
+                        )
+                    }
+                }
+            }
         }
 
         Box(
@@ -238,6 +340,11 @@ fun CookbookScreen(modifier: Modifier = Modifier) {
                 }
             }
         }
+        }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
     }
 }
 
@@ -554,6 +661,7 @@ private fun RecipeDetail(
 @Composable
 private fun RecipeEditor(
     existing: RecipeEntity?,
+    prefill: com.chalkboard.app.data.cookbook.ImportedRecipeDto? = null,
     onSave: (
         title: String,
         description: String,
@@ -568,15 +676,17 @@ private fun RecipeEditor(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var title by remember { mutableStateOf(existing?.title ?: "") }
+    var title by remember { mutableStateOf(existing?.title ?: prefill?.title ?: "") }
     var description by remember { mutableStateOf(existing?.description ?: "") }
     var minutes by remember { mutableStateOf(existing?.minutes?.toString() ?: "") }
     var cuisine by remember { mutableStateOf(existing?.cuisine ?: "") }
     var protein by remember { mutableStateOf(existing?.protein ?: "") }
-    var ingredients by remember { mutableStateOf(existing?.ingredients?.joinToString("\n") ?: "") }
+    var ingredients by remember {
+        mutableStateOf(existing?.ingredients?.joinToString("\n") ?: prefill?.ingredients?.joinToString("\n") ?: "")
+    }
     var steps by remember { mutableStateOf(existing?.steps?.joinToString("\n") ?: "") }
     var allergens by remember { mutableStateOf(existing?.allergens?.joinToString("\n") ?: "") }
-    var cookSource by remember { mutableStateOf(existing?.cookSource ?: "") }
+    var cookSource by remember { mutableStateOf(existing?.cookSource ?: prefill?.cookSource ?: "") }
 
     Column(
         modifier = modifier
@@ -633,11 +743,9 @@ private fun RecipeEditor(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
+        CooklangEditor(
             value = cookSource,
             onValueChange = { cookSource = it },
-            placeholder = { Text("Recipe (Cooklang)") },
-            supportingText = { Text("@ingredient{qty%unit}  #cookware  ~{time}") },
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 120.dp),

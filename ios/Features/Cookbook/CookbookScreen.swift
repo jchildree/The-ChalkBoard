@@ -3,6 +3,9 @@ import SwiftUI
 struct CookbookScreen: View {
     @ObservedObject var vm: CookbookViewModel
     @State private var editing: RecipeDto?
+    @State private var showImport = false
+    @State private var shareURL: URL?
+    var importVM: ImportRecipeViewModel?
 
     var body: some View {
         NavigationStack {
@@ -29,13 +32,52 @@ struct CookbookScreen: View {
             .navigationTitle("Cookbook")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button { editing = RecipeDto(id: UUID().uuidString) } label: {
-                        Image(systemName: "plus")
+                    HStack(spacing: 4) {
+                        if importVM != nil {
+                            Button { showImport = true } label: {
+                                Image(systemName: "square.and.arrow.down")
+                            }
+                        }
+                        Button { vm.exportCookbook() } label: {
+                            Image(systemName: "arrow.up.doc")
+                        }
+                        Button { editing = RecipeDto(id: UUID().uuidString) } label: {
+                            Image(systemName: "plus")
+                        }
                     }
+                }
+            }
+            .onChange(of: vm.exportedPDF) { url in
+                if url != nil { shareURL = url }
+            }
+            .sheet(isPresented: Binding(
+                get: { shareURL != nil },
+                set: { if !$0 { shareURL = nil; vm.exportedPDF = nil } }
+            )) {
+                if let url = shareURL {
+                    ShareLink(item: url, subject: Text("My Cookbook"), message: Text("Cookbook PDF"))
                 }
             }
             .sheet(item: $editing) { recipe in
                 RecipeEditor(recipe: recipe) { vm.save($0); editing = nil }
+            }
+            .sheet(isPresented: $showImport) {
+                if let ivm = importVM {
+                    ImportRecipeView(
+                        vm: ivm,
+                        communityRecipes: vm.rows.filter { $0.recipe.isCommunity }.map { $0.recipe },
+                        onDismiss: {
+                            showImport = false
+                            if case .ready(let dto) = ivm.state {
+                                var recipe = RecipeDto(id: UUID().uuidString)
+                                recipe.title = dto.title
+                                recipe.cookSource = dto.cookSource
+                                recipe.ingredients = RecipeDto.join(dto.ingredients)
+                                editing = recipe
+                            }
+                        }
+                    )
+                }
             }
         }
     }

@@ -29,6 +29,10 @@ const persona = "You are Chalky, a helpful family-household assistant inside " +
 	"household snapshot below. When the snapshot does not contain the answer, " +
 	"say so plainly instead of guessing.\n\nHousehold snapshot:\n"
 
+func (c *Client) Prompt(ctx context.Context, prompt string) (string, error) {
+	return c.Reply(ctx, "", []Message{{Role: "user", Text: prompt}})
+}
+
 // Reply sends the household context and conversation history to Claude and
 // returns the concatenated reply text.
 func (c *Client) Reply(ctx context.Context, householdContext string, history []Message) (string, error) {

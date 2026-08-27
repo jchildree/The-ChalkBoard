@@ -40,7 +40,15 @@ final class AppDatabase {
         HealthSchema.migration,
         ItemsSchema.migration,
         CookbookSchema.migration,
+        recipesCommunityMigration,
+        MealPlanSchema.migration,
     ]
+
+    static let recipesCommunityMigration = SchemaMigration(id: "v1_recipes_community") { db in
+        try db.alter(table: "recipes") { t in
+            t.add(column: "isCommunity", .boolean).notNull().defaults(to: false)
+        }
+    }
 
     static let recipesMigration = SchemaMigration(id: "v1_recipes") { db in
         try db.create(table: "recipes") { t in

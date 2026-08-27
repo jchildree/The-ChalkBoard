@@ -28,9 +28,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chalkboard.app.ui.calendar.CalendarScreen
+import com.chalkboard.app.ui.mealplan.MealPlanScreen
 import com.chalkboard.app.ui.chalky.ChalkyScreen
 import com.chalkboard.app.ui.cookbook.CookbookScreen
+import com.chalkboard.app.ui.cookbook.CookbookViewModel
+import com.chalkboard.app.ui.cookbook.ImportRecipeScreen
 import com.chalkboard.app.ui.health.HealthScreen
 import com.chalkboard.app.ui.home.HomeScreen
 import com.chalkboard.app.ui.inbox.InboxScreen
@@ -48,6 +52,7 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
     COOKBOOK("cookbook", "Cookbook", Icons.Filled.Menu),
     CALENDAR("calendar", "Calendar", Icons.Filled.DateRange),
     HEALTH("health", "Health", Icons.Filled.Favorite),
+    MEAL_PLAN("meal-plan", "Meal Plan", Icons.Filled.DateRange),
 }
 
 @Composable
@@ -115,6 +120,7 @@ fun AppShell(onLogout: () -> Unit) {
             }
             composable(Tab.INBOX.route) { InboxScreen() }
             composable(Tab.COOKBOOK.route) {
+                val cookbookViewModel: CookbookViewModel = viewModel(factory = CookbookViewModel.Factory)
                 Column(modifier = Modifier.fillMaxSize()) {
                     Text(
                         text = "Shopping list >",
@@ -125,11 +131,30 @@ fun AppShell(onLogout: () -> Unit) {
                             .clickable { navController.navigate("shopping") }
                             .padding(horizontal = 18.dp, vertical = 12.dp),
                     )
-                    CookbookScreen(modifier = Modifier.weight(1f))
+                    CookbookScreen(
+                        onNavigateImport = { navController.navigate("import-recipe") },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
+            }
+            composable("import-recipe") {
+                val cookbookViewModel: CookbookViewModel = viewModel(factory = CookbookViewModel.Factory)
+                ImportRecipeScreen(
+                    onBack = { navController.popBackStack() },
+                    onReady = { imported ->
+                        cookbookViewModel.setPendingImport(imported)
+                        navController.navigate(Tab.COOKBOOK.route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onViewExisting = { navController.popBackStack() },
+                )
             }
             composable(Tab.CALENDAR.route) { CalendarScreen() }
             composable(Tab.HEALTH.route) { HealthScreen() }
+            composable(Tab.MEAL_PLAN.route) { MealPlanScreen() }
         }
     }
 }

@@ -71,6 +71,10 @@ func (s *Server) mountV1(r chi.Router) {
 			r.Post("/calendar/sync", s.handleCalendarSync)
 			r.Post("/projects/sync", s.handleProjectsSync)
 			r.Post("/recipes/sync", s.handleRecipesSync)
+			r.Post("/recipes/dedup-check", s.handleDedupCheck)
+			r.Post("/recipes/import", s.handleImportRecipe)
+			r.Post("/recipes/community/{id}/clone", s.handleCloneRecipe)
+			r.Get("/recipes/export.pdf", s.handleExportPDF)
 			r.Post("/shopping/aggregate", s.handleShoppingAggregate)
 			r.Get("/shopping/aisles", s.handleGetAisles)
 			r.Put("/shopping/aisles", s.handlePutAisles)
@@ -83,6 +87,9 @@ func (s *Server) mountV1(r chi.Router) {
 			r.With(s.requireRole("admin")).Post("/entitlement/verify", s.handleEntitlementVerify)
 			r.Post("/prices", s.handlePricesRecord)
 			r.Get("/prices", s.handlePricesList)
+			r.Get("/meal-plan/sync", s.handleMealPlanSyncGet)
+			r.Post("/meal-plan/sync", s.handleMealPlanSyncPost)
+			r.Post("/meal-plan/shopping-list", s.handleMealPlanShoppingList)
 
 			if s.googleEnabled() {
 				r.Get("/google/connect-url", s.handleGoogleConnectURL)

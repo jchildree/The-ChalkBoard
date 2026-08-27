@@ -1,5 +1,11 @@
 package com.chalkboard.app.ui.cookbook
 
+import android.content.ContentValues
+import android.content.Context
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -8,6 +14,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.chalkboard.app.ChalkboardApp
 import com.chalkboard.app.data.cookbook.DinnerPin
 import com.chalkboard.app.data.cookbook.DinnerPinDao
+import com.chalkboard.app.data.cookbook.ImportedRecipeDto
 import com.chalkboard.app.data.cookbook.RecipeDao
 import com.chalkboard.app.data.cookbook.RecipeEntity
 import com.chalkboard.app.data.cookbook.allergen.AllergenPrefs
@@ -15,8 +22,12 @@ import com.chalkboard.app.data.cookbook.allergen.allAllergens
 import com.chalkboard.app.data.cookbook.allergen.avoidedInRecipe
 import com.chalkboard.app.data.cookbook.pantryMatch
 import com.chalkboard.app.data.inbox.PantryDao
+import com.chalkboard.app.data.remote.ChalkboardApi
 import com.chalkboard.app.data.sync.SyncRepository
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -36,13 +47,23 @@ data class CookbookUiState(
     val hideFlagged: Boolean = false,
 )
 
+sealed interface ExportEvent {
+    data class Saved(val uri: Uri) : ExportEvent
+    data object Error : ExportEvent
+}
+
 class CookbookViewModel(
     private val recipeDao: RecipeDao,
     private val pantryDao: PantryDao,
     private val dinnerPinDao: DinnerPinDao,
     private val syncRepository: SyncRepository,
     private val allergenPrefs: AllergenPrefs,
+    private val api: ChalkboardApi,
+    private val appContext: Context,
 ) : ViewModel() {
+
+    private val _exportEvents = MutableSharedFlow<ExportEvent>(extraBufferCapacity = 1)
+    val exportEvents: SharedFlow<ExportEvent> = _exportEvents
 
     val uiState: StateFlow<CookbookUiState> = combine(
         recipeDao.observeAll(),
@@ -125,6 +146,64 @@ class CookbookViewModel(
         viewModelScope.launch {
             syncRepository.deleteRecipe(id)
         }
+    }
+
+    private val _pendingImport = MutableStateFlow<ImportedRecipeDto?>(null)
+    val pendingImport: StateFlow<ImportedRecipeDto?> = _pendingImport
+
+    fun setPendingImport(imported: ImportedRecipeDto) {
+        _pendingImport.value = imported
+    }
+
+    fun consumePendingImport() {
+        _pendingImport.value = null
+    }
+
+    fun exportCookbook() {
+        viewModelScope.launch {
+            val response = runCatching { api.exportRecipesPdf() }.getOrNull()
+            val body = response?.body()
+            if (body == null) {
+                _exportEvents.tryEmit(ExportEvent.Error)
+                return@launch
+            }
+            val bytes = runCatching { body.bytes() }.getOrNull()
+            if (bytes == null) {
+                _exportEvents.tryEmit(ExportEvent.Error)
+                return@launch
+            }
+            val uri = savePdfToDownloads(bytes)
+            if (uri == null) {
+                _exportEvents.tryEmit(ExportEvent.Error)
+            } else {
+                _exportEvents.tryEmit(ExportEvent.Saved(uri))
+            }
+        }
+    }
+
+    private fun savePdfToDownloads(bytes: ByteArray): Uri? {
+        val resolver = appContext.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, "cookbook.pdf")
+            put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
+            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+        }
+        val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        } else {
+            MediaStore.Downloads.EXTERNAL_CONTENT_URI
+        }
+        val uri = resolver.insert(collection, values) ?: return null
+        resolver.openOutputStream(uri)?.use { it.write(bytes) }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            values.clear()
+            values.put(MediaStore.Downloads.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+        }
+        return uri
     }
 
     fun togglePin(recipeId: String) {
@@ -221,6 +300,8 @@ class CookbookViewModel(
                     dinnerPinDao = app.database.dinnerPinDao(),
                     syncRepository = app.syncRepository,
                     allergenPrefs = AllergenPrefs(app),
+                    api = app.api,
+                    appContext = app.applicationContext,
                 )
             }
         }

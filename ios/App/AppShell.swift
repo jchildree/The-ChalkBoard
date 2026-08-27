@@ -10,6 +10,7 @@ struct AppShellDestinations {
     let settings: () -> AnyView
     let shopping: () -> AnyView
     let chalky: () -> AnyView
+    let mealPlan: () -> AnyView
 }
 
 struct AppShell: View {
@@ -17,7 +18,7 @@ struct AppShell: View {
     @Binding var selectedTab: Tab
 
     enum Tab: String, CaseIterable {
-        case home, inbox, cookbook, calendar, health, projects, settings, shopping, chalky
+        case home, inbox, cookbook, calendar, health, projects, settings, shopping, chalky, mealPlan
 
         var label: String {
             switch self {
@@ -30,6 +31,7 @@ struct AppShell: View {
             case .settings: return "Settings"
             case .shopping: return "Shopping"
             case .chalky: return "Chalky"
+            case .mealPlan: return "Meal Plan"
             }
         }
 
@@ -44,6 +46,7 @@ struct AppShell: View {
             case .settings: return "gearshape.fill"
             case .shopping: return "cart.fill"
             case .chalky: return "bubble.left.and.bubble.right.fill"
+            case .mealPlan: return "fork.knife"
             }
         }
     }
@@ -77,6 +80,7 @@ struct AppShell: View {
         case .settings: destinations.settings()
         case .shopping: destinations.shopping()
         case .chalky: destinations.chalky()
+        case .mealPlan: destinations.mealPlan()
         }
     }
 }
@@ -92,7 +96,8 @@ struct AppShell: View {
             projects: { AnyView(ScreenScaffold(title: "Projects") { Text("Projects") }) },
             settings: { AnyView(ScreenScaffold(title: "Settings") { Text("Settings") }) },
             shopping: { AnyView(ScreenScaffold(title: "Shopping") { Text("Shopping") }) },
-            chalky: { AnyView(ScreenScaffold(title: "Chalky") { Text("Chalky") }) }
+            chalky: { AnyView(ScreenScaffold(title: "Chalky") { Text("Chalky") }) },
+            mealPlan: { AnyView(ScreenScaffold(title: "Meal Plan") { Text("Meal Plan") }) }
         ),
         selectedTab: .constant(.home)
     )

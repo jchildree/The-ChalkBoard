@@ -19,26 +19,42 @@ final class CookbookViewModel: ObservableObject {
     @Published private(set) var avoided: Set<String> = []
     @Published var hideFlagged: Bool = false
 
+    @Published var exportedPDF: URL?
+
     private let db: AppDatabase
     private let recipes: RecipeSyncRepository
     private let pins: DinnerPinStore
     private let prefs: AllergenPrefs
     private let pantryNames: () -> [String]
+    private let api: ApiClient?
 
     init(
         db: AppDatabase,
         recipes: RecipeSyncRepository,
         pins: DinnerPinStore,
+        api: ApiClient? = nil,
         prefs: AllergenPrefs = AllergenPrefs(),
         pantryNames: @escaping () -> [String] = { [] }
     ) {
         self.db = db
         self.recipes = recipes
         self.pins = pins
+        self.api = api
         self.prefs = prefs
         self.pantryNames = pantryNames
         seedIfEmpty()
         refresh()
+    }
+
+    func exportCookbook() {
+        guard let api else { return }
+        Task {
+            guard let data = try? await api.exportRecipesPdf(), !data.isEmpty else { return }
+            let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+            let url = dir.appendingPathComponent("cookbook.pdf")
+            try? data.write(to: url)
+            await MainActor.run { exportedPDF = url }
+        }
     }
 
     func refresh() {

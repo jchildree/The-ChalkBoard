@@ -77,6 +77,10 @@ final class ApiClient {
         return data
     }
 
+    func download(_ path: String, method: String) async throws -> Data {
+        try await perform(path, method: method, body: ApiClient.noBody)
+    }
+
     private struct Empty: Encodable {}
     private static let noBody: Empty? = nil
 

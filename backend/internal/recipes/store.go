@@ -177,6 +177,79 @@ func scanRecipe(row scanner) (Recipe, error) {
 	return rc, err
 }
 
+const listHouseholdRecipesSQL = `
+SELECT ` + recipeCols + `
+FROM recipes WHERE deleted = false ORDER BY row_version`
+
+// ListHousehold returns all non-deleted recipes for the household.
+func (s *Store) ListHousehold(ctx context.Context, householdID string) ([]Recipe, error) {
+	var out []Recipe
+	err := db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, listHouseholdRecipesSQL)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			rc, err := scanRecipe(rows)
+			if err != nil {
+				return err
+			}
+			out = append(out, rc)
+		}
+		return rows.Err()
+	})
+	return out, err
+}
+
+const selectCommunityRecipeSQL = `
+SELECT ` + recipeCols + `
+FROM recipes WHERE id = $1 AND deleted = false`
+
+// GetCommunity fetches a single community recipe by ID.
+// Runs under WithHousehold so the RLS permissive clause for is_community applies.
+func (s *Store) GetCommunity(ctx context.Context, householdID, id string) (Recipe, bool, error) {
+	var rc Recipe
+	var found bool
+	err := db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
+		r, err := scanRecipe(tx.QueryRow(ctx, selectCommunityRecipeSQL, id))
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		rc = r
+		found = true
+		return nil
+	})
+	return rc, found, err
+}
+
+const cloneRecipeSQL = `
+INSERT INTO recipes (id, household_id, title, description, minutes, cuisine, protein, ingredients, steps, allergens, cook_source, updated_ts, deleted, row_version)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, false, nextval('recipe_row_version_seq'))
+RETURNING ` + recipeCols
+
+// CloneRecipe inserts src as a new household-owned recipe and returns the stored row.
+func (s *Store) CloneRecipe(ctx context.Context, householdID string, src Recipe, newID string, nowTs int64) (Recipe, error) {
+	var out Recipe
+	err := db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
+		row := tx.QueryRow(ctx, cloneRecipeSQL,
+			newID, householdID, src.Title, src.Description, src.Minutes,
+			src.Cuisine, src.Protein, src.Ingredients, src.Steps, src.Allergens,
+			src.CookSource, nowTs,
+		)
+		rc, err := scanRecipe(row)
+		if err != nil {
+			return err
+		}
+		out = rc
+		return nil
+	})
+	return out, err
+}
+
 // BackfillCookSource synthesizes cook_source for every already-stored recipe
 // that has none but does carry legacy ingredients/steps text. It connects with
 // the owner/superuser role (which is RLS-exempt) because the pass spans all
