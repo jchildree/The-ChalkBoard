@@ -46,6 +46,8 @@ import com.chalkboard.app.data.inbox.RequestSyncState
 import com.chalkboard.app.data.inbox.RequestSyncStateDao
 import com.chalkboard.app.data.cookbook.allergen.AllergensDto
 import com.chalkboard.app.data.cookbook.allergen.AllergenPrefs
+import com.chalkboard.app.data.cookbook.allergen.AllergenPendingMutationDao
+import com.chalkboard.app.data.cookbook.allergen.AllergenPendingMutationEntity
 import com.chalkboard.app.data.health.HealthLogsSyncRequest
 import com.chalkboard.app.data.health.HealthLogsSyncState
 import com.chalkboard.app.data.health.HealthLogsSyncStateDao
@@ -91,6 +93,7 @@ class SyncRepository(
     private val requestPendingDao: RequestPendingMutationDao,
     private val requestSyncStateDao: RequestSyncStateDao,
     private val allergenPrefs: AllergenPrefs,
+    private val allergenPendingDao: AllergenPendingMutationDao,
     private val walkDao: WalkEntryDao,
     private val weightDao: WeightEntryDao,
     private val walkPendingDao: WalkPendingMutationDao,
@@ -113,7 +116,7 @@ class SyncRepository(
         recipeSyncStateDao.clear()
         requestSyncStateDao.clear()
         healthLogsSyncStateDao.clear()
-        // TODO Plan 33: add allergenPendingDao.clearAll() once AllergenPendingMutationDao is added
+        allergenPendingDao.clearAll()
     }
 
     val items: Flow<List<ItemEntity>> = itemDao.observeActive()
@@ -651,10 +654,12 @@ class SyncRepository(
 
     suspend fun toggleAllergen(allergen: String) {
         allergenPrefs.toggle(allergen, now())
+        allergenPendingDao.enqueue()
         onLocalMutation()
     }
 
     suspend fun syncAllergens(): Boolean {
+        if (allergenPendingDao.hasPending() == 0) return true
         val (avoided, updatedTs) = allergenPrefs.snapshot()
         val response = try {
             val resp = api.syncAllergens(AllergensDto(allergens = avoided.joinToString("\n"), updatedTs = updatedTs))
@@ -665,6 +670,7 @@ class SyncRepository(
         }
         val remote = response.allergens.split("\n").filter { it.isNotBlank() }.toSet()
         allergenPrefs.applyRemote(remote, response.updatedTs)
+        allergenPendingDao.clearAll()
         return true
     }
 

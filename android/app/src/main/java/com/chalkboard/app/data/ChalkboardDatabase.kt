@@ -18,6 +18,8 @@ import com.chalkboard.app.data.cookbook.RecipeDao
 import com.chalkboard.app.data.cookbook.RecipeEntity
 import com.chalkboard.app.data.cookbook.RecipePendingMutationDao
 import com.chalkboard.app.data.cookbook.RecipePendingMutationEntity
+import com.chalkboard.app.data.cookbook.allergen.AllergenPendingMutationDao
+import com.chalkboard.app.data.cookbook.allergen.AllergenPendingMutationEntity
 import com.chalkboard.app.data.cookbook.RecipeSyncState
 import com.chalkboard.app.data.cookbook.RecipeSyncStateDao
 import com.chalkboard.app.data.health.HealthLogsSyncState
@@ -89,8 +91,9 @@ import com.chalkboard.app.data.tasks.TaskEntity
         ProjectSupplyItem::class,
         ProjectPendingMutationEntity::class,
         ProjectSyncState::class,
+        AllergenPendingMutationEntity::class,
     ],
-    version = 14,
+    version = 15,
     exportSchema = false,
 )
 @TypeConverters(InboxConverters::class, CookbookConverters::class)
@@ -122,6 +125,7 @@ abstract class ChalkboardDatabase : RoomDatabase() {
     abstract fun projectSupplyItemDao(): ProjectSupplyItemDao
     abstract fun projectPendingMutationDao(): ProjectPendingMutationDao
     abstract fun projectSyncStateDao(): ProjectSyncStateDao
+    abstract fun allergenPendingMutationDao(): AllergenPendingMutationDao
 
     companion object {
         @Volatile

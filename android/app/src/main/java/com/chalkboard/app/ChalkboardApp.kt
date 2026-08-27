@@ -48,6 +48,7 @@ class ChalkboardApp : Application() {
             requestPendingDao = database.requestPendingMutationDao(),
             requestSyncStateDao = database.requestSyncStateDao(),
             allergenPrefs = AllergenPrefs(this),
+            allergenPendingDao = database.allergenPendingMutationDao(),
             walkDao = database.walkEntryDao(),
             weightDao = database.weightEntryDao(),
             walkPendingDao = database.walkPendingMutationDao(),
