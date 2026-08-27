@@ -24,4 +24,7 @@ interface ProjectSyncStateDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun save(state: ProjectSyncState)
+
+    @Query("DELETE FROM projects_sync_state")
+    suspend fun clear()
 }

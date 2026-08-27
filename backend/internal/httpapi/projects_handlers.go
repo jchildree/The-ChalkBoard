@@ -32,6 +32,10 @@ func (s *Server) handleProjectsSync(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &req) {
 		return
 	}
+	if len(req.Projects) > maxMutations || len(req.Steps) > maxMutations || len(req.Supplies) > maxMutations {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "too many mutations"})
+		return
+	}
 
 	res, err := s.projects.SyncProjects(r.Context(), principal.HouseholdID, req.Since, req.Projects, req.Steps, req.Supplies)
 	if err != nil {

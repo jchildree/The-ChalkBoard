@@ -22,4 +22,7 @@ interface CalendarPendingMutationDao {
 
     @Query("DELETE FROM calendar_pending_mutations WHERE eventId = :eventId")
     suspend fun clear(eventId: String)
+
+    @Query("DELETE FROM calendar_pending_mutations")
+    suspend fun clearAll()
 }

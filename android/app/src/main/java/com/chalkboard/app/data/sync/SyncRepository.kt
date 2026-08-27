@@ -67,6 +67,10 @@ import android.util.Base64
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
+interface PendingMutationCleaner {
+    suspend fun clearAllPending()
+}
+
 class SyncRepository(
     private val api: ChalkboardApi,
     private val itemDao: ItemDao,
@@ -94,7 +98,24 @@ class SyncRepository(
     private val healthLogsSyncStateDao: HealthLogsSyncStateDao,
     private val now: () -> Long = { System.currentTimeMillis() },
     private val onLocalMutation: () -> Unit = {},
-) {
+) : PendingMutationCleaner {
+    override suspend fun clearAllPending() {
+        pendingDao.clearAll()
+        calendarPendingDao.clearAll()
+        recipePendingDao.clearAll()
+        projectPendingDao.clearAll()
+        requestPendingDao.clearAll()
+        walkPendingDao.clearAll()
+        weightPendingDao.clearAll()
+        syncStateDao.clear()
+        calendarSyncStateDao.clear()
+        projectSyncStateDao.clear()
+        recipeSyncStateDao.clear()
+        requestSyncStateDao.clear()
+        healthLogsSyncStateDao.clear()
+        // TODO Plan 33: add allergenPendingDao.clearAll() once AllergenPendingMutationDao is added
+    }
+
     val items: Flow<List<ItemEntity>> = itemDao.observeActive()
 
     val calendarEvents: Flow<List<CalendarEvent>> = calendarDao.observeAll()
@@ -649,7 +670,7 @@ class SyncRepository(
 
     suspend fun logWalk(day: String, miles: Double, id: String = UUID.randomUUID().toString()): String {
         val ts = now()
-        walkDao.insert(WalkEntry(id = id, day = day, miles = miles, loggedAt = ts, updatedTs = ts, deleted = false, rowVersion = 0))
+        walkDao.upsert(WalkEntry(id = id, day = day, miles = miles, loggedAt = ts, updatedTs = ts, deleted = false, rowVersion = 0))
         walkPendingDao.enqueue(WalkPendingMutationEntity(id))
         onLocalMutation()
         return id
@@ -657,7 +678,7 @@ class SyncRepository(
 
     suspend fun logWeight(weightLbs: Double, id: String = UUID.randomUUID().toString()): String {
         val ts = now()
-        weightDao.insert(WeightEntry(id = id, weightLbs = weightLbs, loggedAt = ts, updatedTs = ts, deleted = false, rowVersion = 0))
+        weightDao.upsert(WeightEntry(id = id, weightLbs = weightLbs, loggedAt = ts, updatedTs = ts, deleted = false, rowVersion = 0))
         weightPendingDao.enqueue(WeightPendingMutationEntity(id))
         onLocalMutation()
         return id
@@ -684,11 +705,11 @@ class SyncRepository(
 
         for (dto in response.walks) {
             val local = walkDao.findById(dto.id)
-            if (local == null || dto.updatedTs > local.updatedTs) walkDao.insert(dto.toEntity())
+            if (local == null || dto.updatedTs > local.updatedTs) walkDao.upsert(dto.toEntity())
         }
         for (dto in response.weights) {
             val local = weightDao.findById(dto.id)
-            if (local == null || dto.updatedTs > local.updatedTs) weightDao.insert(dto.toEntity())
+            if (local == null || dto.updatedTs > local.updatedTs) weightDao.upsert(dto.toEntity())
         }
 
         for (id in walkPending) {

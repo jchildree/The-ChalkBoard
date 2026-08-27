@@ -32,6 +32,10 @@ func (s *Server) handleHealthLogsSync(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &req) {
 		return
 	}
+	if len(req.Walks) > maxMutations || len(req.Weights) > maxMutations {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "too many mutations"})
+		return
+	}
 
 	res, err := s.healthLogs.Sync(r.Context(), principal.HouseholdID, req.SinceWalks, req.SinceWeights, req.Walks, req.Weights)
 	if err != nil {

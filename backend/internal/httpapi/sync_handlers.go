@@ -8,6 +8,13 @@ import (
 	"github.com/chalkboard/api/internal/syncengine"
 )
 
+const (
+	maxMutations    = 500
+	maxMessages     = 100
+	maxObservations = 500
+	maxBase64Size   = 14_000_000
+)
+
 type syncRequest struct {
 	Since     int64             `json:"since"`
 	Mutations []syncengine.Item `json:"mutations"`
@@ -27,6 +34,10 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 
 	var req syncRequest
 	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if len(req.Mutations) > maxMutations {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "too many mutations"})
 		return
 	}
 
@@ -63,6 +74,10 @@ func (s *Server) handleCalendarSync(w http.ResponseWriter, r *http.Request) {
 
 	var req calendarSyncRequest
 	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if len(req.Mutations) > maxMutations {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "too many mutations"})
 		return
 	}
 

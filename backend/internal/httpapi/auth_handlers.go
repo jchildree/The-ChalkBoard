@@ -15,6 +15,7 @@ import (
 
 const maxBodyBytes = 1 << 20 // 1 MiB
 const minPasswordLen = 8
+const maxFieldLen = 255
 
 // uniqueViolation is the Postgres SQLSTATE for a unique constraint violation.
 const uniqueViolation = "23505"
@@ -132,6 +133,10 @@ func (s *Server) handleSignup(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "all fields are required"})
 		return
 	}
+	if len(householdName) > maxFieldLen || len(email) > maxFieldLen || len(displayName) > maxFieldLen {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "field too long"})
+		return
+	}
 	if len(password) < minPasswordLen {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "password too short"})
 		return
@@ -217,6 +222,10 @@ func (s *Server) handleCreateInvite(w http.ResponseWriter, r *http.Request) {
 
 	email := strings.TrimSpace(req.Email)
 	role := strings.TrimSpace(req.Role)
+	if len(email) > maxFieldLen {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "field too long"})
+		return
+	}
 	if role == "" {
 		role = "adult"
 	}
@@ -248,6 +257,10 @@ func (s *Server) handleAcceptInvite(w http.ResponseWriter, r *http.Request) {
 
 	if code == "" || email == "" || displayName == "" || password == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "all fields are required"})
+		return
+	}
+	if len(code) > maxFieldLen || len(email) > maxFieldLen || len(displayName) > maxFieldLen {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "field too long"})
 		return
 	}
 	if len(password) < minPasswordLen {

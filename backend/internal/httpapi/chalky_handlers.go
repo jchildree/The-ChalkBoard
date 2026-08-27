@@ -38,6 +38,10 @@ func (s *Server) handleChalkyChat(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "messages are required"})
 		return
 	}
+	if len(req.Messages) > maxMessages {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "too many messages"})
+		return
+	}
 
 	history := make([]chalky.Message, len(req.Messages))
 	for i, m := range req.Messages {

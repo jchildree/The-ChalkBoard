@@ -5,6 +5,7 @@ import com.chalkboard.app.data.remote.ChalkboardApi
 import com.chalkboard.app.data.remote.CreateInviteRequest
 import com.chalkboard.app.data.remote.LoginRequest
 import com.chalkboard.app.data.remote.SignupRequest
+import com.chalkboard.app.data.sync.PendingMutationCleaner
 import kotlinx.coroutines.flow.Flow
 
 sealed class AuthResult {
@@ -23,6 +24,7 @@ sealed class InviteResult {
 class AuthRepository(
     private val api: ChalkboardApi,
     private val tokenStore: TokenStore,
+    private val pendingCleaner: PendingMutationCleaner,
 ) {
     val isLoggedIn: Flow<Boolean> = tokenStore.isLoggedIn
 
@@ -69,6 +71,7 @@ class AuthRepository(
         try {
             api.logout()
         } finally {
+            pendingCleaner.clearAllPending()
             tokenStore.clear()
         }
     }

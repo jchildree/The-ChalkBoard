@@ -29,6 +29,9 @@ interface WeightEntryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entry: WeightEntry)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entry: WeightEntry)
+
     @Query("SELECT COUNT(*) FROM weight_entries WHERE deleted = 0")
     suspend fun count(): Int
 }

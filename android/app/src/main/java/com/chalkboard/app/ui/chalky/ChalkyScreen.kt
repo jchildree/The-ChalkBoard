@@ -25,6 +25,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,9 +75,37 @@ fun ChalkyScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (state.messages.isEmpty()) {
+                item {
+                    Box(
+                        modifier = Modifier.fillParentMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "Ask Chalky anything about your household.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = ChalkPurpleText,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
             items(state.messages) { message ->
                 MessageBubble(message)
             }
+        }
+
+        state.error?.let { msg ->
+            LaunchedEffect(msg) {
+                delay(3000)
+                viewModel.clearError()
+            }
+            Text(
+                text = msg,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(vertical = 4.dp),
+            )
         }
 
         InputRow(
