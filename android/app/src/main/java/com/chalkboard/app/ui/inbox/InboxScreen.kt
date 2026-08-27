@@ -1,13 +1,17 @@
 package com.chalkboard.app.ui.inbox
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -30,6 +34,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.chalkboard.app.data.inbox.ocr.OcrLineItem
 import androidx.compose.ui.text.font.FontWeight
@@ -46,10 +52,15 @@ import com.chalkboard.app.ui.theme.ChalkBorder
 import com.chalkboard.app.ui.theme.ChalkInk
 import com.chalkboard.app.ui.theme.ChalkPurple
 import com.chalkboard.app.ui.theme.ChalkPurpleText
+import com.chalkboard.app.ui.theme.ChalkPurpleWash
 import com.chalkboard.app.ui.theme.MinTapTarget
 
 @Composable
-fun InboxScreen(modifier: Modifier = Modifier) {
+fun InboxScreen(
+    onOpenProjects: () -> Unit,
+    onOpenChalky: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val viewModel: InboxViewModel = viewModel(factory = InboxViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
     val scanDraft by viewModel.scanDraft.collectAsState()
@@ -130,16 +141,20 @@ fun InboxScreen(modifier: Modifier = Modifier) {
 
         Column {
             Text(
-                text = "Inbox",
+                text = "Family",
                 style = MaterialTheme.typography.headlineMedium,
                 color = ChalkInk,
             )
             Text(
-                text = "The paper pile, sorted.",
+                text = "Family hub",
                 style = MaterialTheme.typography.bodyMedium,
                 color = ChalkPurpleText,
             )
         }
+
+        ProjectCard(onClick = onOpenProjects)
+
+        ChalkyCard(onClick = onOpenChalky)
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -208,6 +223,86 @@ fun InboxScreen(modifier: Modifier = Modifier) {
                         onDecline = { viewModel.declineRequest(request) },
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProjectCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = ChalkPurpleWash,
+        border = BorderStroke(1.dp, ChalkBorder),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier
+                .heightIn(min = MinTapTarget)
+                .clickable(onClick = onClick)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = "FAMILY PROJECT",
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
+                color = ChalkPurpleText,
+            )
+            Text(
+                text = "Backyard remodel",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = ChalkInk,
+            )
+            Text(
+                text = "Tap to open steps, supplies, and budget",
+                style = MaterialTheme.typography.labelSmall,
+                color = ChalkPurpleText,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChalkyCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = ChalkPurpleWash,
+        border = BorderStroke(1.dp, ChalkBorder),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = MinTapTarget)
+                .clickable(onClick = onClick)
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(ChalkPurple),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(text = "C", color = Color.White, fontWeight = FontWeight.ExtraBold)
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "ASK CHALKY",
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
+                    color = ChalkPurpleText,
+                )
+                Text(
+                    text = "Chat with your family assistant",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                )
+                Text(
+                    text = "Tap to ask about meals, tasks, and the calendar",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurpleText,
+                )
             }
         }
     }

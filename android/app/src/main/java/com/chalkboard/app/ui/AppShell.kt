@@ -30,7 +30,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chalkboard.app.ui.calendar.CalendarScreen
-import com.chalkboard.app.ui.mealplan.MealPlanScreen
 import com.chalkboard.app.ui.chalky.ChalkyScreen
 import com.chalkboard.app.ui.cookbook.CookbookScreen
 import com.chalkboard.app.ui.cookbook.CookbookViewModel
@@ -48,11 +47,10 @@ import com.chalkboard.app.ui.theme.NavLabelStyle
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     HOME("home", "Home", Icons.Filled.Home),
-    INBOX("inbox", "Inbox", Icons.Filled.Email),
+    INBOX("inbox", "Family", Icons.Filled.Email),
     COOKBOOK("cookbook", "Cookbook", Icons.Filled.Menu),
     CALENDAR("calendar", "Calendar", Icons.Filled.DateRange),
     HEALTH("health", "Health", Icons.Filled.Favorite),
-    MEAL_PLAN("meal-plan", "Meal Plan", Icons.Filled.DateRange),
 }
 
 @Composable
@@ -92,14 +90,13 @@ fun AppShell(onLogout: () -> Unit) {
             composable(Tab.HOME.route) {
                 HomeScreen(
                     onLogout = onLogout,
-                    onOpenProjects = { navController.navigate("projects") },
                     onOpenChalky = { navController.navigate("chalky") },
                     onOpenRandomizer = { navController.navigate("randomizer") },
                     onOpenSettings = { navController.navigate("settings") },
                     onScanReceipt = { selectTab(Tab.INBOX.route) },
                     onAddDoc = { selectTab(Tab.INBOX.route) },
                     onAddTask = { selectTab(Tab.CALENDAR.route) },
-                    onPlanMeal = { selectTab(Tab.MEAL_PLAN.route) },
+                    onPlanMeal = { selectTab(Tab.CALENDAR.route) },
                     onAddEvent = { selectTab(Tab.CALENDAR.route) },
                 )
             }
@@ -118,7 +115,12 @@ fun AppShell(onLogout: () -> Unit) {
             composable("shopping") {
                 ShoppingScreen(onBack = { navController.popBackStack() })
             }
-            composable(Tab.INBOX.route) { InboxScreen() }
+            composable(Tab.INBOX.route) {
+                InboxScreen(
+                    onOpenProjects = { navController.navigate("projects") },
+                    onOpenChalky = { navController.navigate("chalky") },
+                )
+            }
             composable(Tab.COOKBOOK.route) {
                 val cookbookViewModel: CookbookViewModel = viewModel(factory = CookbookViewModel.Factory)
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -154,7 +156,6 @@ fun AppShell(onLogout: () -> Unit) {
             }
             composable(Tab.CALENDAR.route) { CalendarScreen() }
             composable(Tab.HEALTH.route) { HealthScreen() }
-            composable(Tab.MEAL_PLAN.route) { MealPlanScreen() }
         }
     }
 }

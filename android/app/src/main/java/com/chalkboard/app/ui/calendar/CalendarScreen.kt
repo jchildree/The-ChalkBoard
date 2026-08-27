@@ -41,6 +41,7 @@ import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chalkboard.app.data.calendar.CalendarEvent
+import com.chalkboard.app.ui.mealplan.MealPlanScreen
 import com.chalkboard.app.ui.theme.ChalkBorder
 import com.chalkboard.app.ui.theme.ChalkInk
 import com.chalkboard.app.ui.theme.ChalkInputBg
@@ -101,82 +102,94 @@ fun CalendarScreen(modifier: Modifier = Modifier) {
         return
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Text(
-            text = "Calendar",
-            style = MaterialTheme.typography.headlineMedium,
-            color = ChalkInk,
-        )
+    Column(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(
+                text = "Calendar",
+                style = MaterialTheme.typography.headlineMedium,
+                color = ChalkInk,
+            )
 
-        SegmentedControl(
-            selected = tab,
-            options = listOf("Calendar", "Tasks & reminders"),
-            onSelect = { tab = it },
-        )
+            SegmentedControl(
+                selected = tab,
+                options = listOf("Calendar", "Tasks & reminders", "Meal Plan"),
+                onSelect = { tab = it },
+            )
+        }
 
-        if (tab == 1) {
-            TasksSegment()
+        if (tab == 2) {
+            MealPlanScreen()
             return@Column
         }
 
-        GoogleSyncRow(viewModel = viewModel)
-
-        MonthGrid(
-            month = visibleMonth,
-            selectedDay = selectedDay,
-            eventDays = state.events.map { dateOf(it.startsAt) }.toSet(),
-            onPrev = { visibleMonth = visibleMonth.minusMonths(1) },
-            onNext = { visibleMonth = visibleMonth.plusMonths(1) },
-            onSelectDay = { selectedDay = it },
-        )
-
-        Box(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = MinTapTarget)
-                .clip(RoundedCornerShape(22.dp))
-                .background(ChalkPurple)
-                .clickable { showForm = !showForm }
-                .padding(vertical = 12.dp),
-            contentAlignment = Alignment.Center,
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(
-                text = if (showForm) "Close" else "Add event",
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = Color.White,
+            if (tab == 1) {
+                TasksSegment()
+                return@Column
+            }
+
+            GoogleSyncRow(viewModel = viewModel)
+
+            MonthGrid(
+                month = visibleMonth,
+                selectedDay = selectedDay,
+                eventDays = state.events.map { dateOf(it.startsAt) }.toSet(),
+                onPrev = { visibleMonth = visibleMonth.minusMonths(1) },
+                onNext = { visibleMonth = visibleMonth.plusMonths(1) },
+                onSelectDay = { selectedDay = it },
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MinTapTarget)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(ChalkPurple)
+                    .clickable { showForm = !showForm }
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = if (showForm) "Close" else "Add event",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                )
+            }
+
+            if (showForm) {
+                AddEventForm(
+                    day = selectedDay,
+                    onAdd = { title, startsAt, endsAt, priority, kind, isAppt, provider, driver, prep ->
+                        viewModel.addEvent(
+                            title = title,
+                            startsAt = startsAt,
+                            endsAt = endsAt,
+                            priority = priority,
+                            kind = kind,
+                            isAppointment = isAppt,
+                            provider = provider,
+                            driver = driver,
+                            prepNotes = prep,
+                        )
+                        showForm = false
+                    },
+                )
+            }
+
+            Agenda(
+                events = state.events,
+                onOpen = { detailId = it },
             )
         }
-
-        if (showForm) {
-            AddEventForm(
-                day = selectedDay,
-                onAdd = { title, startsAt, endsAt, priority, kind, isAppt, provider, driver, prep ->
-                    viewModel.addEvent(
-                        title = title,
-                        startsAt = startsAt,
-                        endsAt = endsAt,
-                        priority = priority,
-                        kind = kind,
-                        isAppointment = isAppt,
-                        provider = provider,
-                        driver = driver,
-                        prepNotes = prep,
-                    )
-                    showForm = false
-                },
-            )
-        }
-
-        Agenda(
-            events = state.events,
-            onOpen = { detailId = it },
-        )
     }
 }
 
