@@ -85,8 +85,8 @@ func (s *Server) mountV1(r chi.Router) {
 			r.Get("/prices", s.handlePricesList)
 
 			if s.googleEnabled() {
-				r.Get("/google/connect", s.handleGoogleConnect)
-				r.Get("/google/callback", s.handleGoogleCallback)
+				r.Get("/google/connect-url", s.handleGoogleConnectURL)
+				r.Get("/google/status", s.handleGoogleStatus)
 			}
 
 			if s.chalkyEnabled() {
@@ -97,6 +97,10 @@ func (s *Server) mountV1(r chi.Router) {
 				r.Post("/inbox/ocr", s.handleInboxOCR)
 			}
 		})
+
+		if s.googleEnabled() {
+			r.Get("/google/callback", s.handleGoogleCallback)
+		}
 	})
 }
 
