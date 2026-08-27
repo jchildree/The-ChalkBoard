@@ -48,6 +48,7 @@ import com.chalkboard.app.ui.theme.MinTapTarget
 fun ProjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val viewModel: ProjectsViewModel = viewModel(factory = ProjectsViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
+    var showNewForm by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -62,6 +63,29 @@ fun ProjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             color = ChalkPurple,
             modifier = Modifier.clickable(onClick = onBack),
         )
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = MinTapTarget)
+                .clip(RoundedCornerShape(22.dp))
+                .background(ChalkPurpleMid)
+                .clickable { showNewForm = !showNewForm }
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = if (showNewForm) "Cancel" else "Create Project / Vacation",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+            )
+        }
+        if (showNewForm) {
+            NewProjectForm(onCreate = { name, kind, start, end ->
+                viewModel.addProject(name, kind, start, end)
+                showNewForm = false
+            })
+        }
 
         if (state.projects.size > 1) {
             Row(
@@ -85,7 +109,6 @@ fun ProjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = ChalkPurpleText,
             )
-            NewProjectForm(onCreate = viewModel::addProject)
             return@Column
         }
 
@@ -118,8 +141,6 @@ fun ProjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
         }
         AddRow(placeholder = if (isVacation) "Add a packing item" else "Add a supply", onAdd = { viewModel.addSupply(it, 1) })
-
-        NewProjectForm(onCreate = viewModel::addProject)
     }
 }
 
