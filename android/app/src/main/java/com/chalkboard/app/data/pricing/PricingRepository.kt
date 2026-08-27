@@ -12,17 +12,22 @@ class PricingRepository(private val api: ChalkboardApi) {
     }.getOrDefault(emptyMap())
 
     suspend fun recordFromReceipt(items: List<OcrLineItem>, store: String, now: Long) {
-        val observations = items
-            .filter { it.name.isNotBlank() && it.priceCents > 0 }
-            .map {
-                PriceObservationDto(
-                    item = it.name.trim(),
-                    store = store.trim(),
-                    priceCents = it.priceCents.toLong(),
-                    observedTs = now,
-                )
-            }
+        val observations = receiptObservations(items, store, now)
         if (observations.isEmpty()) return
         runCatching { api.recordPrices(RecordPricesRequest(observations)) }
     }
 }
+
+// receiptObservations is the 04->10 seam: OCR line items become price
+// observations. Pure so the mapping/filtering is testable without Retrofit.
+fun receiptObservations(items: List<OcrLineItem>, store: String, now: Long): List<PriceObservationDto> =
+    items
+        .filter { it.name.isNotBlank() && it.priceCents > 0 }
+        .map {
+            PriceObservationDto(
+                item = it.name.trim(),
+                store = store.trim(),
+                priceCents = it.priceCents.toLong(),
+                observedTs = now,
+            )
+        }

@@ -26,4 +26,7 @@ interface ProjectPendingMutationDao {
 
     @Query("DELETE FROM project_pending_mutations WHERE entityType = :entityType AND entityId = :entityId")
     suspend fun clear(entityType: String, entityId: String)
+
+    @Query("DELETE FROM project_pending_mutations")
+    suspend fun clearAll()
 }

@@ -21,12 +21,16 @@ import com.chalkboard.app.data.inbox.ocr.OcrRequest
 import com.chalkboard.app.data.inbox.ocr.OcrResponse
 import com.chalkboard.app.data.projects.ProjectSyncRequest
 import com.chalkboard.app.data.projects.ProjectSyncResponse
+import com.chalkboard.app.data.shopping.AggregateRequest
+import com.chalkboard.app.data.shopping.AggregateResponse
+import com.chalkboard.app.data.shopping.AislesConf
 import com.chalkboard.app.data.sync.SyncRequest
 import com.chalkboard.app.data.sync.SyncResponse
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.PUT
 
 interface ChalkboardApi {
 
@@ -81,9 +85,24 @@ interface ChalkboardApi {
     @POST("v1/auth/logout")
     suspend fun logout(): Response<Unit>
 
+    @GET("v1/google/status")
+    suspend fun googleStatus(): Response<GoogleStatusResponse>
+
+    @GET("v1/google/connect-url")
+    suspend fun googleConnectUrl(): Response<GoogleConnectUrlResponse>
+
     @POST("v1/invites")
     suspend fun createInvite(@Body request: CreateInviteRequest): Response<InviteResponse>
 
     @POST("v1/invites/accept")
     suspend fun acceptInvite(@Body request: AcceptInviteRequest): Response<AuthResponse>
+
+    @POST("v1/shopping/aggregate")
+    suspend fun aggregateShopping(@Body request: AggregateRequest): Response<AggregateResponse>
+
+    @GET("v1/shopping/aisles")
+    suspend fun getAisles(): Response<AislesConf>
+
+    @PUT("v1/shopping/aisles")
+    suspend fun putAisles(@Body request: AislesConf): Response<AislesConf>
 }

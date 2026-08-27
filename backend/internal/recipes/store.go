@@ -30,21 +30,26 @@ type Recipe struct {
 	Cuisine     string `json:"cuisine"`
 	Protein     string `json:"protein"`
 	Ingredients string `json:"ingredients"`
+	Steps       string `json:"steps"`
 	Allergens   string `json:"allergens"`
+	CookSource  string `json:"cook_source"`
 	UpdatedTs   int64  `json:"updated_ts"`
 	Deleted     bool   `json:"deleted"`
 	RowVersion  int64  `json:"row_version"`
+
+	// Parsed is computed from CookSource on read and never scanned or stored.
+	Parsed *ParsedRecipe `json:"parsed,omitempty"`
 }
 
-const recipeCols = `id, title, description, minutes, cuisine, protein, ingredients, allergens, updated_ts, deleted, row_version`
+const recipeCols = `id, title, description, minutes, cuisine, protein, ingredients, steps, allergens, cook_source, updated_ts, deleted, row_version`
 
 const selectRecipeForUpdate = `
 SELECT ` + recipeCols + `
 FROM recipes WHERE id = $1 FOR UPDATE`
 
 const upsertRecipe = `
-INSERT INTO recipes (id, household_id, title, description, minutes, cuisine, protein, ingredients, allergens, updated_ts, deleted, row_version)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, nextval('recipe_row_version_seq'))
+INSERT INTO recipes (id, household_id, title, description, minutes, cuisine, protein, ingredients, steps, allergens, cook_source, updated_ts, deleted, row_version)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, nextval('recipe_row_version_seq'))
 ON CONFLICT (id) DO UPDATE SET
     title = EXCLUDED.title,
     description = EXCLUDED.description,
@@ -52,7 +57,9 @@ ON CONFLICT (id) DO UPDATE SET
     cuisine = EXCLUDED.cuisine,
     protein = EXCLUDED.protein,
     ingredients = EXCLUDED.ingredients,
+    steps = EXCLUDED.steps,
     allergens = EXCLUDED.allergens,
+    cook_source = EXCLUDED.cook_source,
     updated_ts = EXCLUDED.updated_ts,
     deleted = EXCLUDED.deleted,
     row_version = EXCLUDED.row_version`
@@ -108,9 +115,12 @@ func applyRecipeMutations(ctx context.Context, tx pgx.Tx, householdID string, mu
 		if found && m.UpdatedTs <= stored.UpdatedTs {
 			continue
 		}
+		if m.CookSource == "" && (m.Ingredients != "" || m.Steps != "") {
+			m.CookSource = SynthesizeCookSource(m.Ingredients, m.Steps)
+		}
 		if _, err := tx.Exec(ctx, upsertRecipe,
 			m.ID, householdID, m.Title, m.Description, m.Minutes, m.Cuisine,
-			m.Protein, m.Ingredients, m.Allergens, m.UpdatedTs, m.Deleted,
+			m.Protein, m.Ingredients, m.Steps, m.Allergens, m.CookSource, m.UpdatedTs, m.Deleted,
 		); err != nil {
 			return err
 		}
@@ -143,6 +153,8 @@ func selectRecipesSince(ctx context.Context, tx pgx.Tx, since int64) ([]Recipe, 
 		if err != nil {
 			return nil, 0, err
 		}
+		p, _ := Parse(rc.CookSource)
+		rc.Parsed = &p
 		out = append(out, rc)
 		if rc.RowVersion > maxVer {
 			maxVer = rc.RowVersion
@@ -159,8 +171,58 @@ func scanRecipe(row scanner) (Recipe, error) {
 	var rc Recipe
 	err := row.Scan(
 		&rc.ID, &rc.Title, &rc.Description, &rc.Minutes, &rc.Cuisine,
-		&rc.Protein, &rc.Ingredients, &rc.Allergens, &rc.UpdatedTs,
-		&rc.Deleted, &rc.RowVersion,
+		&rc.Protein, &rc.Ingredients, &rc.Steps, &rc.Allergens, &rc.CookSource,
+		&rc.UpdatedTs, &rc.Deleted, &rc.RowVersion,
 	)
 	return rc, err
+}
+
+// BackfillCookSource synthesizes cook_source for every already-stored recipe
+// that has none but does carry legacy ingredients/steps text. It connects with
+// the owner/superuser role (which is RLS-exempt) because the pass spans all
+// households at once; the app pool sets app.household_id per request and could
+// not see cross-household rows. Guarded to cook_source = '' so it is idempotent.
+// Invoke once at boot after migrations.
+func BackfillCookSource(ctx context.Context, databaseURL string) error {
+	conn, err := pgx.Connect(ctx, databaseURL)
+	if err != nil {
+		return err
+	}
+	defer conn.Close(ctx)
+
+	const q = `SELECT id, ingredients, steps FROM recipes
+WHERE cook_source = '' AND (ingredients <> '' OR steps <> '')`
+	rows, err := conn.Query(ctx, q)
+	if err != nil {
+		return err
+	}
+	type row struct {
+		id          string
+		ingredients string
+		steps       string
+	}
+	var pending []row
+	for rows.Next() {
+		var r row
+		if err := rows.Scan(&r.id, &r.ingredients, &r.steps); err != nil {
+			rows.Close()
+			return err
+		}
+		pending = append(pending, r)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+
+	for _, r := range pending {
+		src := SynthesizeCookSource(r.ingredients, r.steps)
+		if _, err := conn.Exec(ctx,
+			`UPDATE recipes SET cook_source = $2 WHERE id = $1 AND cook_source = ''`,
+			r.id, src,
+		); err != nil {
+			return err
+		}
+	}
+	return nil
 }

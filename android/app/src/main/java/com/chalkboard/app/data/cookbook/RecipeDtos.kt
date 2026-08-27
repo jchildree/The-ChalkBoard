@@ -4,6 +4,36 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class ParsedIngredientDto(
+    @SerialName("name") val name: String,
+    @SerialName("quantity") val quantity: Double = 0.0,
+    @SerialName("unit") val unit: String = "",
+)
+
+@Serializable
+data class ParsedCookwareDto(
+    @SerialName("name") val name: String,
+    @SerialName("quantity") val quantity: Double = 0.0,
+)
+
+@Serializable
+data class ParsedTimerDto(
+    @SerialName("name") val name: String,
+    @SerialName("seconds") val seconds: Double = 0.0,
+    @SerialName("raw") val raw: String = "",
+)
+
+@Serializable
+data class ParsedRecipeDto(
+    @SerialName("ingredients") val ingredients: List<ParsedIngredientDto> = emptyList(),
+    @SerialName("cookware") val cookware: List<ParsedCookwareDto> = emptyList(),
+    @SerialName("timers") val timers: List<ParsedTimerDto> = emptyList(),
+    @SerialName("steps") val steps: List<String> = emptyList(),
+    @SerialName("metadata") val metadata: Map<String, String> = emptyMap(),
+    @SerialName("servings") val servings: Int = 0,
+)
+
+@Serializable
 data class RecipeDto(
     @SerialName("id") val id: String,
     @SerialName("title") val title: String,
@@ -12,7 +42,10 @@ data class RecipeDto(
     @SerialName("cuisine") val cuisine: String,
     @SerialName("protein") val protein: String,
     @SerialName("ingredients") val ingredients: String,
+    @SerialName("steps") val steps: String = "",
     @SerialName("allergens") val allergens: String,
+    @SerialName("cook_source") val cookSource: String = "",
+    @SerialName("parsed") val parsed: ParsedRecipeDto? = null,
     @SerialName("updated_ts") val updatedTs: Long,
     @SerialName("deleted") val deleted: Boolean,
     @SerialName("row_version") val rowVersion: Long,

@@ -2,6 +2,7 @@ package com.chalkboard.app.data.remote
 
 import com.chalkboard.app.BuildConfig
 import com.chalkboard.app.data.auth.TokenStore
+import com.chalkboard.app.data.sync.PendingMutationCleaner
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -13,7 +14,11 @@ import retrofit2.Retrofit
 
 private val json = Json { ignoreUnknownKeys = true }
 
-fun buildApi(tokenStore: TokenStore, baseUrl: String = "http://10.0.2.2:8080/"): ChalkboardApi {
+fun buildApi(
+    tokenStore: TokenStore,
+    pendingCleaner: PendingMutationCleaner,
+    baseUrl: String = "http://10.0.2.2:8080/",
+): ChalkboardApi {
     val authInterceptor = okhttp3.Interceptor { chain ->
         val token = runBlocking { tokenStore.token.first() }
         val request = if (token != null) {
@@ -23,7 +28,14 @@ fun buildApi(tokenStore: TokenStore, baseUrl: String = "http://10.0.2.2:8080/"):
         } else {
             chain.request()
         }
-        chain.proceed(request)
+        val response = chain.proceed(request)
+        if (response.code == 401) {
+            runBlocking {
+                pendingCleaner.clearAllPending()
+                tokenStore.clear()
+            }
+        }
+        response
     }
 
     val logging = HttpLoggingInterceptor().apply {

@@ -17,6 +17,7 @@ import (
 	"github.com/chalkboard/api/internal/google"
 	"github.com/chalkboard/api/internal/httpapi"
 	"github.com/chalkboard/api/internal/inbox"
+	"github.com/chalkboard/api/internal/recipes"
 	"github.com/chalkboard/api/internal/syncengine"
 )
 
@@ -39,6 +40,10 @@ func run() error {
 		return err
 	}
 
+	if err := recipes.BackfillCookSource(ctx, cfg.DatabaseURL); err != nil {
+		return err
+	}
+
 	pool, err := db.NewPool(ctx, cfg.DatabaseURL, cfg.DBAppRole)
 	if err != nil {
 		return err
@@ -48,7 +53,7 @@ func run() error {
 	store := auth.NewStore(pool)
 	syncStore := syncengine.NewStore(pool)
 
-	apiServer := httpapi.NewServer(pool, store, syncStore)
+	apiServer := httpapi.NewServer(pool, store, syncStore).WithCORSOrigin(cfg.CORSOrigin)
 
 	if cfg.GoogleEnabled() {
 		key := []byte(cfg.GoogleTokenKey)
@@ -74,6 +79,8 @@ func run() error {
 		Addr:              cfg.Addr,
 		Handler:           apiServer.Router(),
 		ReadHeaderTimeout: 5 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 
 	go func() {

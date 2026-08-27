@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.chalkboard.app.BuildConfig
 import com.chalkboard.app.ui.components.ChalkTextField
 import com.chalkboard.app.ui.components.PrimaryButton
 import com.chalkboard.app.ui.components.ScreenScaffold
@@ -26,6 +27,7 @@ fun LoginScreen(
     onLogin: (email: String, password: String) -> Unit,
     onGoToSignup: () -> Unit,
     onGoToAcceptInvite: () -> Unit,
+    onDevLogin: () -> Unit = {},
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -94,6 +96,16 @@ fun LoginScreen(
             modifier = Modifier.heightIn(min = MinTapTarget),
         ) {
             Text("Have an invite? Enter code")
+        }
+
+        if (BuildConfig.DEBUG) {
+            TextButton(
+                onClick = onDevLogin,
+                enabled = !state.loading,
+                modifier = Modifier.heightIn(min = MinTapTarget),
+            ) {
+                Text("Dev admin login")
+            }
         }
     }
 }

@@ -30,6 +30,9 @@ interface WalkEntryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entry: WalkEntry)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entry: WalkEntry)
+
     @Query("SELECT COUNT(*) FROM walk_entries WHERE deleted = 0")
     suspend fun count(): Int
 }

@@ -15,6 +15,7 @@ import (
 
 const maxBodyBytes = 1 << 20 // 1 MiB
 const minPasswordLen = 8
+const maxFieldLen = 255
 
 // uniqueViolation is the Postgres SQLSTATE for a unique constraint violation.
 const uniqueViolation = "23505"
@@ -58,9 +59,9 @@ type acceptInviteRequest struct {
 // mountV1 wires the /v1 auth and invite endpoints onto the router.
 func (s *Server) mountV1(r chi.Router) {
 	r.Route("/v1", func(r chi.Router) {
-		r.Post("/households", s.handleSignup)
-		r.Post("/auth/login", s.handleLogin)
-		r.Post("/invites/accept", s.handleAcceptInvite)
+		r.With(s.authRL.Middleware).Post("/households", s.handleSignup)
+		r.With(s.authRL.Middleware).Post("/auth/login", s.handleLogin)
+		r.With(s.authRL.Middleware).Post("/invites/accept", s.handleAcceptInvite)
 
 		r.Group(func(r chi.Router) {
 			r.Use(s.requireAuth)
@@ -70,6 +71,9 @@ func (s *Server) mountV1(r chi.Router) {
 			r.Post("/calendar/sync", s.handleCalendarSync)
 			r.Post("/projects/sync", s.handleProjectsSync)
 			r.Post("/recipes/sync", s.handleRecipesSync)
+			r.Post("/shopping/aggregate", s.handleShoppingAggregate)
+			r.Get("/shopping/aisles", s.handleGetAisles)
+			r.Put("/shopping/aisles", s.handlePutAisles)
 			r.Post("/requests/sync", s.handleRequestsSync)
 			r.Post("/household/allergens/sync", s.handleAllergensSync)
 			r.Post("/health/logs/sync", s.handleHealthLogsSync)
@@ -81,8 +85,8 @@ func (s *Server) mountV1(r chi.Router) {
 			r.Get("/prices", s.handlePricesList)
 
 			if s.googleEnabled() {
-				r.Get("/google/connect", s.handleGoogleConnect)
-				r.Get("/google/callback", s.handleGoogleCallback)
+				r.Get("/google/connect-url", s.handleGoogleConnectURL)
+				r.Get("/google/status", s.handleGoogleStatus)
 			}
 
 			if s.chalkyEnabled() {
@@ -93,6 +97,10 @@ func (s *Server) mountV1(r chi.Router) {
 				r.Post("/inbox/ocr", s.handleInboxOCR)
 			}
 		})
+
+		if s.googleEnabled() {
+			r.Get("/google/callback", s.handleGoogleCallback)
+		}
 	})
 }
 
@@ -127,6 +135,10 @@ func (s *Server) handleSignup(w http.ResponseWriter, r *http.Request) {
 
 	if householdName == "" || email == "" || displayName == "" || password == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "all fields are required"})
+		return
+	}
+	if len(householdName) > maxFieldLen || len(email) > maxFieldLen || len(displayName) > maxFieldLen {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "field too long"})
 		return
 	}
 	if len(password) < minPasswordLen {
@@ -214,6 +226,10 @@ func (s *Server) handleCreateInvite(w http.ResponseWriter, r *http.Request) {
 
 	email := strings.TrimSpace(req.Email)
 	role := strings.TrimSpace(req.Role)
+	if len(email) > maxFieldLen {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "field too long"})
+		return
+	}
 	if role == "" {
 		role = "adult"
 	}
@@ -245,6 +261,10 @@ func (s *Server) handleAcceptInvite(w http.ResponseWriter, r *http.Request) {
 
 	if code == "" || email == "" || displayName == "" || password == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "all fields are required"})
+		return
+	}
+	if len(code) > maxFieldLen || len(email) > maxFieldLen || len(displayName) > maxFieldLen {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "field too long"})
 		return
 	}
 	if len(password) < minPasswordLen {

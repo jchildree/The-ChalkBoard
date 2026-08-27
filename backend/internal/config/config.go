@@ -10,6 +10,7 @@ type Config struct {
 	Addr        string
 	DatabaseURL string
 	DBAppRole   string
+	CORSOrigin  string
 
 	GoogleClientID     string
 	GoogleClientSecret string
@@ -25,6 +26,7 @@ func Load() (Config, error) {
 		Addr:        getenv("API_ADDR", ":8080"),
 		DatabaseURL: os.Getenv("DATABASE_URL"),
 		DBAppRole:   getenv("DB_APP_ROLE", "chalkboard_app"),
+		CORSOrigin:  getenv("CORS_ORIGIN", "*"),
 
 		GoogleClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
 		GoogleClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),

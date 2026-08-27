@@ -25,6 +25,10 @@ func (s *Server) handlePricesRecord(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &req) {
 		return
 	}
+	if len(req.Observations) > maxObservations {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "too many observations"})
+		return
+	}
 	if err := s.pricing.Record(r.Context(), principal.HouseholdID, req.Observations); err != nil {
 		log.Printf("prices record: %v", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})

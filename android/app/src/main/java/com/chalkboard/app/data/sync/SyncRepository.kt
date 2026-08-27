@@ -46,6 +46,8 @@ import com.chalkboard.app.data.inbox.RequestSyncState
 import com.chalkboard.app.data.inbox.RequestSyncStateDao
 import com.chalkboard.app.data.cookbook.allergen.AllergensDto
 import com.chalkboard.app.data.cookbook.allergen.AllergenPrefs
+import com.chalkboard.app.data.cookbook.allergen.AllergenPendingMutationDao
+import com.chalkboard.app.data.cookbook.allergen.AllergenPendingMutationEntity
 import com.chalkboard.app.data.health.HealthLogsSyncRequest
 import com.chalkboard.app.data.health.HealthLogsSyncState
 import com.chalkboard.app.data.health.HealthLogsSyncStateDao
@@ -67,6 +69,10 @@ import android.util.Base64
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
+interface PendingMutationCleaner {
+    suspend fun clearAllPending()
+}
+
 class SyncRepository(
     private val api: ChalkboardApi,
     private val itemDao: ItemDao,
@@ -87,6 +93,7 @@ class SyncRepository(
     private val requestPendingDao: RequestPendingMutationDao,
     private val requestSyncStateDao: RequestSyncStateDao,
     private val allergenPrefs: AllergenPrefs,
+    private val allergenPendingDao: AllergenPendingMutationDao,
     private val walkDao: WalkEntryDao,
     private val weightDao: WeightEntryDao,
     private val walkPendingDao: WalkPendingMutationDao,
@@ -94,7 +101,24 @@ class SyncRepository(
     private val healthLogsSyncStateDao: HealthLogsSyncStateDao,
     private val now: () -> Long = { System.currentTimeMillis() },
     private val onLocalMutation: () -> Unit = {},
-) {
+) : PendingMutationCleaner {
+    override suspend fun clearAllPending() {
+        pendingDao.clearAll()
+        calendarPendingDao.clearAll()
+        recipePendingDao.clearAll()
+        projectPendingDao.clearAll()
+        requestPendingDao.clearAll()
+        walkPendingDao.clearAll()
+        weightPendingDao.clearAll()
+        syncStateDao.clear()
+        calendarSyncStateDao.clear()
+        projectSyncStateDao.clear()
+        recipeSyncStateDao.clear()
+        requestSyncStateDao.clear()
+        healthLogsSyncStateDao.clear()
+        allergenPendingDao.clearAll()
+    }
+
     val items: Flow<List<ItemEntity>> = itemDao.observeActive()
 
     val calendarEvents: Flow<List<CalendarEvent>> = calendarDao.observeAll()
@@ -127,12 +151,16 @@ class SyncRepository(
         return id
     }
 
-    suspend fun scanReceipt(imageBytes: ByteArray, mediaType: String): List<OcrLineItem> {
-        val b64 = Base64.encodeToString(imageBytes, Base64.NO_WRAP)
-        val resp = api.scanReceipt(OcrRequest(imageBase64 = b64, mediaType = mediaType))
-        val body = resp.body()
-        if (!resp.isSuccessful || body == null) return emptyList()
-        return body.items.map { it.toDomain() }
+    suspend fun scanReceipt(imageBytes: ByteArray, mediaType: String): List<OcrLineItem>? {
+        return try {
+            val b64 = Base64.encodeToString(imageBytes, Base64.NO_WRAP)
+            val resp = api.scanReceipt(OcrRequest(imageBase64 = b64, mediaType = mediaType))
+            val body = resp.body()
+            if (!resp.isSuccessful || body == null) null
+            else body.items.map { it.toDomain() }
+        } catch (e: Exception) {
+            null
+        }
     }
 
     suspend fun rename(id: String, name: String) {
@@ -490,9 +518,11 @@ class SyncRepository(
         description: String = "",
         minutes: Int = 0,
         ingredients: List<String> = emptyList(),
+        steps: List<String> = emptyList(),
         allergens: List<String> = emptyList(),
         cuisine: String = "",
         protein: String = "",
+        cookSource: String = "",
         id: String = UUID.randomUUID().toString(),
     ): String {
         val recipe = RecipeEntity(
@@ -501,9 +531,12 @@ class SyncRepository(
             description = description,
             minutes = minutes,
             ingredients = ingredients,
+            steps = steps,
             allergens = allergens,
             cuisine = cuisine,
             protein = protein,
+            cookSource = cookSource,
+            parsed = null,
             updatedTs = now(),
             deleted = false,
             rowVersion = 0,
@@ -625,10 +658,12 @@ class SyncRepository(
 
     suspend fun toggleAllergen(allergen: String) {
         allergenPrefs.toggle(allergen, now())
+        allergenPendingDao.enqueue()
         onLocalMutation()
     }
 
     suspend fun syncAllergens(): Boolean {
+        if (allergenPendingDao.hasPending() == 0) return true
         val (avoided, updatedTs) = allergenPrefs.snapshot()
         val response = try {
             val resp = api.syncAllergens(AllergensDto(allergens = avoided.joinToString("\n"), updatedTs = updatedTs))
@@ -639,12 +674,13 @@ class SyncRepository(
         }
         val remote = response.allergens.split("\n").filter { it.isNotBlank() }.toSet()
         allergenPrefs.applyRemote(remote, response.updatedTs)
+        allergenPendingDao.clearAll()
         return true
     }
 
     suspend fun logWalk(day: String, miles: Double, id: String = UUID.randomUUID().toString()): String {
         val ts = now()
-        walkDao.insert(WalkEntry(id = id, day = day, miles = miles, loggedAt = ts, updatedTs = ts, deleted = false, rowVersion = 0))
+        walkDao.upsert(WalkEntry(id = id, day = day, miles = miles, loggedAt = ts, updatedTs = ts, deleted = false, rowVersion = 0))
         walkPendingDao.enqueue(WalkPendingMutationEntity(id))
         onLocalMutation()
         return id
@@ -652,7 +688,7 @@ class SyncRepository(
 
     suspend fun logWeight(weightLbs: Double, id: String = UUID.randomUUID().toString()): String {
         val ts = now()
-        weightDao.insert(WeightEntry(id = id, weightLbs = weightLbs, loggedAt = ts, updatedTs = ts, deleted = false, rowVersion = 0))
+        weightDao.upsert(WeightEntry(id = id, weightLbs = weightLbs, loggedAt = ts, updatedTs = ts, deleted = false, rowVersion = 0))
         weightPendingDao.enqueue(WeightPendingMutationEntity(id))
         onLocalMutation()
         return id
@@ -679,11 +715,11 @@ class SyncRepository(
 
         for (dto in response.walks) {
             val local = walkDao.findById(dto.id)
-            if (local == null || dto.updatedTs > local.updatedTs) walkDao.insert(dto.toEntity())
+            if (local == null || dto.updatedTs > local.updatedTs) walkDao.upsert(dto.toEntity())
         }
         for (dto in response.weights) {
             val local = weightDao.findById(dto.id)
-            if (local == null || dto.updatedTs > local.updatedTs) weightDao.insert(dto.toEntity())
+            if (local == null || dto.updatedTs > local.updatedTs) weightDao.upsert(dto.toEntity())
         }
 
         for (id in walkPending) {
@@ -949,9 +985,12 @@ private fun RecipeDto.toEntity() = RecipeEntity(
     description = description,
     minutes = minutes,
     ingredients = ingredients.split("\n").filter { it.isNotBlank() },
+    steps = steps.split("\n").filter { it.isNotBlank() },
     allergens = allergens.split("\n").filter { it.isNotBlank() },
     cuisine = cuisine,
     protein = protein,
+    cookSource = cookSource,
+    parsed = parsed,
     updatedTs = updatedTs,
     deleted = deleted,
     rowVersion = rowVersion,
@@ -965,7 +1004,9 @@ private fun RecipeEntity.toDto() = RecipeDto(
     cuisine = cuisine,
     protein = protein,
     ingredients = ingredients.joinToString("\n"),
+    steps = steps.joinToString("\n"),
     allergens = allergens.joinToString("\n"),
+    cookSource = cookSource,
     updatedTs = updatedTs,
     deleted = deleted,
     rowVersion = 0,

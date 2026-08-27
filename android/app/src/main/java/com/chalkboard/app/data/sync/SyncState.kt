@@ -24,4 +24,7 @@ interface SyncStateDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun save(state: SyncState)
+
+    @Query("DELETE FROM sync_state")
+    suspend fun clear()
 }

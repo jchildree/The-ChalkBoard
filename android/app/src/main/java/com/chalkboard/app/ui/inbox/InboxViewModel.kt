@@ -68,12 +68,21 @@ class InboxViewModel(
     private val _scanning = MutableStateFlow(false)
     val scanning: StateFlow<Boolean> = _scanning.asStateFlow()
 
+    private val _scanError = MutableStateFlow(false)
+    val scanError: StateFlow<Boolean> = _scanError.asStateFlow()
+
     fun scanReceipt(imageBytes: ByteArray, mediaType: String) {
         if (_scanning.value) return
         viewModelScope.launch {
             _scanning.value = true
+            _scanError.value = false
             try {
-                _scanDraft.value = syncRepository.scanReceipt(imageBytes, mediaType)
+                val result = syncRepository.scanReceipt(imageBytes, mediaType)
+                if (result == null) {
+                    _scanError.value = true
+                } else {
+                    _scanDraft.value = result
+                }
             } finally {
                 _scanning.value = false
             }
@@ -97,6 +106,10 @@ class InboxViewModel(
 
     fun clearScanDraft() {
         _scanDraft.value = null
+    }
+
+    fun clearScanError() {
+        _scanError.value = false
     }
 
     fun addPantryItem(name: String, category: String, quantity: Int) {

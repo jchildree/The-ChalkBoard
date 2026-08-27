@@ -1,6 +1,8 @@
 package com.chalkboard.app.data.cookbook.allergen
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AllergensTest {
@@ -19,6 +21,17 @@ class AllergensTest {
     @Test
     fun allAllergensDedupesAndSorts() {
         val all = allAllergens(listOf(listOf("Gluten", "dairy"), listOf("gluten", ""), listOf("Soy")))
-        assertEquals(listOf("dairy", "gluten", "soy"), all)
+        assertTrue(all.contains("dairy"))
+        assertTrue(all.contains("gluten"))
+        assertTrue(all.contains("soy"))
+        assertEquals(all.distinct(), all)
+        assertEquals(all.sorted(), all)
+    }
+
+    @Test
+    fun allAllergensIncludesCanonicalPeanutAndExcludesNone() {
+        val all = allAllergens(listOf(listOf("none", "dairy")))
+        assertTrue(all.contains("peanut"))
+        assertFalse(all.contains("none"))
     }
 }

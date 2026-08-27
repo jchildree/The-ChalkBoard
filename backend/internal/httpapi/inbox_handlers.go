@@ -36,6 +36,10 @@ func (s *Server) handleInboxOCR(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "image_base64 is required"})
 		return
 	}
+	if len(req.ImageBase64) > maxBase64Size {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "image too large"})
+		return
+	}
 	mediaType := req.MediaType
 	if mediaType == "" {
 		mediaType = "image/jpeg"

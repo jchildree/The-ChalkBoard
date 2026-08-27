@@ -59,6 +59,9 @@ interface WalkPendingMutationDao {
 
     @Query("DELETE FROM walk_pending_mutations WHERE walkId = :id")
     suspend fun clear(id: String)
+
+    @Query("DELETE FROM walk_pending_mutations")
+    suspend fun clearAll()
 }
 
 @Entity(tableName = "weight_pending_mutations")
@@ -74,6 +77,9 @@ interface WeightPendingMutationDao {
 
     @Query("DELETE FROM weight_pending_mutations WHERE weightId = :id")
     suspend fun clear(id: String)
+
+    @Query("DELETE FROM weight_pending_mutations")
+    suspend fun clearAll()
 }
 
 @Entity(tableName = "health_logs_sync_state")
@@ -94,4 +100,7 @@ interface HealthLogsSyncStateDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun save(state: HealthLogsSyncState)
+
+    @Query("DELETE FROM health_logs_sync_state")
+    suspend fun clear()
 }

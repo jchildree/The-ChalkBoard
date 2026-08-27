@@ -22,6 +22,9 @@ interface RequestPendingMutationDao {
 
     @Query("DELETE FROM request_pending_mutations WHERE requestId = :id")
     suspend fun clear(id: String)
+
+    @Query("DELETE FROM request_pending_mutations")
+    suspend fun clearAll()
 }
 
 @Entity(tableName = "requests_sync_state")
@@ -41,4 +44,7 @@ interface RequestSyncStateDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun save(state: RequestSyncState)
+
+    @Query("DELETE FROM requests_sync_state")
+    suspend fun clear()
 }

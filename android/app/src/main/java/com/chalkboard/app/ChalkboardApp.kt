@@ -16,8 +16,13 @@ import com.chalkboard.app.data.sync.SyncWorker
 class ChalkboardApp : Application() {
     val database: ChalkboardDatabase by lazy { ChalkboardDatabase.get(this) }
     val tokenStore: TokenStore by lazy { TokenStore(this) }
-    val api: ChalkboardApi by lazy { buildApi(tokenStore) }
-    val authRepository: AuthRepository by lazy { AuthRepository(api, tokenStore) }
+    private val lazyCleaner by lazy {
+        object : com.chalkboard.app.data.sync.PendingMutationCleaner {
+            override suspend fun clearAllPending() = syncRepository.clearAllPending()
+        }
+    }
+    val api: ChalkboardApi by lazy { buildApi(tokenStore, lazyCleaner) }
+    val authRepository: AuthRepository by lazy { AuthRepository(api, tokenStore, lazyCleaner) }
     val pricingRepository: PricingRepository by lazy { PricingRepository(api) }
     val entitlementRepository: EntitlementRepository by lazy { EntitlementRepository(api) }
     val settingsPrefs: SettingsPrefs by lazy { SettingsPrefs(this) }
@@ -43,6 +48,7 @@ class ChalkboardApp : Application() {
             requestPendingDao = database.requestPendingMutationDao(),
             requestSyncStateDao = database.requestSyncStateDao(),
             allergenPrefs = AllergenPrefs(this),
+            allergenPendingDao = database.allergenPendingMutationDao(),
             walkDao = database.walkEntryDao(),
             weightDao = database.weightEntryDao(),
             walkPendingDao = database.walkPendingMutationDao(),

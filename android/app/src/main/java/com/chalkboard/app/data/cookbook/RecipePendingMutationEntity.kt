@@ -22,4 +22,7 @@ interface RecipePendingMutationDao {
 
     @Query("DELETE FROM recipe_pending_mutations WHERE recipeId = :id")
     suspend fun clear(id: String)
+
+    @Query("DELETE FROM recipe_pending_mutations")
+    suspend fun clearAll()
 }

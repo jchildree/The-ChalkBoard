@@ -24,4 +24,7 @@ interface RecipeSyncStateDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun save(state: RecipeSyncState)
+
+    @Query("DELETE FROM recipes_sync_state")
+    suspend fun clear()
 }

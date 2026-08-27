@@ -41,6 +41,8 @@ final class AuthViewModel: ObservableObject {
     }
 
     func logout() {
+        let api = self.api
+        Task { try? await api.logout() }
         tokens.clear()
         isLoggedIn = false
     }

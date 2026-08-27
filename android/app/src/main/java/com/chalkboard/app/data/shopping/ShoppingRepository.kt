@@ -1,0 +1,44 @@
+package com.chalkboard.app.data.shopping
+
+import com.chalkboard.app.data.calendar.CalendarEventDao
+import com.chalkboard.app.data.cookbook.DinnerPinDao
+import com.chalkboard.app.data.inbox.PantryDao
+import com.chalkboard.app.data.remote.ChalkboardApi
+import kotlinx.coroutines.flow.first
+
+class ShoppingRepository(
+    private val api: ChalkboardApi,
+    private val calendarEventDao: CalendarEventDao,
+    private val dinnerPinDao: DinnerPinDao,
+    private val pantryDao: PantryDao,
+) {
+
+    suspend fun aggregate(recipeIds: List<String>, scale: Double): AggregateResponse {
+        val response = api.aggregateShopping(
+            AggregateRequest(recipeIds = recipeIds, scale = scale),
+        )
+        val body = response.body()
+        if (!response.isSuccessful || body == null) {
+            throw ShoppingException("Aggregate failed: ${response.code()}")
+        }
+        return body
+    }
+
+    // CalendarEvent carries no recipe id link, so a real date-range recipe feed is
+    // not possible. Range mode falls back to the single pinned dinner recipe if its
+    // pin timestamp is unavailable; here we return the pinned recipe when the range
+    // is non-empty. See ShoppingViewModel for the user-facing limitation note.
+    suspend fun recipeIdsInRange(startTs: Long, endTs: Long): List<String> {
+        if (startTs > endTs) return emptyList()
+        val eventsInRange = calendarEventDao.getAll().filter { event ->
+            !event.deleted && event.startsAt < endTs && event.endsAt > startTs
+        }
+        if (eventsInRange.isEmpty()) return emptyList()
+        val pinnedId = dinnerPinDao.observe().first()?.recipeId ?: return emptyList()
+        return listOf(pinnedId)
+    }
+
+    suspend fun pantryNames(): List<String> = pantryDao.observeAll().first().map { it.name }
+}
+
+class ShoppingException(message: String) : Exception(message)

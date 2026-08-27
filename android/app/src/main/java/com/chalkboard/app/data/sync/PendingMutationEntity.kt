@@ -22,4 +22,7 @@ interface PendingMutationDao {
 
     @Query("DELETE FROM pending_mutations WHERE itemId = :itemId")
     suspend fun clear(itemId: String)
+
+    @Query("DELETE FROM pending_mutations")
+    suspend fun clearAll()
 }

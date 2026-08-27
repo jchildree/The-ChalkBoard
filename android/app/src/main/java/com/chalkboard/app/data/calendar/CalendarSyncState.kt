@@ -24,4 +24,7 @@ interface CalendarSyncStateDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun save(state: CalendarSyncState)
+
+    @Query("DELETE FROM calendar_sync_state")
+    suspend fun clear()
 }

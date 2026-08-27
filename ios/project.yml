@@ -14,8 +14,12 @@ targets:
     sources:
       - App
       - Theme
+      - Components
       - Networking
       - Auth
+      - Data
+      - Sync
+      - Features
     resources:
       - Resources
     dependencies:
@@ -40,6 +44,7 @@ targets:
       - Tests
     dependencies:
       - target: Chalkboard
+      - package: GRDB
 schemes:
   Chalkboard:
     build:

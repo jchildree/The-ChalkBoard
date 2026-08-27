@@ -34,6 +34,7 @@ data class ChalkyUiState(
         ChatMessage(fromUser = false, text = "Hi, I'm Chalky. Ask me anything about your household."),
     ),
     val sending: Boolean = false,
+    val error: String? = null,
 )
 
 class ChalkyViewModel(
@@ -85,14 +86,22 @@ class ChalkyViewModel(
                 if (response.isSuccessful && body != null) {
                     appendChalky(body.reply)
                 } else {
-                    appendChalky("Sorry, I couldn't reach the server. Please try again.")
+                    _uiState.value = _uiState.value.copy(error = "Couldn't reach server.")
                 }
             } catch (e: Exception) {
-                appendChalky("Sorry, I couldn't reach the server. Please try again.")
+                _uiState.value = _uiState.value.copy(
+                    sending = false,
+                    error = "Couldn't reach server.",
+                )
+                return@launch
             } finally {
                 _uiState.value = _uiState.value.copy(sending = false)
             }
         }
+    }
+
+    fun clearError() {
+        _uiState.value = _uiState.value.copy(error = null)
     }
 
     private fun appendChalky(text: String) {

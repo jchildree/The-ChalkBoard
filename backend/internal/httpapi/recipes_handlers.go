@@ -28,6 +28,10 @@ func (s *Server) handleRecipesSync(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &req) {
 		return
 	}
+	if len(req.Mutations) > maxMutations {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "too many mutations"})
+		return
+	}
 
 	res, err := s.recipes.SyncRecipes(r.Context(), principal.HouseholdID, req.Since, req.Mutations)
 	if err != nil {

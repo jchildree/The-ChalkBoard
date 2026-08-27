@@ -36,6 +36,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chalkboard.app.data.calendar.CalendarEvent
 import com.chalkboard.app.ui.theme.ChalkBorder
@@ -122,7 +125,7 @@ fun CalendarScreen(modifier: Modifier = Modifier) {
             return@Column
         }
 
-        GoogleSyncRow()
+        GoogleSyncRow(viewModel = viewModel)
 
         MonthGrid(
             month = visibleMonth,
@@ -210,7 +213,22 @@ private fun SegmentedControl(selected: Int, options: List<String>, onSelect: (In
 }
 
 @Composable
-private fun GoogleSyncRow() {
+private fun GoogleSyncRow(viewModel: CalendarViewModel) {
+    val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    val connected = state.googleConnected
+
+    val indicatorColor = when (connected) {
+        true -> ChalkSuccess
+        false -> ChalkBorder
+        null -> ChalkBorder
+    }
+    val statusText = when (connected) {
+        true -> "Connected"
+        false -> "Not connected"
+        null -> "Checking..."
+    }
+
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -220,8 +238,15 @@ private fun GoogleSyncRow() {
         Row(
             modifier = Modifier
                 .heightIn(min = MinTapTarget)
-                // ponytail: inert until the backend /v1/google/connect OAuth flow lands.
-                .clickable {}
+                .clickable(enabled = connected != true) {
+                    viewModel.getConnectUrl { url ->
+                        if (url != null) {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                            )
+                        }
+                    }
+                }
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -230,7 +255,7 @@ private fun GoogleSyncRow() {
                 modifier = Modifier
                     .size(8.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(ChalkBorder),
+                    .background(indicatorColor),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -239,12 +264,14 @@ private fun GoogleSyncRow() {
                     color = ChalkInk,
                 )
                 Text(
-                    text = "Not connected",
+                    text = statusText,
                     style = MaterialTheme.typography.labelSmall,
                     color = ChalkPurpleText,
                 )
             }
-            Text(text = ">", color = ChalkPurple, fontSize = 18.sp)
+            if (connected != true) {
+                Text(text = ">", color = ChalkPurple, fontSize = 18.sp)
+            }
         }
     }
 }

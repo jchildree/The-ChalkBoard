@@ -10,27 +10,50 @@ import com.chalkboard.app.data.calendar.CalendarEvent
 import com.chalkboard.app.data.calendar.ScheduledEvent
 import com.chalkboard.app.data.calendar.resolveConflicts
 import com.chalkboard.app.data.sync.SyncRepository
+import com.chalkboard.app.data.remote.ChalkboardApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class CalendarUiState(
     val events: List<CalendarEvent> = emptyList(),
+    val googleConnected: Boolean? = null,
 )
 
 class CalendarViewModel(
     private val syncRepository: SyncRepository,
+    private val api: ChalkboardApi,
 ) : ViewModel() {
 
-    val uiState: StateFlow<CalendarUiState> = syncRepository.calendarEvents
-        .map { CalendarUiState(events = it) }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = CalendarUiState(),
-        )
+    private val _googleConnected = MutableStateFlow<Boolean?>(null)
+
+    val uiState: StateFlow<CalendarUiState> = combine(
+        syncRepository.calendarEvents,
+        _googleConnected,
+    ) { events, connected ->
+        CalendarUiState(events = events, googleConnected = connected)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = CalendarUiState(),
+    )
+
+    init {
+        viewModelScope.launch {
+            try {
+                val resp = api.googleStatus()
+                if (resp.isSuccessful) {
+                    _googleConnected.value = resp.body()?.connected
+                }
+            } catch (_: Exception) {
+                // status is optional; failure leaves indicator as null
+            }
+        }
+    }
 
     fun addEvent(
         title: String,
@@ -94,11 +117,22 @@ class CalendarViewModel(
         }
     }
 
+    fun getConnectUrl(onResult: (String?) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val resp = api.googleConnectUrl()
+                onResult(if (resp.isSuccessful) resp.body()?.url else null)
+            } catch (_: Exception) {
+                onResult(null)
+            }
+        }
+    }
+
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as ChalkboardApp
-                CalendarViewModel(syncRepository = app.syncRepository)
+                CalendarViewModel(syncRepository = app.syncRepository, api = app.api)
             }
         }
     }

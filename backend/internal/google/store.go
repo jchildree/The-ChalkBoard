@@ -76,3 +76,12 @@ func (s *Store) MarkPolled(ctx context.Context, id string, seenLastPolled, now i
 	}
 	return n == 1, nil
 }
+
+// HasAccount reports whether a household has a connected Google account.
+func (s *Store) HasAccount(ctx context.Context, householdID string) (bool, error) {
+	var n int
+	err := s.pool.QueryRow(ctx,
+		"SELECT COUNT(*) FROM google_accounts WHERE household_id = $1",
+		householdID).Scan(&n)
+	return n > 0, err
+}
