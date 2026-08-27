@@ -36,12 +36,13 @@ type Recipe struct {
 	UpdatedTs   int64  `json:"updated_ts"`
 	Deleted     bool   `json:"deleted"`
 	RowVersion  int64  `json:"row_version"`
+	IsCommunity bool   `json:"isCommunity"`
 
 	// Parsed is computed from CookSource on read and never scanned or stored.
 	Parsed *ParsedRecipe `json:"parsed,omitempty"`
 }
 
-const recipeCols = `id, title, description, minutes, cuisine, protein, ingredients, steps, allergens, cook_source, updated_ts, deleted, row_version`
+const recipeCols = `id, title, description, minutes, cuisine, protein, ingredients, steps, allergens, cook_source, updated_ts, deleted, row_version, is_community`
 
 const selectRecipeForUpdate = `
 SELECT ` + recipeCols + `
@@ -172,7 +173,7 @@ func scanRecipe(row scanner) (Recipe, error) {
 	err := row.Scan(
 		&rc.ID, &rc.Title, &rc.Description, &rc.Minutes, &rc.Cuisine,
 		&rc.Protein, &rc.Ingredients, &rc.Steps, &rc.Allergens, &rc.CookSource,
-		&rc.UpdatedTs, &rc.Deleted, &rc.RowVersion,
+		&rc.UpdatedTs, &rc.Deleted, &rc.RowVersion, &rc.IsCommunity,
 	)
 	return rc, err
 }

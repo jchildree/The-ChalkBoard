@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.chalkboard.app.ChalkboardApp
 import com.chalkboard.app.data.cookbook.DedupCandidate
+import com.chalkboard.app.data.cookbook.ImportRecipeResponse
 import com.chalkboard.app.data.cookbook.ImportedRecipeDto
 import com.chalkboard.app.data.cookbook.RecipeImportRepository
 import com.chalkboard.app.data.cookbook.RecipeImportRepositoryImpl
@@ -36,12 +37,11 @@ class ImportRecipeViewModel(
         viewModelScope.launch {
             _state.value = ImportRecipeState.Loading
             try {
-                val imported = repository.importFromUrl(url)
-                val dedup = repository.checkDuplicates(imported.title, imported.ingredients)
-                _state.value = if (dedup.candidates.isEmpty()) {
-                    ImportRecipeState.Ready(imported)
+                val resp = repository.importFromUrl(url)
+                _state.value = if (resp.duplicates.isEmpty()) {
+                    ImportRecipeState.Ready(resp.recipe)
                 } else {
-                    ImportRecipeState.DedupCheck(dedup.candidates, imported)
+                    ImportRecipeState.DedupCheck(resp.duplicates, resp.recipe)
                 }
             } catch (e: Exception) {
                 _state.value = ImportRecipeState.Error(e.message ?: "Unknown error")

@@ -3,14 +3,14 @@ package com.chalkboard.app.data.cookbook
 import com.chalkboard.app.data.remote.ChalkboardApi
 
 interface RecipeImportRepository {
-    suspend fun importFromUrl(url: String): ImportedRecipeDto
+    suspend fun importFromUrl(url: String): ImportRecipeResponse
     suspend fun checkDuplicates(title: String, ingredients: List<String>): DedupResponse
     suspend fun cloneCommunityRecipe(id: String): CommunityRecipeDto
 }
 
 class RecipeImportRepositoryImpl(private val api: ChalkboardApi) : RecipeImportRepository {
 
-    override suspend fun importFromUrl(url: String): ImportedRecipeDto {
+    override suspend fun importFromUrl(url: String): ImportRecipeResponse {
         val resp = api.importRecipe(ImportUrlRequest(url = url))
         if (!resp.isSuccessful) throw Exception("import failed: ${resp.code()}")
         return resp.body() ?: throw Exception("empty import response")

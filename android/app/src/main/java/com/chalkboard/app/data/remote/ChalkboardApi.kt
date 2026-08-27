@@ -28,6 +28,7 @@ import com.chalkboard.app.data.cookbook.CommunityRecipeDto
 import com.chalkboard.app.data.cookbook.DedupCheckRequest
 import com.chalkboard.app.data.cookbook.DedupResponse
 import com.chalkboard.app.data.cookbook.ImportUrlRequest
+import com.chalkboard.app.data.cookbook.ImportRecipeResponse
 import com.chalkboard.app.data.cookbook.ImportedRecipeDto
 import com.chalkboard.app.data.mealplan.MealPlanShoppingListRequest
 import com.chalkboard.app.data.mealplan.MealPlanSyncRequest
@@ -118,7 +119,7 @@ interface ChalkboardApi {
     suspend fun putAisles(@Body request: AislesConf): Response<AislesConf>
 
     @POST("v1/recipes/import")
-    suspend fun importRecipe(@Body request: ImportUrlRequest): Response<ImportedRecipeDto>
+    suspend fun importRecipe(@Body request: ImportUrlRequest): Response<ImportRecipeResponse>
 
     @POST("v1/recipes/dedup-check")
     suspend fun dedupCheck(@Body request: DedupCheckRequest): Response<DedupResponse>

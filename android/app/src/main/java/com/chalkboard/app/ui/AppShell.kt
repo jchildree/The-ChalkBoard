@@ -99,7 +99,7 @@ fun AppShell(onLogout: () -> Unit) {
                     onScanReceipt = { selectTab(Tab.INBOX.route) },
                     onAddDoc = { selectTab(Tab.INBOX.route) },
                     onAddTask = { selectTab(Tab.CALENDAR.route) },
-                    onPlanMeal = { navController.navigate("randomizer") },
+                    onPlanMeal = { selectTab(Tab.MEAL_PLAN.route) },
                     onAddEvent = { selectTab(Tab.CALENDAR.route) },
                 )
             }

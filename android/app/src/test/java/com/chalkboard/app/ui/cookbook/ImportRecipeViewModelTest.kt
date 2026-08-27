@@ -3,6 +3,7 @@ package com.chalkboard.app.ui.cookbook
 import com.chalkboard.app.data.cookbook.CommunityRecipeDto
 import com.chalkboard.app.data.cookbook.DedupCandidate
 import com.chalkboard.app.data.cookbook.DedupResponse
+import com.chalkboard.app.data.cookbook.ImportRecipeResponse
 import com.chalkboard.app.data.cookbook.ImportedRecipeDto
 import com.chalkboard.app.data.cookbook.RecipeImportRepository
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +41,7 @@ class ImportRecipeViewModelTest {
             title = "Banana Bread",
             ingredients = listOf("bananas", "flour", "sugar"),
         )
-        val vm = ImportRecipeViewModel(fakeRepo(importResult = imported, dedupResult = DedupResponse(emptyList())))
+        val vm = ImportRecipeViewModel(fakeRepo(importResult = ImportRecipeResponse(imported, emptyList())))
 
         vm.importFromUrl("https://example.com/recipe")
 
@@ -59,7 +60,7 @@ class ImportRecipeViewModelTest {
         val candidates = listOf(
             DedupCandidate(id = "r1", title = "Banana Loaf", titleSimilarity = 0.85, ingredientOverlap = 0.90),
         )
-        val vm = ImportRecipeViewModel(fakeRepo(importResult = imported, dedupResult = DedupResponse(candidates)))
+        val vm = ImportRecipeViewModel(fakeRepo(importResult = ImportRecipeResponse(imported, candidates)))
 
         vm.importFromUrl("https://example.com/recipe")
 
@@ -99,19 +100,18 @@ class ImportRecipeViewModelTest {
 }
 
 private fun fakeRepo(
-    importResult: ImportedRecipeDto = ImportedRecipeDto("", "", emptyList()),
-    dedupResult: DedupResponse = DedupResponse(emptyList()),
+    importResult: ImportRecipeResponse = ImportRecipeResponse(ImportedRecipeDto("", "", emptyList()), emptyList()),
     cloneResult: CommunityRecipeDto = CommunityRecipeDto(id = "", title = ""),
     shouldThrow: Boolean = false,
 ): RecipeImportRepository = object : RecipeImportRepository {
-    override suspend fun importFromUrl(url: String): ImportedRecipeDto {
+    override suspend fun importFromUrl(url: String): ImportRecipeResponse {
         if (shouldThrow) throw Exception("network error")
         return importResult
     }
 
     override suspend fun checkDuplicates(title: String, ingredients: List<String>): DedupResponse {
         if (shouldThrow) throw Exception("network error")
-        return dedupResult
+        return DedupResponse(emptyList())
     }
 
     override suspend fun cloneCommunityRecipe(id: String): CommunityRecipeDto {

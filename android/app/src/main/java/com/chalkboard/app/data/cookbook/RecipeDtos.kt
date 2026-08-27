@@ -72,11 +72,17 @@ data class ImportedRecipeDto(
 )
 
 @Serializable
+data class ImportRecipeResponse(
+    @SerialName("recipe") val recipe: ImportedRecipeDto,
+    @SerialName("duplicates") val duplicates: List<DedupCandidate> = emptyList(),
+)
+
+@Serializable
 data class DedupCandidate(
     @SerialName("id") val id: String,
     @SerialName("title") val title: String,
-    @SerialName("title_similarity") val titleSimilarity: Double,
-    @SerialName("ingredient_overlap") val ingredientOverlap: Double,
+    @SerialName("titleSimilarity") val titleSimilarity: Double,
+    @SerialName("ingredientOverlap") val ingredientOverlap: Double,
 )
 
 @Serializable
