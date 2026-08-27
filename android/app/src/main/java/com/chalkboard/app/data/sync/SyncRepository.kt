@@ -151,12 +151,16 @@ class SyncRepository(
         return id
     }
 
-    suspend fun scanReceipt(imageBytes: ByteArray, mediaType: String): List<OcrLineItem> {
-        val b64 = Base64.encodeToString(imageBytes, Base64.NO_WRAP)
-        val resp = api.scanReceipt(OcrRequest(imageBase64 = b64, mediaType = mediaType))
-        val body = resp.body()
-        if (!resp.isSuccessful || body == null) return emptyList()
-        return body.items.map { it.toDomain() }
+    suspend fun scanReceipt(imageBytes: ByteArray, mediaType: String): List<OcrLineItem>? {
+        return try {
+            val b64 = Base64.encodeToString(imageBytes, Base64.NO_WRAP)
+            val resp = api.scanReceipt(OcrRequest(imageBase64 = b64, mediaType = mediaType))
+            val body = resp.body()
+            if (!resp.isSuccessful || body == null) null
+            else body.items.map { it.toDomain() }
+        } catch (e: Exception) {
+            null
+        }
     }
 
     suspend fun rename(id: String, name: String) {

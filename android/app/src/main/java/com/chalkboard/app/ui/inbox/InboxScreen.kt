@@ -21,7 +21,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +55,7 @@ fun InboxScreen(modifier: Modifier = Modifier) {
     val scanDraft by viewModel.scanDraft.collectAsState()
     val scanning by viewModel.scanning.collectAsState()
     val priceLabels by viewModel.priceLabels.collectAsState()
+    val scanError by viewModel.scanError.collectAsState()
     val context = LocalContext.current
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
@@ -110,6 +113,21 @@ fun InboxScreen(modifier: Modifier = Modifier) {
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        if (scanError) {
+            LaunchedEffect(Unit) {
+                delay(3000)
+                viewModel.clearScanError()
+            }
+            Text(
+                text = "Could not reach server. Try again.",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+
         Column {
             Text(
                 text = "Inbox",

@@ -85,6 +85,12 @@ interface ChalkboardApi {
     @POST("v1/auth/logout")
     suspend fun logout(): Response<Unit>
 
+    @GET("v1/google/status")
+    suspend fun googleStatus(): Response<GoogleStatusResponse>
+
+    @GET("v1/google/connect-url")
+    suspend fun googleConnectUrl(): Response<GoogleConnectUrlResponse>
+
     @POST("v1/invites")
     suspend fun createInvite(@Body request: CreateInviteRequest): Response<InviteResponse>
 
