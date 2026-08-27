@@ -41,6 +41,7 @@ import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chalkboard.app.data.calendar.CalendarEvent
+import com.chalkboard.app.ui.components.ChalkTopBar
 import com.chalkboard.app.ui.mealplan.MealPlanScreen
 import com.chalkboard.app.ui.theme.ChalkBorder
 import com.chalkboard.app.ui.theme.ChalkInk
@@ -85,7 +86,12 @@ private fun accentFor(event: CalendarEvent): Color = when {
 }
 
 @Composable
-fun CalendarScreen(modifier: Modifier = Modifier) {
+fun CalendarScreen(
+    onOpenChalky: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onLogout: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     val viewModel: CalendarViewModel = viewModel(factory = CalendarViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
 
@@ -98,19 +104,26 @@ fun CalendarScreen(modifier: Modifier = Modifier) {
     val detail = state.events.firstOrNull { it.id == detailId }
     if (detail != null) {
         BackHandler { detailId = null }
-        AppointmentDetail(event = detail, onBack = { detailId = null }, modifier = modifier)
+        AppointmentDetail(
+            event = detail,
+            onBack = { detailId = null },
+            onOpenChalky = onOpenChalky,
+            onOpenSettings = onOpenSettings,
+            onLogout = onLogout,
+            modifier = modifier,
+        )
         return
     }
 
     Column(modifier = modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 0.dp),
         ) {
-            Text(
-                text = "Calendar",
-                style = MaterialTheme.typography.headlineMedium,
-                color = ChalkInk,
+            ChalkTopBar(
+                title = "Calendar",
+                onOpenChalky = onOpenChalky,
+                onOpenSettings = onOpenSettings,
+                onLogout = onLogout,
             )
 
             SegmentedControl(
@@ -537,7 +550,14 @@ private fun AutoShiftedPill() {
 }
 
 @Composable
-private fun AppointmentDetail(event: CalendarEvent, onBack: () -> Unit, modifier: Modifier = Modifier) {
+private fun AppointmentDetail(
+    event: CalendarEvent,
+    onBack: () -> Unit,
+    onOpenChalky: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onLogout: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -545,28 +565,19 @@ private fun AppointmentDetail(event: CalendarEvent, onBack: () -> Unit, modifier
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(
-            text = "< Back",
-            style = MaterialTheme.typography.labelLarge,
-            color = ChalkPurple,
-            modifier = Modifier.clickable(onClick = onBack),
+        ChalkTopBar(
+            title = event.title,
+            onBack = onBack,
+            onOpenChalky = onOpenChalky,
+            onOpenSettings = onOpenSettings,
+            onLogout = onLogout,
         )
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = event.title,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = ChalkInk,
-                    modifier = Modifier.weight(1f),
-                )
-                if (event.autoShifted) AutoShiftedPill()
-            }
-            Text(
-                text = "${dateOf(event.startsAt)} - ${timeLabel(event.startsAt)} to ${timeLabel(event.endsAt)}",
-                style = MaterialTheme.typography.labelMedium,
-                color = ChalkPurple,
-            )
-        }
+        if (event.autoShifted) AutoShiftedPill()
+        Text(
+            text = "${dateOf(event.startsAt)} - ${timeLabel(event.startsAt)} to ${timeLabel(event.endsAt)}",
+            style = MaterialTheme.typography.labelMedium,
+            color = ChalkPurple,
+        )
 
         DetailField("Provider", event.provider)
         DetailField("Driver", event.driver)

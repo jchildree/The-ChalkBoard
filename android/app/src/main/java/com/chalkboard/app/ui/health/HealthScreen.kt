@@ -1,6 +1,7 @@
 package com.chalkboard.app.ui.health
 
 import android.Manifest
+import com.chalkboard.app.ui.components.ChalkTopBar
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -61,7 +62,12 @@ import kotlin.math.roundToInt
 private const val STEP_GOAL = 8000
 
 @Composable
-fun HealthScreen(modifier: Modifier = Modifier) {
+fun HealthScreen(
+    onOpenChalky: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onLogout: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     val viewModel: HealthViewModel = viewModel(factory = HealthViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
 
@@ -76,10 +82,11 @@ fun HealthScreen(modifier: Modifier = Modifier) {
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(
-            text = "Health",
-            style = MaterialTheme.typography.headlineMedium,
-            color = ChalkInk,
+        ChalkTopBar(
+            title = "Health",
+            onOpenChalky = onOpenChalky,
+            onOpenSettings = onOpenSettings,
+            onLogout = onLogout,
         )
 
         StepsCard(

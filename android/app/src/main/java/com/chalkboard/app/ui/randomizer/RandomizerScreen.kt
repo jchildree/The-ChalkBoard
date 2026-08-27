@@ -1,6 +1,7 @@
 package com.chalkboard.app.ui.randomizer
 
 import android.content.Context
+import com.chalkboard.app.ui.components.ChalkTopBar
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -56,7 +57,13 @@ private val proteinFaces = listOf("Chicken", "Beef", "Pork", "Tofu", "Fish", "Be
 private val cooktimeFaces = listOf("Quick", "Medium", "Long")
 
 @Composable
-fun RandomizerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun RandomizerScreen(
+    onBack: () -> Unit,
+    onOpenChalky: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onLogout: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     val viewModel: RandomizerViewModel = viewModel(factory = RandomizerViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
     val hasRecipes by viewModel.hasRecipes.collectAsState()
@@ -70,20 +77,12 @@ fun RandomizerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(
-            text = "< Back",
-            style = MaterialTheme.typography.labelLarge,
-            color = ChalkPurple,
-            modifier = Modifier
-                .heightIn(min = MinTapTarget)
-                .clickable(onClick = onBack)
-                .padding(vertical = 12.dp),
-        )
-
-        Text(
-            text = "What's for dinner?",
-            style = MaterialTheme.typography.headlineSmall,
-            color = ChalkInk,
+        ChalkTopBar(
+            title = "What's for dinner?",
+            onBack = onBack,
+            onOpenChalky = onOpenChalky,
+            onOpenSettings = onOpenSettings,
+            onLogout = onLogout,
         )
         Text(
             text = "Shake your phone or tap Spin.",

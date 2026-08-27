@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import com.chalkboard.app.ui.components.ChalkTopBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,7 +46,13 @@ import com.chalkboard.app.ui.theme.ChalkPurpleWash
 import com.chalkboard.app.ui.theme.MinTapTarget
 
 @Composable
-fun ProjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun ProjectsScreen(
+    onBack: () -> Unit,
+    onOpenChalky: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onLogout: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     val viewModel: ProjectsViewModel = viewModel(factory = ProjectsViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
     var showNewForm by remember { mutableStateOf(false) }
@@ -57,11 +64,12 @@ fun ProjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(
-            text = "< Back",
-            style = MaterialTheme.typography.labelLarge,
-            color = ChalkPurple,
-            modifier = Modifier.clickable(onClick = onBack),
+        ChalkTopBar(
+            title = "Projects",
+            onBack = onBack,
+            onOpenChalky = onOpenChalky,
+            onOpenSettings = onOpenSettings,
+            onLogout = onLogout,
         )
 
         Box(

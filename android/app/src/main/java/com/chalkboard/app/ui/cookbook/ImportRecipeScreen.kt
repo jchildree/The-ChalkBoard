@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import com.chalkboard.app.ui.components.ChalkTopBar
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -50,6 +51,9 @@ fun ImportRecipeScreen(
     onBack: () -> Unit,
     onReady: (ImportedRecipeDto) -> Unit,
     onViewExisting: (String) -> Unit,
+    onOpenChalky: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onLogout: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val viewModel: ImportRecipeViewModel = viewModel(factory = ImportRecipeViewModel.Factory)
@@ -74,16 +78,12 @@ fun ImportRecipeScreen(
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(
-            text = "< Back",
-            style = MaterialTheme.typography.labelLarge,
-            color = ChalkPurple,
-            modifier = Modifier.clickable(onClick = onBack),
-        )
-        Text(
-            text = "Browse & Import",
-            style = MaterialTheme.typography.headlineMedium,
-            color = ChalkInk,
+        ChalkTopBar(
+            title = "Browse & Import",
+            onBack = onBack,
+            onOpenChalky = onOpenChalky,
+            onOpenSettings = onOpenSettings,
+            onLogout = onLogout,
         )
 
         TabRow(selectedTabIndex = selectedTab) {

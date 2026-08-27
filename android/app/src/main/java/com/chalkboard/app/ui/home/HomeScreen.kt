@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,9 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import com.chalkboard.app.ui.components.ChalkTopBar
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -87,62 +85,17 @@ fun HomeScreen(
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = greeting,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = ChalkInk,
-                )
-                Text(
-                    text = "Ready to tackle the day together.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ChalkPurpleText,
-                )
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(MinTapTarget)
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onOpenChalky)
-                        .background(ChalkPurple)
-                        .semantics { contentDescription = "Ask Chalky" },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(text = "C", color = Color.White, fontWeight = FontWeight.ExtraBold)
-                }
-                Box(
-                    modifier = Modifier
-                        .size(MinTapTarget)
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onOpenSettings)
-                        .background(ChalkPurple)
-                        .semantics { contentDescription = "Settings" },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Settings,
-                        contentDescription = null,
-                        tint = Color.White,
-                    )
-                }
-                Text(
-                    text = "Log out",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ChalkPurple,
-                    modifier = Modifier
-                        .padding(start = 8.dp)
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onLogout)
-                        .heightIn(min = MinTapTarget)
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
-                )
-            }
-        }
+        ChalkTopBar(
+            title = greeting,
+            onOpenChalky = onOpenChalky,
+            onOpenSettings = onOpenSettings,
+            onLogout = onLogout,
+        )
+        Text(
+            text = "Ready to tackle the day together.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = ChalkPurpleText,
+        )
 
         DinnerSpinnerCard(onClick = onOpenRandomizer)
 

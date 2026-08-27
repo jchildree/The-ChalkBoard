@@ -53,12 +53,15 @@ import com.chalkboard.app.ui.theme.ChalkInk
 import com.chalkboard.app.ui.theme.ChalkPurple
 import com.chalkboard.app.ui.theme.ChalkPurpleText
 import com.chalkboard.app.ui.theme.ChalkPurpleWash
+import com.chalkboard.app.ui.components.ChalkTopBar
 import com.chalkboard.app.ui.theme.MinTapTarget
 
 @Composable
 fun InboxScreen(
     onOpenProjects: () -> Unit,
     onOpenChalky: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onLogout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: InboxViewModel = viewModel(factory = InboxViewModel.Factory)
@@ -139,18 +142,12 @@ fun InboxScreen(
             )
         }
 
-        Column {
-            Text(
-                text = "Family",
-                style = MaterialTheme.typography.headlineMedium,
-                color = ChalkInk,
-            )
-            Text(
-                text = "Family hub",
-                style = MaterialTheme.typography.bodyMedium,
-                color = ChalkPurpleText,
-            )
-        }
+        ChalkTopBar(
+            title = "Family",
+            onOpenChalky = onOpenChalky,
+            onOpenSettings = onOpenSettings,
+            onLogout = onLogout,
+        )
 
         ProjectCard(onClick = onOpenProjects)
 

@@ -52,6 +52,7 @@ import com.chalkboard.app.data.cookbook.ParsedCookwareDto
 import com.chalkboard.app.data.cookbook.ParsedIngredientDto
 import com.chalkboard.app.data.cookbook.RecipeEntity
 import com.chalkboard.app.data.cookbook.scaleParsed
+import com.chalkboard.app.ui.components.ChalkTopBar
 import com.chalkboard.app.ui.theme.ChalkBorder
 import com.chalkboard.app.ui.theme.ChalkError
 import com.chalkboard.app.ui.theme.ChalkErrorWash
@@ -62,7 +63,14 @@ import com.chalkboard.app.ui.theme.ChalkPurpleWash
 import com.chalkboard.app.ui.theme.MinTapTarget
 
 @Composable
-fun CookbookScreen(onNavigateImport: () -> Unit = {}, modifier: Modifier = Modifier) {
+fun CookbookScreen(
+    onNavigateImport: () -> Unit = {},
+    onNavigateShopping: () -> Unit = {},
+    onOpenChalky: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onLogout: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     val viewModel: CookbookViewModel = viewModel(factory = CookbookViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
     val pendingImport by viewModel.pendingImport.collectAsState()
@@ -128,6 +136,9 @@ fun CookbookScreen(onNavigateImport: () -> Unit = {}, modifier: Modifier = Modif
             },
             onPrev = { if (stepIndex > 0) stepIndex -= 1 },
             onDone = { cooking = null },
+            onOpenChalky = onOpenChalky,
+            onOpenSettings = onOpenSettings,
+            onLogout = onLogout,
             modifier = modifier,
         )
         return
@@ -168,6 +179,9 @@ fun CookbookScreen(onNavigateImport: () -> Unit = {}, modifier: Modifier = Modif
                 editing = false
                 importedPrefill = null
             },
+            onOpenChalky = onOpenChalky,
+            onOpenSettings = onOpenSettings,
+            onLogout = onLogout,
             modifier = modifier,
         )
         return
@@ -192,6 +206,9 @@ fun CookbookScreen(onNavigateImport: () -> Unit = {}, modifier: Modifier = Modif
                 stepIndex = 0
             },
             onBack = { selectedId = null },
+            onOpenChalky = onOpenChalky,
+            onOpenSettings = onOpenSettings,
+            onLogout = onLogout,
             modifier = modifier,
         )
         return
@@ -209,53 +226,55 @@ fun CookbookScreen(onNavigateImport: () -> Unit = {}, modifier: Modifier = Modif
                 .padding(horizontal = 18.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column {
-                Text(
-                    text = "Cookbook",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = ChalkInk,
-                )
-                Text(
-                    text = "What's for dinner?",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ChalkPurpleText,
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "Import",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = ChalkPurple,
-                    modifier = Modifier
-                        .heightIn(min = MinTapTarget)
-                        .clickable(onClick = onNavigateImport)
-                        .padding(horizontal = 8.dp, vertical = 12.dp),
-                )
-                Box {
-                    IconButton(onClick = { showMenu = true }) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = "More options",
-                            tint = ChalkInk,
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = showMenu,
-                        onDismissRequest = { showMenu = false },
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("Export Cookbook") },
-                            onClick = {
-                                showMenu = false
-                                viewModel.exportCookbook()
-                            },
-                        )
-                    }
+        ChalkTopBar(
+            title = "Cookbook",
+            onOpenChalky = onOpenChalky,
+            onOpenSettings = onOpenSettings,
+            onLogout = onLogout,
+        )
+        Text(
+            text = "What's for dinner?",
+            style = MaterialTheme.typography.bodyMedium,
+            color = ChalkPurpleText,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "Shopping list >",
+                style = MaterialTheme.typography.labelLarge,
+                color = ChalkPurple,
+                modifier = Modifier
+                    .heightIn(min = MinTapTarget)
+                    .clickable(onClick = onNavigateShopping)
+                    .padding(horizontal = 8.dp, vertical = 12.dp),
+            )
+            Text(
+                text = "Import",
+                style = MaterialTheme.typography.labelLarge,
+                color = ChalkPurple,
+                modifier = Modifier
+                    .heightIn(min = MinTapTarget)
+                    .clickable(onClick = onNavigateImport)
+                    .padding(horizontal = 8.dp, vertical = 12.dp),
+            )
+            Box {
+                IconButton(onClick = { showMenu = true }) {
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = "More options",
+                        tint = ChalkInk,
+                    )
+                }
+                DropdownMenu(
+                    expanded = showMenu,
+                    onDismissRequest = { showMenu = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Export Cookbook") },
+                        onClick = {
+                            showMenu = false
+                            viewModel.exportCookbook()
+                        },
+                    )
                 }
             }
         }
@@ -435,6 +454,9 @@ private fun RecipeDetail(
     onDelete: () -> Unit,
     onStartCooking: () -> Unit,
     onBack: () -> Unit,
+    onOpenChalky: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onLogout: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val recipe = row.recipe
@@ -446,11 +468,12 @@ private fun RecipeDetail(
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(
-            text = "< Back",
-            style = MaterialTheme.typography.labelLarge,
-            color = ChalkPurple,
-            modifier = Modifier.clickable(onClick = onBack),
+        ChalkTopBar(
+            title = recipe.title,
+            onBack = onBack,
+            onOpenChalky = onOpenChalky,
+            onOpenSettings = onOpenSettings,
+            onLogout = onLogout,
         )
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
@@ -674,6 +697,9 @@ private fun RecipeEditor(
         cookSource: String,
     ) -> Unit,
     onCancel: () -> Unit,
+    onOpenChalky: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onLogout: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var title by remember { mutableStateOf(existing?.title ?: prefill?.title ?: "") }
@@ -695,16 +721,12 @@ private fun RecipeEditor(
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(
-            text = "< Back",
-            style = MaterialTheme.typography.labelLarge,
-            color = ChalkPurple,
-            modifier = Modifier.clickable(onClick = onCancel),
-        )
-        Text(
-            text = if (existing == null) "New recipe" else "Edit recipe",
-            style = MaterialTheme.typography.headlineMedium,
-            color = ChalkInk,
+        ChalkTopBar(
+            title = if (existing == null) "New recipe" else "Edit recipe",
+            onBack = onCancel,
+            onOpenChalky = onOpenChalky,
+            onOpenSettings = onOpenSettings,
+            onLogout = onLogout,
         )
 
         OutlinedTextField(
@@ -814,6 +836,9 @@ private fun CookModeSheet(
     onNext: () -> Unit,
     onPrev: () -> Unit,
     onDone: () -> Unit,
+    onOpenChalky: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onLogout: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -823,16 +848,12 @@ private fun CookModeSheet(
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(
-            text = "Done",
-            style = MaterialTheme.typography.labelLarge,
-            color = ChalkPurple,
-            modifier = Modifier.clickable(onClick = onDone),
-        )
-        Text(
-            text = recipe.title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = ChalkInk,
+        ChalkTopBar(
+            title = recipe.title,
+            onBack = onDone,
+            onOpenChalky = onOpenChalky,
+            onOpenSettings = onOpenSettings,
+            onLogout = onLogout,
         )
 
         if (steps.isEmpty()) {

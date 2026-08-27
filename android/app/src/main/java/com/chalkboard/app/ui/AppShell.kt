@@ -1,9 +1,5 @@
 package com.chalkboard.app.ui
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
@@ -12,7 +8,6 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -41,8 +36,6 @@ import com.chalkboard.app.ui.projects.ProjectsScreen
 import com.chalkboard.app.ui.randomizer.RandomizerScreen
 import com.chalkboard.app.ui.settings.SettingsScreen
 import com.chalkboard.app.ui.shopping.ShoppingScreen
-import com.chalkboard.app.ui.theme.ChalkPurple
-import com.chalkboard.app.ui.theme.MinTapTarget
 import com.chalkboard.app.ui.theme.NavLabelStyle
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
@@ -64,6 +57,9 @@ fun AppShell(onLogout: () -> Unit) {
             restoreState = true
         }
     }
+
+    val chalkyNav = { navController.navigate("chalky") }
+    val settingsNav = { navController.navigate("settings") }
 
     Scaffold(
         bottomBar = {
@@ -90,9 +86,9 @@ fun AppShell(onLogout: () -> Unit) {
             composable(Tab.HOME.route) {
                 HomeScreen(
                     onLogout = onLogout,
-                    onOpenChalky = { navController.navigate("chalky") },
+                    onOpenChalky = chalkyNav,
                     onOpenRandomizer = { navController.navigate("randomizer") },
-                    onOpenSettings = { navController.navigate("settings") },
+                    onOpenSettings = settingsNav,
                     onScanReceipt = { selectTab(Tab.INBOX.route) },
                     onAddDoc = { selectTab(Tab.INBOX.route) },
                     onAddTask = { selectTab(Tab.CALENDAR.route) },
@@ -104,40 +100,48 @@ fun AppShell(onLogout: () -> Unit) {
                 SettingsScreen(onBack = { navController.popBackStack() })
             }
             composable("projects") {
-                ProjectsScreen(onBack = { navController.popBackStack() })
+                ProjectsScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenChalky = chalkyNav,
+                    onOpenSettings = settingsNav,
+                    onLogout = onLogout,
+                )
             }
             composable("randomizer") {
-                RandomizerScreen(onBack = { navController.popBackStack() })
+                RandomizerScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenChalky = chalkyNav,
+                    onOpenSettings = settingsNav,
+                    onLogout = onLogout,
+                )
             }
             composable("chalky") {
                 ChalkyScreen(onBack = { navController.popBackStack() })
             }
             composable("shopping") {
-                ShoppingScreen(onBack = { navController.popBackStack() })
+                ShoppingScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenChalky = chalkyNav,
+                    onOpenSettings = settingsNav,
+                    onLogout = onLogout,
+                )
             }
             composable(Tab.INBOX.route) {
                 InboxScreen(
                     onOpenProjects = { navController.navigate("projects") },
-                    onOpenChalky = { navController.navigate("chalky") },
+                    onOpenChalky = chalkyNav,
+                    onOpenSettings = settingsNav,
+                    onLogout = onLogout,
                 )
             }
             composable(Tab.COOKBOOK.route) {
-                val cookbookViewModel: CookbookViewModel = viewModel(factory = CookbookViewModel.Factory)
-                Column(modifier = Modifier.fillMaxSize()) {
-                    Text(
-                        text = "Shopping list >",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = ChalkPurple,
-                        modifier = Modifier
-                            .heightIn(min = MinTapTarget)
-                            .clickable { navController.navigate("shopping") }
-                            .padding(horizontal = 18.dp, vertical = 12.dp),
-                    )
-                    CookbookScreen(
-                        onNavigateImport = { navController.navigate("import-recipe") },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                CookbookScreen(
+                    onNavigateImport = { navController.navigate("import-recipe") },
+                    onNavigateShopping = { navController.navigate("shopping") },
+                    onOpenChalky = chalkyNav,
+                    onOpenSettings = settingsNav,
+                    onLogout = onLogout,
+                )
             }
             composable("import-recipe") {
                 val cookbookViewModel: CookbookViewModel = viewModel(factory = CookbookViewModel.Factory)
@@ -152,10 +156,25 @@ fun AppShell(onLogout: () -> Unit) {
                         }
                     },
                     onViewExisting = { navController.popBackStack() },
+                    onOpenChalky = chalkyNav,
+                    onOpenSettings = settingsNav,
+                    onLogout = onLogout,
                 )
             }
-            composable(Tab.CALENDAR.route) { CalendarScreen() }
-            composable(Tab.HEALTH.route) { HealthScreen() }
+            composable(Tab.CALENDAR.route) {
+                CalendarScreen(
+                    onOpenChalky = chalkyNav,
+                    onOpenSettings = settingsNav,
+                    onLogout = onLogout,
+                )
+            }
+            composable(Tab.HEALTH.route) {
+                HealthScreen(
+                    onOpenChalky = chalkyNav,
+                    onOpenSettings = settingsNav,
+                    onLogout = onLogout,
+                )
+            }
         }
     }
 }
