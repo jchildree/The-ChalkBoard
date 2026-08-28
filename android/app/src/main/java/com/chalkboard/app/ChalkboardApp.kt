@@ -1,18 +1,23 @@
 package com.chalkboard.app
 
 import android.app.Application
+import android.content.Context
 import com.chalkboard.app.data.ChalkboardDatabase
 import com.chalkboard.app.data.auth.AuthRepository
 import com.chalkboard.app.data.auth.TokenStore
 import com.chalkboard.app.data.billing.EntitlementRepository
-import com.chalkboard.app.data.mealplan.MealPlanRepository
+import com.chalkboard.app.data.cookbook.RecipeSeedLoader
 import com.chalkboard.app.data.cookbook.allergen.AllergenPrefs
+import com.chalkboard.app.data.mealplan.MealPlanRepository
 import com.chalkboard.app.data.pricing.PricingRepository
 import com.chalkboard.app.data.remote.ChalkboardApi
-import com.chalkboard.app.data.settings.SettingsPrefs
 import com.chalkboard.app.data.remote.buildApi
+import com.chalkboard.app.data.settings.SettingsPrefs
 import com.chalkboard.app.data.sync.SyncRepository
 import com.chalkboard.app.data.sync.SyncWorker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class ChalkboardApp : Application() {
     val database: ChalkboardDatabase by lazy { ChalkboardDatabase.get(this) }
@@ -69,5 +74,9 @@ class ChalkboardApp : Application() {
     override fun onCreate() {
         super.onCreate()
         SyncWorker.schedulePeriodic(this)
+        val seedPrefs = getSharedPreferences("chalkboard_seed", Context.MODE_PRIVATE)
+        CoroutineScope(Dispatchers.IO).launch {
+            RecipeSeedLoader(this@ChalkboardApp, database.recipeDao()).seedIfNeeded(seedPrefs)
+        }
     }
 }

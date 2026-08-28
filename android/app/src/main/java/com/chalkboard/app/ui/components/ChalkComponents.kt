@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -41,6 +43,8 @@ import com.chalkboard.app.ui.theme.ChalkBorder
 import com.chalkboard.app.ui.theme.ChalkPurple
 import com.chalkboard.app.ui.theme.ChalkPurpleLight
 import com.chalkboard.app.ui.theme.ChalkPurpleText
+import com.chalkboard.app.ui.theme.ChalkPurpleWash
+import com.chalkboard.app.ui.theme.MinTapTarget
 
 @Composable
 fun PrimaryButton(
@@ -188,5 +192,37 @@ fun ScreenScaffold(
             Spacer(modifier = Modifier.height(24.dp))
         }
         content()
+    }
+}
+
+@Composable
+fun SegmentedControl(selected: Int, options: List<String>, onSelect: (Int) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(ChalkPurpleWash)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        options.forEachIndexed { index, label ->
+            val active = index == selected
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = MinTapTarget)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(if (active) ChalkPurple else Color.Transparent)
+                    .clickable { onSelect(index) }
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = if (active) Color.White else ChalkPurpleText,
+                )
+            }
+        }
     }
 }

@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chalkboard.app.data.calendar.CalendarEvent
 import com.chalkboard.app.ui.components.ChalkTopBar
+import com.chalkboard.app.ui.components.SegmentedControl
 import com.chalkboard.app.ui.mealplan.MealPlanScreen
 import com.chalkboard.app.ui.theme.ChalkBorder
 import com.chalkboard.app.ui.theme.ChalkInk
@@ -202,38 +203,6 @@ fun CalendarScreen(
                 events = state.events,
                 onOpen = { detailId = it },
             )
-        }
-    }
-}
-
-@Composable
-private fun SegmentedControl(selected: Int, options: List<String>, onSelect: (Int) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(ChalkPurpleWash)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        options.forEachIndexed { index, label ->
-            val active = index == selected
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = MinTapTarget)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(if (active) ChalkPurple else Color.Transparent)
-                    .clickable { onSelect(index) }
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = if (active) Color.White else ChalkPurpleText,
-                )
-            }
         }
     }
 }

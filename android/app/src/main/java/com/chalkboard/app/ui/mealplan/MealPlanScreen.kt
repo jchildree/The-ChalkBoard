@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -81,7 +82,7 @@ fun MealPlanScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp),
         ) {
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.widthIn(min = 80.dp))
             DAY_LABELS.forEach { label ->
                 Text(
                     text = label,
@@ -96,13 +97,16 @@ fun MealPlanScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .weight(1f)
                     .padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = mealType.replaceFirstChar { it.uppercase() },
                     style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.weight(1f),
+                    softWrap = false,
+                    maxLines = 1,
+                    modifier = Modifier.widthIn(min = 80.dp),
                 )
                 (0..6).forEach { dayOffset ->
                     val date = state.weekStart.plusDays(dayOffset.toLong())
@@ -116,7 +120,6 @@ fun MealPlanScreen(
                         title = recipe?.title,
                         modifier = Modifier
                             .weight(1f)
-                            .aspectRatio(1f)
                             .padding(2.dp),
                         onClick = { pickerTarget = date to mealType },
                         onLongClick = { entry?.let { vm.removeEntry(it.id) } },
@@ -124,8 +127,6 @@ fun MealPlanScreen(
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
 
         Button(
             onClick = { vm.addToShoppingList(state.weekStart) },

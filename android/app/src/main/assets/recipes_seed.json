@@ -1,0 +1,481 @@
+[
+  {
+    "id": "seed-fallback-classic-tomato-pasta",
+    "title": "Classic Tomato Pasta",
+    "description": "Simple weeknight pasta.",
+    "minutes": 20,
+    "ingredients": [
+      "400g spaghetti",
+      "2 cans crushed tomatoes",
+      "4 cloves garlic",
+      "2 tbsp olive oil",
+      "salt",
+      "pepper",
+      "fresh basil"
+    ],
+    "steps": [
+      "Cook spaghetti according to package directions.",
+      "Saute garlic in olive oil until fragrant.",
+      "Add tomatoes and simmer 10 minutes.",
+      "Toss pasta with sauce and basil."
+    ],
+    "allergens": [
+      "gluten"
+    ],
+    "cuisine": "Italian",
+    "protein": "none",
+    "cookSource": "fallback",
+    "parsed": null,
+    "isCommunity": true,
+    "updatedTs": 0,
+    "deleted": false,
+    "rowVersion": 0
+  },
+  {
+    "id": "seed-fallback-scrambled-eggs",
+    "title": "Scrambled Eggs",
+    "description": "Soft creamy eggs.",
+    "minutes": 10,
+    "ingredients": [
+      "4 eggs",
+      "2 tbsp butter",
+      "2 tbsp milk",
+      "salt",
+      "pepper"
+    ],
+    "steps": [
+      "Whisk eggs with milk, salt, and pepper.",
+      "Melt butter in pan over low heat.",
+      "Add egg mixture and stir gently until just set."
+    ],
+    "allergens": [
+      "egg",
+      "dairy"
+    ],
+    "cuisine": "American",
+    "protein": "egg",
+    "cookSource": "fallback",
+    "parsed": null,
+    "isCommunity": true,
+    "updatedTs": 0,
+    "deleted": false,
+    "rowVersion": 0
+  },
+  {
+    "id": "seed-fallback-chicken-stir-fry",
+    "title": "Chicken Stir Fry",
+    "description": "Quick weeknight stir fry.",
+    "minutes": 25,
+    "ingredients": [
+      "500g chicken breast",
+      "2 cups broccoli",
+      "1 bell pepper",
+      "3 tbsp soy sauce",
+      "1 tbsp sesame oil",
+      "2 cloves garlic",
+      "1 tsp ginger",
+      "rice for serving"
+    ],
+    "steps": [
+      "Slice chicken into thin strips.",
+      "Heat oil in wok over high heat.",
+      "Stir fry chicken until cooked through.",
+      "Add vegetables and stir fry 3 minutes.",
+      "Add soy sauce, garlic, and ginger. Toss and serve over rice."
+    ],
+    "allergens": [
+      "soy"
+    ],
+    "cuisine": "Asian",
+    "protein": "chicken",
+    "cookSource": "fallback",
+    "parsed": null,
+    "isCommunity": true,
+    "updatedTs": 0,
+    "deleted": false,
+    "rowVersion": 0
+  },
+  {
+    "id": "seed-fallback-oatmeal-with-berries",
+    "title": "Oatmeal with Berries",
+    "description": "Healthy breakfast bowl.",
+    "minutes": 10,
+    "ingredients": [
+      "1 cup rolled oats",
+      "2 cups water",
+      "1/2 cup mixed berries",
+      "1 tbsp honey",
+      "pinch of salt"
+    ],
+    "steps": [
+      "Bring water and salt to a boil.",
+      "Add oats and cook 5 minutes stirring occasionally.",
+      "Top with berries and drizzle with honey."
+    ],
+    "allergens": [
+      "gluten"
+    ],
+    "cuisine": "American",
+    "protein": "none",
+    "cookSource": "fallback",
+    "parsed": null,
+    "isCommunity": true,
+    "updatedTs": 0,
+    "deleted": false,
+    "rowVersion": 0
+  },
+  {
+    "id": "seed-fallback-black-bean-tacos",
+    "title": "Black Bean Tacos",
+    "description": "Vegetarian tacos.",
+    "minutes": 20,
+    "ingredients": [
+      "1 can black beans",
+      "8 corn tortillas",
+      "1 avocado",
+      "1/2 cup salsa",
+      "1 lime",
+      "cumin",
+      "garlic powder",
+      "salt"
+    ],
+    "steps": [
+      "Drain and rinse beans. Season with cumin, garlic powder, and salt.",
+      "Warm tortillas in a dry skillet.",
+      "Mash avocado with lime juice.",
+      "Fill tortillas with beans, avocado, and salsa."
+    ],
+    "allergens": [],
+    "cuisine": "Mexican",
+    "protein": "none",
+    "cookSource": "fallback",
+    "parsed": null,
+    "isCommunity": true,
+    "updatedTs": 0,
+    "deleted": false,
+    "rowVersion": 0
+  },
+  {
+    "id": "seed-fallback-greek-salad",
+    "title": "Greek Salad",
+    "description": "Fresh Mediterranean salad.",
+    "minutes": 10,
+    "ingredients": [
+      "1 cucumber",
+      "2 tomatoes",
+      "1/2 red onion",
+      "100g feta cheese",
+      "kalamata olives",
+      "2 tbsp olive oil",
+      "1 tbsp red wine vinegar",
+      "dried oregano",
+      "salt",
+      "pepper"
+    ],
+    "steps": [
+      "Chop cucumber, tomatoes, and red onion.",
+      "Combine in bowl with olives and feta.",
+      "Drizzle with olive oil and vinegar. Season with oregano, salt, and pepper."
+    ],
+    "allergens": [
+      "dairy"
+    ],
+    "cuisine": "Greek",
+    "protein": "dairy",
+    "cookSource": "fallback",
+    "parsed": null,
+    "isCommunity": true,
+    "updatedTs": 0,
+    "deleted": false,
+    "rowVersion": 0
+  },
+  {
+    "id": "seed-fallback-banana-smoothie",
+    "title": "Banana Smoothie",
+    "description": "Quick energizing smoothie.",
+    "minutes": 5,
+    "ingredients": [
+      "2 bananas",
+      "1 cup milk",
+      "1/2 cup yogurt",
+      "1 tbsp honey",
+      "ice"
+    ],
+    "steps": [
+      "Combine all ingredients in blender.",
+      "Blend until smooth.",
+      "Serve immediately."
+    ],
+    "allergens": [
+      "dairy"
+    ],
+    "cuisine": "American",
+    "protein": "dairy",
+    "cookSource": "fallback",
+    "parsed": null,
+    "isCommunity": true,
+    "updatedTs": 0,
+    "deleted": false,
+    "rowVersion": 0
+  },
+  {
+    "id": "seed-fallback-lentil-soup",
+    "title": "Lentil Soup",
+    "description": "Hearty vegetarian soup.",
+    "minutes": 40,
+    "ingredients": [
+      "2 cups red lentils",
+      "1 onion",
+      "3 cloves garlic",
+      "2 carrots",
+      "1 can diced tomatoes",
+      "4 cups vegetable broth",
+      "1 tsp cumin",
+      "1 tsp turmeric",
+      "salt",
+      "pepper",
+      "lemon juice"
+    ],
+    "steps": [
+      "Saute onion and garlic until soft.",
+      "Add carrots and cook 3 minutes.",
+      "Add lentils, tomatoes, broth, and spices.",
+      "Simmer 25 minutes until lentils are tender.",
+      "Finish with lemon juice."
+    ],
+    "allergens": [],
+    "cuisine": "Mediterranean",
+    "protein": "none",
+    "cookSource": "fallback",
+    "parsed": null,
+    "isCommunity": true,
+    "updatedTs": 0,
+    "deleted": false,
+    "rowVersion": 0
+  },
+  {
+    "id": "seed-fallback-pancakes",
+    "title": "Pancakes",
+    "description": "Fluffy weekend pancakes.",
+    "minutes": 20,
+    "ingredients": [
+      "2 cups flour",
+      "2 tbsp sugar",
+      "2 tsp baking powder",
+      "1/2 tsp salt",
+      "2 eggs",
+      "1.5 cups milk",
+      "3 tbsp melted butter"
+    ],
+    "steps": [
+      "Whisk dry ingredients together.",
+      "Mix wet ingredients separately.",
+      "Combine wet and dry until just mixed.",
+      "Cook on greased skillet over medium heat until bubbles form, then flip."
+    ],
+    "allergens": [
+      "egg",
+      "dairy",
+      "gluten"
+    ],
+    "cuisine": "American",
+    "protein": "egg",
+    "cookSource": "fallback",
+    "parsed": null,
+    "isCommunity": true,
+    "updatedTs": 0,
+    "deleted": false,
+    "rowVersion": 0
+  },
+  {
+    "id": "seed-fallback-roasted-vegetables",
+    "title": "Roasted Vegetables",
+    "description": "Simple sheet pan side.",
+    "minutes": 35,
+    "ingredients": [
+      "2 zucchini",
+      "1 bell pepper",
+      "1 red onion",
+      "2 cups cherry tomatoes",
+      "3 tbsp olive oil",
+      "salt",
+      "pepper",
+      "dried thyme"
+    ],
+    "steps": [
+      "Preheat oven to 425F.",
+      "Chop vegetables into uniform pieces.",
+      "Toss with olive oil, salt, pepper, and thyme.",
+      "Roast 25 minutes until caramelized."
+    ],
+    "allergens": [],
+    "cuisine": "Mediterranean",
+    "protein": "none",
+    "cookSource": "fallback",
+    "parsed": null,
+    "isCommunity": true,
+    "updatedTs": 0,
+    "deleted": false,
+    "rowVersion": 0
+  },
+  {
+    "id": "seed-fallback-fried-rice",
+    "title": "Fried Rice",
+    "description": "Classic fried rice.",
+    "minutes": 20,
+    "ingredients": [
+      "3 cups cooked rice (day-old)",
+      "2 eggs",
+      "1 cup frozen peas and carrots",
+      "3 tbsp soy sauce",
+      "2 tbsp sesame oil",
+      "2 green onions",
+      "2 cloves garlic"
+    ],
+    "steps": [
+      "Heat oil in wok over high heat.",
+      "Scramble eggs and set aside.",
+      "Stir fry garlic and vegetables 2 minutes.",
+      "Add rice and stir fry until crispy.",
+      "Add soy sauce, eggs, and green onions."
+    ],
+    "allergens": [
+      "egg",
+      "soy"
+    ],
+    "cuisine": "Asian",
+    "protein": "egg",
+    "cookSource": "fallback",
+    "parsed": null,
+    "isCommunity": true,
+    "updatedTs": 0,
+    "deleted": false,
+    "rowVersion": 0
+  },
+  {
+    "id": "seed-fallback-guacamole",
+    "title": "Guacamole",
+    "description": "Classic avocado dip.",
+    "minutes": 10,
+    "ingredients": [
+      "3 avocados",
+      "1 lime",
+      "1/2 red onion",
+      "1 jalapeno",
+      "2 tbsp cilantro",
+      "salt"
+    ],
+    "steps": [
+      "Mash avocados in a bowl.",
+      "Finely dice onion, jalapeno, and cilantro.",
+      "Mix everything together with lime juice and salt."
+    ],
+    "allergens": [],
+    "cuisine": "Mexican",
+    "protein": "none",
+    "cookSource": "fallback",
+    "parsed": null,
+    "isCommunity": true,
+    "updatedTs": 0,
+    "deleted": false,
+    "rowVersion": 0
+  },
+  {
+    "id": "seed-fallback-baked-salmon",
+    "title": "Baked Salmon",
+    "description": "Simple healthy salmon.",
+    "minutes": 25,
+    "ingredients": [
+      "4 salmon fillets",
+      "2 tbsp olive oil",
+      "2 cloves garlic",
+      "1 lemon",
+      "salt",
+      "pepper",
+      "dill"
+    ],
+    "steps": [
+      "Preheat oven to 400F.",
+      "Place salmon on baking sheet. Drizzle with olive oil.",
+      "Season with garlic, salt, pepper, and dill.",
+      "Bake 15 minutes until flaky. Serve with lemon."
+    ],
+    "allergens": [
+      "fish"
+    ],
+    "cuisine": "American",
+    "protein": "salmon",
+    "cookSource": "fallback",
+    "parsed": null,
+    "isCommunity": true,
+    "updatedTs": 0,
+    "deleted": false,
+    "rowVersion": 0
+  },
+  {
+    "id": "seed-fallback-caprese-salad",
+    "title": "Caprese Salad",
+    "description": "Italian tomato and mozzarella.",
+    "minutes": 10,
+    "ingredients": [
+      "3 large tomatoes",
+      "200g fresh mozzarella",
+      "fresh basil",
+      "3 tbsp olive oil",
+      "balsamic glaze",
+      "salt",
+      "pepper"
+    ],
+    "steps": [
+      "Slice tomatoes and mozzarella into rounds.",
+      "Alternate slices on a plate.",
+      "Tuck basil leaves between slices.",
+      "Drizzle with olive oil and balsamic. Season with salt and pepper."
+    ],
+    "allergens": [],
+    "cuisine": "Italian",
+    "protein": "dairy",
+    "cookSource": "fallback",
+    "parsed": null,
+    "isCommunity": true,
+    "updatedTs": 0,
+    "deleted": false,
+    "rowVersion": 0
+  },
+  {
+    "id": "seed-fallback-chicken-soup",
+    "title": "Chicken Soup",
+    "description": "Classic comfort soup.",
+    "minutes": 45,
+    "ingredients": [
+      "1 whole chicken or 4 thighs",
+      "3 carrots",
+      "3 celery stalks",
+      "1 onion",
+      "4 cloves garlic",
+      "8 cups water",
+      "salt",
+      "pepper",
+      "parsley",
+      "egg noodles"
+    ],
+    "steps": [
+      "Place chicken and water in pot. Bring to boil.",
+      "Add vegetables and simmer 30 minutes.",
+      "Remove chicken, shred, and return to pot.",
+      "Add noodles and cook until tender. Season with salt and pepper."
+    ],
+    "allergens": [
+      "egg",
+      "gluten"
+    ],
+    "cuisine": "American",
+    "protein": "chicken",
+    "cookSource": "fallback",
+    "parsed": null,
+    "isCommunity": true,
+    "updatedTs": 0,
+    "deleted": false,
+    "rowVersion": 0
+  }
+]

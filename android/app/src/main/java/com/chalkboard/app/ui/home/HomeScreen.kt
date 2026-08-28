@@ -55,6 +55,7 @@ fun HomeScreen(
     onOpenChalky: () -> Unit,
     onOpenRandomizer: () -> Unit,
     onOpenSettings: () -> Unit,
+    onViewRecipe: (String) -> Unit,
     onScanReceipt: () -> Unit,
     onAddDoc: () -> Unit,
     onAddTask: () -> Unit,
@@ -99,7 +100,7 @@ fun HomeScreen(
 
         DinnerSpinnerCard(onClick = onOpenRandomizer)
 
-        TonightCard(dinner = tonight)
+        TonightCard(dinner = tonight, onViewRecipe = { id -> onViewRecipe(id) })
 
         SectionLabel("KEEP AN EYE ON")
         if (reminders.isEmpty()) {
@@ -133,7 +134,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun TonightCard(dinner: TonightDinner?, modifier: Modifier = Modifier) {
+private fun TonightCard(dinner: TonightDinner?, onViewRecipe: (String) -> Unit, modifier: Modifier = Modifier) {
     val title = dinner?.title ?: "One-Pan Lemon Chicken"
     val subtitle = if (dinner != null) {
         val allergenNote = if (dinner.allergens.isEmpty()) "allergen-free"
@@ -172,7 +173,7 @@ private fun TonightCard(dinner: TonightDinner?, modifier: Modifier = Modifier) {
                 PillButton(
                     text = "View recipe",
                     filled = true,
-                    onClick = {},
+                    onClick = { dinner?.recipeId?.let(onViewRecipe) },
                     modifier = Modifier.weight(1f),
                 )
                 PillButton(

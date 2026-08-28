@@ -13,6 +13,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -29,6 +30,7 @@ import com.chalkboard.app.ui.chalky.ChalkyScreen
 import com.chalkboard.app.ui.cookbook.CookbookScreen
 import com.chalkboard.app.ui.cookbook.CookbookViewModel
 import com.chalkboard.app.ui.cookbook.ImportRecipeScreen
+import com.chalkboard.app.ui.cookbook.RecipeDetail
 import com.chalkboard.app.ui.health.HealthScreen
 import com.chalkboard.app.ui.home.HomeScreen
 import com.chalkboard.app.ui.inbox.InboxScreen
@@ -51,6 +53,14 @@ fun AppShell(onLogout: () -> Unit) {
     val navController = rememberNavController()
 
     fun selectTab(route: String) {
+        val currentRoute = navController.currentBackStackEntry?.destination?.route
+        if (currentRoute == route) {
+            navController.navigate(route) {
+                popUpTo(route) { inclusive = false }
+                launchSingleTop = true
+            }
+            return
+        }
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
@@ -89,6 +99,7 @@ fun AppShell(onLogout: () -> Unit) {
                     onOpenChalky = chalkyNav,
                     onOpenRandomizer = { navController.navigate("randomizer") },
                     onOpenSettings = settingsNav,
+                    onViewRecipe = { id -> navController.navigate("view-recipe/$id") },
                     onScanReceipt = { selectTab(Tab.INBOX.route) },
                     onAddDoc = { selectTab(Tab.INBOX.route) },
                     onAddTask = { selectTab(Tab.CALENDAR.route) },
@@ -170,6 +181,24 @@ fun AppShell(onLogout: () -> Unit) {
             }
             composable(Tab.HEALTH.route) {
                 HealthScreen(
+                    onOpenChalky = chalkyNav,
+                    onOpenSettings = settingsNav,
+                    onLogout = onLogout,
+                )
+            }
+            composable("view-recipe/{recipeId}") { backStackEntry ->
+                val recipeId = backStackEntry.arguments?.getString("recipeId") ?: return@composable
+                val cookbookViewModel: CookbookViewModel = viewModel(factory = CookbookViewModel.Factory)
+                val state by cookbookViewModel.uiState.collectAsState()
+                val row = state.rows.firstOrNull { it.recipe.id == recipeId } ?: return@composable
+                RecipeDetail(
+                    row = row,
+                    pinned = state.pinnedId == recipeId,
+                    onTogglePin = { cookbookViewModel.togglePin(recipeId) },
+                    onEdit = { navController.popBackStack() },
+                    onDelete = { cookbookViewModel.deleteRecipe(recipeId); navController.popBackStack() },
+                    onStartCooking = { navController.popBackStack() },
+                    onBack = { navController.popBackStack() },
                     onOpenChalky = chalkyNav,
                     onOpenSettings = settingsNav,
                     onLogout = onLogout,

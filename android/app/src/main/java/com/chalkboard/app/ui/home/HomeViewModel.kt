@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 data class TonightDinner(
+    val recipeId: String,
     val title: String,
     val minutes: Int,
     val matchPercent: Int,
@@ -61,7 +62,7 @@ class HomeViewModel(
         val matched = pantryMatch(recipe.ingredients, pantry.map { it.name })
         val percent = if (recipe.ingredients.isEmpty()) 0
         else matched.size * 100 / recipe.ingredients.size
-        TonightDinner(recipe.title, recipe.minutes, percent, recipe.allergens)
+        TonightDinner(recipe.id, recipe.title, recipe.minutes, percent, recipe.allergens)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),

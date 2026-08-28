@@ -446,7 +446,7 @@ private fun RecipeCard(row: RecipeRow, onClick: () -> Unit) {
 }
 
 @Composable
-private fun RecipeDetail(
+internal fun RecipeDetail(
     row: RecipeRow,
     pinned: Boolean,
     onTogglePin: () -> Unit,
