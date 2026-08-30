@@ -3,18 +3,25 @@ package com.chalkboard.app.ui.cookbook
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import com.chalkboard.app.ui.components.ChalkTopBar
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -22,22 +29,26 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.chalkboard.app.data.cookbook.CommunityRecipeDto
 import com.chalkboard.app.data.cookbook.DedupCandidate
 import com.chalkboard.app.data.cookbook.ImportedRecipeDto
-import com.chalkboard.app.data.cookbook.RecipeEntity
+import com.chalkboard.app.ui.components.ChalkTopBar
 import com.chalkboard.app.ui.theme.ChalkBorder
 import com.chalkboard.app.ui.theme.ChalkError
 import com.chalkboard.app.ui.theme.ChalkInk
@@ -51,18 +62,15 @@ fun ImportRecipeScreen(
     onBack: () -> Unit,
     onReady: (ImportedRecipeDto) -> Unit,
     onViewExisting: (String) -> Unit,
-    onOpenChalky: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onOpenChalky: () -> Unit = {},
     onLogout: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val viewModel: ImportRecipeViewModel = viewModel(factory = ImportRecipeViewModel.Factory)
-    val cookbookViewModel: CookbookViewModel = viewModel(factory = CookbookViewModel.Factory)
     val importState by viewModel.state.collectAsState()
-    val cookbookState by cookbookViewModel.uiState.collectAsState()
+    val communityState by viewModel.communityState.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
-
-    val communityRecipes = cookbookState.rows.filter { it.recipe.isCommunity }
 
     when (val s = importState) {
         is ImportRecipeState.Ready -> {
@@ -125,54 +133,179 @@ fun ImportRecipeScreen(
             else -> Unit
         }
 
-        val isLoading = importState is ImportRecipeState.Loading
+        val isCloneLoading = importState is ImportRecipeState.Loading
 
         when (selectedTab) {
             0 -> CommunityTab(
-                recipes = communityRecipes,
-                isLoading = isLoading,
+                state = communityState,
+                isCloneLoading = isCloneLoading,
                 onClone = { viewModel.cloneCommunity(it) },
+                onLoadMore = { viewModel.loadMoreCommunity() },
+                onSearch = { search, cuisine, protein, dietary ->
+                    viewModel.loadCommunity(search, cuisine, protein, dietary)
+                },
+                onFlag = { id -> viewModel.flagRecipe(id) {} },
+                onOpenSettings = onOpenSettings,
             )
             1 -> FromUrlTab(
-                isLoading = isLoading,
+                isLoading = isCloneLoading,
                 onImport = { viewModel.importFromUrl(it) },
             )
         }
     }
 }
 
+private val cuisineOptions = listOf("", "Italian", "Mexican", "Asian", "American", "Mediterranean")
+private val proteinOptions = listOf("", "Chicken", "Beef", "Fish", "Pork", "Vegetarian", "Vegan")
+private val dietaryOptions = listOf("", "Gluten-free", "Dairy-free", "Nut-free", "Low-carb")
+
 @Composable
 private fun CommunityTab(
-    recipes: List<RecipeRow>,
-    isLoading: Boolean,
+    state: CommunityUiState,
+    isCloneLoading: Boolean,
     onClone: (String) -> Unit,
+    onLoadMore: () -> Unit,
+    onSearch: (search: String, cuisine: String, protein: String, dietary: String) -> Unit,
+    onFlag: (String) -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        if (recipes.isEmpty()) {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, ChalkBorder),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = "No community recipes available.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ChalkPurpleText,
-                    modifier = Modifier.padding(16.dp),
-                )
+    var search by remember { mutableStateOf("") }
+    var cuisine by remember { mutableStateOf("") }
+    var protein by remember { mutableStateOf("") }
+    var dietary by remember { mutableStateOf("") }
+
+    if (state is CommunityUiState.Locked) {
+        PlusUpsellCard(onOpenSettings = onOpenSettings)
+        return
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(
+            value = search,
+            onValueChange = {
+                search = it
+                onSearch(it, cuisine, protein, dietary)
+            },
+            placeholder = { Text("Search recipes") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CycleChip(label = "Cuisine", value = cuisine, options = cuisineOptions) {
+                cuisine = it
+                onSearch(search, it, protein, dietary)
             }
-        } else {
-            recipes.forEach { row ->
-                CommunityRecipeCard(
-                    row = row,
-                    isLoading = isLoading,
-                    onClone = { onClone(row.recipe.id) },
+            CycleChip(label = "Protein", value = protein, options = proteinOptions) {
+                protein = it
+                onSearch(search, cuisine, it, dietary)
+            }
+            CycleChip(label = "Dietary", value = dietary, options = dietaryOptions) {
+                dietary = it
+                onSearch(search, cuisine, protein, it)
+            }
+        }
+
+        when (state) {
+            is CommunityUiState.Loading -> {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = ChalkPurple)
+                }
+            }
+            is CommunityUiState.Error -> {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, ChalkError),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = state.message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ChalkError,
+                        modifier = Modifier.padding(14.dp),
+                    )
+                }
+            }
+            is CommunityUiState.Loaded -> {
+                if (state.recipes.isEmpty()) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, ChalkBorder),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = "No community recipes found.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ChalkPurpleText,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                } else {
+                    val listState = rememberLazyListState()
+                    LaunchedEffect(listState) {
+                        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
+                            .collect { lastVisible ->
+                                if (lastVisible != null && lastVisible >= state.recipes.size - 3) {
+                                    onLoadMore()
+                                }
+                            }
+                    }
+                    LazyColumn(
+                        state = listState,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        items(state.recipes, key = { it.id }) { recipe ->
+                            CommunityRecipeCard(
+                                recipe = recipe,
+                                isCloneLoading = isCloneLoading,
+                                onClone = { onClone(recipe.id) },
+                                onFlag = { onFlag(recipe.id) },
+                            )
+                        }
+                        if (state.isLoadingMore) {
+                            item {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    CircularProgressIndicator(color = ChalkPurple)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            else -> Unit
+        }
+    }
+}
+
+@Composable
+private fun CycleChip(
+    label: String,
+    value: String,
+    options: List<String>,
+    onSelect: (String) -> Unit,
+) {
+    val display = if (value.isEmpty()) label else value
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(
+            selected = value.isNotEmpty(),
+            onClick = { expanded = true },
+            label = { Text(display) },
+        )
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(if (option.isEmpty()) "Any" else option) },
+                    onClick = {
+                        onSelect(option)
+                        expanded = false
+                    },
                 )
             }
         }
@@ -181,46 +314,107 @@ private fun CommunityTab(
 
 @Composable
 private fun CommunityRecipeCard(
-    row: RecipeRow,
-    isLoading: Boolean,
+    recipe: CommunityRecipeDto,
+    isCloneLoading: Boolean,
     onClone: () -> Unit,
+    onFlag: () -> Unit,
 ) {
+    var showMenu by remember { mutableStateOf(false) }
+
+    Box {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, ChalkBorder),
+            modifier = Modifier
+                .fillMaxWidth()
+                .pointerInput(Unit) {
+                    detectTapGestures(onLongPress = { showMenu = true })
+                },
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = recipe.title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                )
+                if (recipe.description.isNotBlank()) {
+                    Text(
+                        text = recipe.description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ChalkPurpleText,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = MinTapTarget)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(if (isCloneLoading) ChalkPurpleWash else ChalkPurple)
+                        .clickable(enabled = !isCloneLoading, onClick = onClone)
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "Add to My Cookbook",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = if (isCloneLoading) ChalkPurpleText else Color.White,
+                    )
+                }
+            }
+        }
+
+        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+            DropdownMenuItem(
+                text = { Text("Flag recipe") },
+                onClick = {
+                    showMenu = false
+                    onFlag()
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlusUpsellCard(onOpenSettings: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = ChalkPurpleWash,
         border = BorderStroke(1.dp, ChalkBorder),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = row.recipe.title,
+                text = "Community recipes require ChalkBoard Plus",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = ChalkInk,
             )
-            if (row.recipe.description.isNotBlank()) {
-                Text(
-                    text = row.recipe.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ChalkPurpleText,
-                )
-            }
+            Text(
+                text = "Browse and clone thousands of family recipes shared by Plus members.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = ChalkPurpleText,
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = MinTapTarget)
                     .clip(RoundedCornerShape(22.dp))
-                    .background(if (isLoading) ChalkPurpleWash else ChalkPurple)
-                    .clickable(enabled = !isLoading, onClick = onClone)
+                    .background(ChalkPurple)
+                    .clickable(onClick = onOpenSettings)
                     .padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "Add to My Cookbook",
+                    text = "Upgrade to Plus",
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = if (isLoading) ChalkPurpleText else Color.White,
+                    color = Color.White,
                 )
             }
         }
@@ -310,9 +504,7 @@ private fun DedupBottomSheet(
                             style = MaterialTheme.typography.labelSmall,
                             color = ChalkPurpleText,
                         )
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Box(
                                 modifier = Modifier
                                     .heightIn(min = MinTapTarget)

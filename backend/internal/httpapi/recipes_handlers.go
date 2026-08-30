@@ -164,10 +164,135 @@ func (s *Server) handleExportPDF(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(pdfBytes)
 }
 
+type communityListResponse struct {
+	Recipes    []recipes.Recipe `json:"recipes"`
+	NextCursor string           `json:"next_cursor"`
+}
+
+func (s *Server) handleListCommunity(w http.ResponseWriter, r *http.Request) {
+	principal, ok := PrincipalFrom(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+	ent, err := s.entitlement.Get(r.Context(), principal.HouseholdID)
+	if err != nil {
+		log.Printf("list community entitlement: %v", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+		return
+	}
+	if ent.Plan != "plus" || ent.Status != "active" {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "plus subscription required"})
+		return
+	}
+
+	q := r.URL.Query()
+	search := q.Get("q")
+	cuisine := q.Get("cuisine")
+	protein := q.Get("protein")
+	dietary := q.Get("dietary")
+	cursor := q.Get("cursor")
+	limit := 20
+
+	list, nextCursor, err := s.recipes.ListCommunity(r.Context(), search, cuisine, protein, dietary, cursor, limit)
+	if err != nil {
+		log.Printf("list community: %v", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+		return
+	}
+	if list == nil {
+		list = []recipes.Recipe{}
+	}
+	writeJSON(w, http.StatusOK, communityListResponse{Recipes: list, NextCursor: nextCursor})
+}
+
+type publishCommunityRequest struct {
+	RecipeID string `json:"recipe_id"`
+}
+
+func (s *Server) handlePublishCommunity(w http.ResponseWriter, r *http.Request) {
+	principal, ok := PrincipalFrom(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+	ent, err := s.entitlement.Get(r.Context(), principal.HouseholdID)
+	if err != nil {
+		log.Printf("publish community entitlement: %v", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+		return
+	}
+	if ent.Plan != "plus" || ent.Status != "active" {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "plus subscription required"})
+		return
+	}
+
+	var req publishCommunityRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if req.RecipeID == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "recipe_id is required"})
+		return
+	}
+
+	rc, err := s.recipes.PublishCommunity(r.Context(), principal.HouseholdID, req.RecipeID)
+	if err != nil {
+		msg := err.Error()
+		switch msg {
+		case "not found":
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": msg})
+		case "already community", "recipe must have at least one ingredient", "recipe must have a title":
+			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": msg})
+		default:
+			log.Printf("publish community: %v", err)
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+		}
+		return
+	}
+	writeJSON(w, http.StatusOK, rc)
+}
+
+type flagResponse struct {
+	HiddenGlobally bool `json:"hidden_globally"`
+}
+
+func (s *Server) handleFlagCommunity(w http.ResponseWriter, r *http.Request) {
+	principal, ok := PrincipalFrom(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+
+	id := chi.URLParam(r, "id")
+	if id == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "id is required"})
+		return
+	}
+
+	hidden, err := s.recipes.FlagCommunity(r.Context(), principal.HouseholdID, id)
+	if err != nil {
+		log.Printf("flag community: %v", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+		return
+	}
+	writeJSON(w, http.StatusOK, flagResponse{HiddenGlobally: hidden})
+}
+
 func (s *Server) handleCloneRecipe(w http.ResponseWriter, r *http.Request) {
 	principal, ok := PrincipalFrom(r.Context())
 	if !ok {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+	ent, err := s.entitlement.Get(r.Context(), principal.HouseholdID)
+	if err != nil {
+		log.Printf("clone recipe entitlement: %v", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+		return
+	}
+	if ent.Plan != "plus" || ent.Status != "active" {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "plus subscription required"})
 		return
 	}
 

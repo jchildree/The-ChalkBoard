@@ -12,11 +12,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.chalkboard.app.ChalkboardApp
+import com.chalkboard.app.data.billing.EntitlementRepository
 import com.chalkboard.app.data.cookbook.DinnerPin
 import com.chalkboard.app.data.cookbook.DinnerPinDao
 import com.chalkboard.app.data.cookbook.ImportedRecipeDto
 import com.chalkboard.app.data.cookbook.RecipeDao
 import com.chalkboard.app.data.cookbook.RecipeEntity
+import com.chalkboard.app.data.cookbook.RecipeImportRepositoryImpl
 import com.chalkboard.app.data.cookbook.allergen.AllergenPrefs
 import com.chalkboard.app.data.cookbook.allergen.allAllergens
 import com.chalkboard.app.data.cookbook.allergen.avoidedInRecipe
@@ -52,6 +54,11 @@ sealed interface ExportEvent {
     data object Error : ExportEvent
 }
 
+sealed interface PublishEvent {
+    data object Success : PublishEvent
+    data class Error(val message: String) : PublishEvent
+}
+
 class CookbookViewModel(
     private val recipeDao: RecipeDao,
     private val pantryDao: PantryDao,
@@ -60,10 +67,18 @@ class CookbookViewModel(
     private val allergenPrefs: AllergenPrefs,
     private val api: ChalkboardApi,
     private val appContext: Context,
+    private val importRepository: RecipeImportRepositoryImpl,
+    private val entitlementRepository: EntitlementRepository,
 ) : ViewModel() {
 
     private val _exportEvents = MutableSharedFlow<ExportEvent>(extraBufferCapacity = 1)
     val exportEvents: SharedFlow<ExportEvent> = _exportEvents
+
+    private val _publishEvents = MutableSharedFlow<PublishEvent>(extraBufferCapacity = 1)
+    val publishEvents: SharedFlow<PublishEvent> = _publishEvents
+
+    private val _isPlusActive = MutableStateFlow(false)
+    val isPlusActive: StateFlow<Boolean> = _isPlusActive
 
     val uiState: StateFlow<CookbookUiState> = combine(
         recipeDao.observeAll(),
@@ -103,6 +118,25 @@ class CookbookViewModel(
                 for (recipe in SEED_RECIPES) {
                     recipeDao.upsert(recipe)
                 }
+            }
+        }
+        viewModelScope.launch {
+            val ent = entitlementRepository.get()
+            _isPlusActive.value = ent.plan == "plus" && ent.status == "active"
+        }
+    }
+
+    fun publishToCommunity(recipeId: String) {
+        viewModelScope.launch {
+            try {
+                importRepository.publishToCommunity(recipeId)
+                val entity = uiState.value.rows.find { it.recipe.id == recipeId }?.recipe
+                if (entity != null) {
+                    recipeDao.upsert(entity.copy(isCommunity = true))
+                }
+                _publishEvents.tryEmit(PublishEvent.Success)
+            } catch (e: Exception) {
+                _publishEvents.tryEmit(PublishEvent.Error(e.message ?: "Unknown error"))
             }
         }
     }
@@ -229,7 +263,7 @@ class CookbookViewModel(
                     "Simmer tomatoes with garlic in olive oil.",
                     "Toss pasta in sauce and top with parmesan.",
                 ),
-                allergens = listOf("gluten", "dairy"),
+                allergens = listOf("wheat", "milk"),
                 cuisine = "Italian",
                 protein = "none",
                 updatedTs = 0L,
@@ -247,7 +281,7 @@ class CookbookViewModel(
                     "Shred the chicken and squeeze lime over it.",
                     "Warm tortillas and fill with chicken and onion.",
                 ),
-                allergens = listOf("gluten"),
+                allergens = listOf("wheat"),
                 cuisine = "Mexican",
                 protein = "chicken",
                 updatedTs = 0L,
@@ -282,7 +316,7 @@ class CookbookViewModel(
                     "Combine oats, milk, chia seeds, and honey in a jar.",
                     "Stir well and refrigerate overnight.",
                 ),
-                allergens = listOf("dairy"),
+                allergens = listOf("milk"),
                 cuisine = "American",
                 protein = "none",
                 updatedTs = 0L,
@@ -302,6 +336,8 @@ class CookbookViewModel(
                     allergenPrefs = AllergenPrefs(app),
                     api = app.api,
                     appContext = app.applicationContext,
+                    importRepository = RecipeImportRepositoryImpl(app.api),
+                    entitlementRepository = EntitlementRepository(app.api),
                 )
             }
         }

@@ -24,12 +24,17 @@ import com.chalkboard.app.data.projects.ProjectSyncResponse
 import com.chalkboard.app.data.shopping.AggregateRequest
 import com.chalkboard.app.data.shopping.AggregateResponse
 import com.chalkboard.app.data.shopping.AislesConf
+import com.chalkboard.app.data.cookbook.CommunityListResponse
 import com.chalkboard.app.data.cookbook.CommunityRecipeDto
 import com.chalkboard.app.data.cookbook.DedupCheckRequest
 import com.chalkboard.app.data.cookbook.DedupResponse
+import com.chalkboard.app.data.cookbook.FlagResponse
 import com.chalkboard.app.data.cookbook.ImportUrlRequest
 import com.chalkboard.app.data.cookbook.ImportRecipeResponse
 import com.chalkboard.app.data.cookbook.ImportedRecipeDto
+import com.chalkboard.app.data.cookbook.PublishCommunityRequest
+import com.chalkboard.app.data.cookbook.RecipeDto
+import retrofit2.http.Query
 import com.chalkboard.app.data.mealplan.MealPlanShoppingListRequest
 import com.chalkboard.app.data.mealplan.MealPlanSyncRequest
 import com.chalkboard.app.data.mealplan.MealPlanSyncResponse
@@ -123,6 +128,22 @@ interface ChalkboardApi {
 
     @POST("v1/recipes/dedup-check")
     suspend fun dedupCheck(@Body request: DedupCheckRequest): Response<DedupResponse>
+
+    @GET("v1/recipes/community")
+    suspend fun listCommunityRecipes(
+        @Query("q") search: String = "",
+        @Query("cuisine") cuisine: String = "",
+        @Query("protein") protein: String = "",
+        @Query("dietary") dietary: String = "",
+        @Query("cursor") cursor: String = "",
+        @Query("limit") limit: Int = 20,
+    ): Response<CommunityListResponse>
+
+    @POST("v1/recipes/community")
+    suspend fun publishToCommunity(@Body body: PublishCommunityRequest): Response<RecipeDto>
+
+    @POST("v1/recipes/community/{id}/flag")
+    suspend fun flagCommunityRecipe(@Path("id") id: String): Response<FlagResponse>
 
     @POST("v1/recipes/community/{id}/clone")
     suspend fun cloneCommunityRecipe(@Path("id") id: String): Response<CommunityRecipeDto>

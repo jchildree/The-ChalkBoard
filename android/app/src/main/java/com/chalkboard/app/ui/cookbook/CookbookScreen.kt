@@ -189,9 +189,11 @@ fun CookbookScreen(
 
     if (selected != null) {
         BackHandler { selectedId = null }
+        val isPlusActive by viewModel.isPlusActive.collectAsState()
         RecipeDetail(
             row = selected,
             pinned = state.pinnedId == selected.recipe.id,
+            isPlusActive = isPlusActive,
             onTogglePin = { viewModel.togglePin(selected.recipe.id) },
             onEdit = {
                 editingNew = false
@@ -205,6 +207,7 @@ fun CookbookScreen(
                 cooking = selected.recipe
                 stepIndex = 0
             },
+            onShareToCommunity = { viewModel.publishToCommunity(selected.recipe.id) },
             onBack = { selectedId = null },
             onOpenChalky = onOpenChalky,
             onOpenSettings = onOpenSettings,
@@ -449,10 +452,12 @@ private fun RecipeCard(row: RecipeRow, onClick: () -> Unit) {
 internal fun RecipeDetail(
     row: RecipeRow,
     pinned: Boolean,
+    isPlusActive: Boolean = false,
     onTogglePin: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onStartCooking: () -> Unit,
+    onShareToCommunity: () -> Unit = {},
     onBack: () -> Unit,
     onOpenChalky: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
@@ -678,6 +683,25 @@ internal fun RecipeDetail(
                 )
             }
         }
+
+        if (isPlusActive && !recipe.isCommunity) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MinTapTarget)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(ChalkPurpleWash)
+                    .clickable(onClick = onShareToCommunity)
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Share with Community",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkPurpleText,
+                )
+            }
+        }
     }
 }
 
@@ -829,7 +853,7 @@ private fun RecipeEditor(
 }
 
 @Composable
-private fun CookModeSheet(
+internal fun CookModeSheet(
     recipe: RecipeEntity,
     steps: List<String>,
     stepIndex: Int,
@@ -938,7 +962,7 @@ private fun splitLines(text: String): List<String> =
 private fun splitStepLines(text: String): List<String> =
     text.split("\n").map { it.trim() }.filter { it.isNotEmpty() }
 
-private fun effectiveSteps(recipe: RecipeEntity): List<String> {
+internal fun effectiveSteps(recipe: RecipeEntity): List<String> {
     val parsedSteps = recipe.parsed?.steps
     return if (!parsedSteps.isNullOrEmpty()) parsedSteps else recipe.steps
 }

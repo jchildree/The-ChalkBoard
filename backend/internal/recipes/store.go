@@ -251,6 +251,135 @@ func (s *Store) CloneRecipe(ctx context.Context, householdID string, src Recipe,
 	return out, err
 }
 
+const listCommunitySQL = `
+SELECT ` + recipeCols + `
+FROM recipes
+WHERE is_community = true AND community_hidden = false AND deleted = false
+  AND ($1 = '' OR title ILIKE '%' || $1 || '%')
+  AND ($2 = '' OR cuisine ILIKE $2)
+  AND ($3 = '' OR protein ILIKE $3)
+  AND ($4 = '' OR allergens ILIKE '%' || $4 || '%')
+  AND ($5 = '' OR (updated_ts, id) < (
+      (SELECT updated_ts FROM recipes WHERE id = $5),
+      $5::uuid
+  ))
+ORDER BY updated_ts DESC, id DESC
+LIMIT $6`
+
+// ListCommunity returns community recipes matching the given filters, ordered
+// newest-first. cursor is the id of the last-seen recipe; pass "" for the
+// first page. Returns the id of the last recipe in the result as nextCursor,
+// or "" when there are no more pages.
+func (s *Store) ListCommunity(ctx context.Context, search, cuisine, protein, dietary, cursor string, limit int) ([]Recipe, string, error) {
+	if limit <= 0 || limit > 50 {
+		limit = 20
+	}
+	// fetch limit+1 to detect whether another page exists
+	rows, err := s.pool.Query(ctx, listCommunitySQL, search, cuisine, protein, dietary, cursor, limit+1)
+	if err != nil {
+		return nil, "", err
+	}
+	defer rows.Close()
+
+	var out []Recipe
+	for rows.Next() {
+		rc, err := scanRecipe(rows)
+		if err != nil {
+			return nil, "", err
+		}
+		out = append(out, rc)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, "", err
+	}
+
+	var nextCursor string
+	if len(out) > limit {
+		nextCursor = out[limit-1].ID
+		out = out[:limit]
+	}
+	return out, nextCursor, nil
+}
+
+const selectOwnedRecipeSQL = `
+SELECT ` + recipeCols + `
+FROM recipes WHERE id = $1 AND deleted = false FOR UPDATE`
+
+const publishCommunitySQL = `
+UPDATE recipes SET is_community = true WHERE id = $1`
+
+// PublishCommunity marks a household-owned recipe as a community recipe.
+// Returns an error when the recipe is not found, not owned by the household,
+// already community, or has no ingredients.
+func (s *Store) PublishCommunity(ctx context.Context, householdID, recipeID string) (Recipe, error) {
+	var out Recipe
+	err := db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
+		rc, err := scanRecipe(tx.QueryRow(ctx, selectOwnedRecipeSQL, recipeID))
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errors.New("not found")
+		}
+		if err != nil {
+			return err
+		}
+		if rc.IsCommunity {
+			return errors.New("already community")
+		}
+		if rc.Ingredients == "" {
+			return errors.New("recipe must have at least one ingredient")
+		}
+		if rc.Title == "" {
+			return errors.New("recipe must have a title")
+		}
+		if _, err := tx.Exec(ctx, publishCommunitySQL, recipeID); err != nil {
+			return err
+		}
+		rc.IsCommunity = true
+		out = rc
+		return nil
+	})
+	return out, err
+}
+
+const insertFlagSQL = `
+INSERT INTO community_flags (recipe_id, household_id)
+VALUES ($1, $2)
+ON CONFLICT (recipe_id, household_id) DO NOTHING`
+
+const incrementFlagSQL = `
+UPDATE recipes SET flag_count = flag_count + 1 WHERE id = $1 RETURNING flag_count`
+
+const hideCommunitySQL = `
+UPDATE recipes SET community_hidden = true WHERE id = $1`
+
+// FlagCommunity records a flag against a community recipe.
+// Idempotent per household. Returns true when the recipe crossed the
+// threshold of 10 flags and was globally hidden.
+func (s *Store) FlagCommunity(ctx context.Context, householdID, recipeID string) (bool, error) {
+	var hiddenGlobally bool
+	err := db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, insertFlagSQL, recipeID, householdID)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			// already flagged by this household; idempotent
+			return nil
+		}
+		var flagCount int
+		if err := tx.QueryRow(ctx, incrementFlagSQL, recipeID).Scan(&flagCount); err != nil {
+			return err
+		}
+		if flagCount >= 10 {
+			if _, err := tx.Exec(ctx, hideCommunitySQL, recipeID); err != nil {
+				return err
+			}
+			hiddenGlobally = true
+		}
+		return nil
+	})
+	return hiddenGlobally, err
+}
+
 // BackfillCookSource synthesizes cook_source for every already-stored recipe
 // that has none but does carry legacy ingredients/steps text. It connects with
 // the owner/superuser role (which is RLS-exempt) because the pass spans all

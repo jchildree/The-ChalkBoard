@@ -6,6 +6,9 @@ interface RecipeImportRepository {
     suspend fun importFromUrl(url: String): ImportRecipeResponse
     suspend fun checkDuplicates(title: String, ingredients: List<String>): DedupResponse
     suspend fun cloneCommunityRecipe(id: String): CommunityRecipeDto
+    suspend fun listCommunity(search: String, cuisine: String, protein: String, dietary: String, cursor: String): CommunityListResponse
+    suspend fun publishToCommunity(recipeId: String): RecipeDto
+    suspend fun flagRecipe(id: String): FlagResponse
 }
 
 class RecipeImportRepositoryImpl(private val api: ChalkboardApi) : RecipeImportRepository {
@@ -27,4 +30,25 @@ class RecipeImportRepositoryImpl(private val api: ChalkboardApi) : RecipeImportR
         if (!resp.isSuccessful) throw Exception("clone failed: ${resp.code()}")
         return resp.body() ?: throw Exception("empty clone response")
     }
+
+    override suspend fun listCommunity(search: String, cuisine: String, protein: String, dietary: String, cursor: String): CommunityListResponse {
+        val resp = api.listCommunityRecipes(search = search, cuisine = cuisine, protein = protein, dietary = dietary, cursor = cursor)
+        if (resp.code() == 403) throw ForbiddenException()
+        if (!resp.isSuccessful) throw Exception("list community failed: ${resp.code()}")
+        return resp.body() ?: throw Exception("empty list response")
+    }
+
+    override suspend fun publishToCommunity(recipeId: String): RecipeDto {
+        val resp = api.publishToCommunity(PublishCommunityRequest(recipeId = recipeId))
+        if (!resp.isSuccessful) throw Exception("publish failed: ${resp.code()}")
+        return resp.body() ?: throw Exception("empty publish response")
+    }
+
+    override suspend fun flagRecipe(id: String): FlagResponse {
+        val resp = api.flagCommunityRecipe(id)
+        if (!resp.isSuccessful) throw Exception("flag failed: ${resp.code()}")
+        return resp.body() ?: throw Exception("empty flag response")
+    }
 }
+
+class ForbiddenException : Exception("plus subscription required")

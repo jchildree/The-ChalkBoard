@@ -102,6 +102,22 @@ data class DedupCheckRequest(
 )
 
 @Serializable
+data class CommunityListResponse(
+    @SerialName("recipes") val recipes: List<CommunityRecipeDto>,
+    @SerialName("next_cursor") val nextCursor: String = "",
+)
+
+@Serializable
+data class PublishCommunityRequest(
+    @SerialName("recipe_id") val recipeId: String,
+)
+
+@Serializable
+data class FlagResponse(
+    @SerialName("hidden_globally") val hiddenGlobally: Boolean,
+)
+
+@Serializable
 data class CommunityRecipeDto(
     @SerialName("id") val id: String,
     @SerialName("title") val title: String,
