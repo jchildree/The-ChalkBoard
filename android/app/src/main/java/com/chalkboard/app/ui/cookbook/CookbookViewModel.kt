@@ -1,11 +1,15 @@
 package com.chalkboard.app.ui.cookbook
 
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.core.app.NotificationCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -19,20 +23,26 @@ import com.chalkboard.app.data.cookbook.ImportedRecipeDto
 import com.chalkboard.app.data.cookbook.RecipeDao
 import com.chalkboard.app.data.cookbook.RecipeEntity
 import com.chalkboard.app.data.cookbook.RecipeImportRepositoryImpl
+import com.chalkboard.app.data.cookbook.StepTimer
 import com.chalkboard.app.data.cookbook.allergen.AllergenPrefs
 import com.chalkboard.app.data.cookbook.allergen.allAllergens
 import com.chalkboard.app.data.cookbook.allergen.avoidedInRecipe
+import com.chalkboard.app.data.cookbook.extractTimers
 import com.chalkboard.app.data.cookbook.pantryMatch
 import com.chalkboard.app.data.inbox.PantryDao
 import com.chalkboard.app.data.remote.ChalkboardApi
 import com.chalkboard.app.data.sync.SyncRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class RecipeRow(
@@ -79,6 +89,62 @@ class CookbookViewModel(
 
     private val _isPlusActive = MutableStateFlow(false)
     val isPlusActive: StateFlow<Boolean> = _isPlusActive
+
+    private val _timerState = MutableStateFlow(CookTimerState())
+    val timerState: StateFlow<CookTimerState> = _timerState.asStateFlow()
+
+    private var countdownJob: Job? = null
+
+    fun loadTimersForStep(stepText: String) {
+        countdownJob?.cancel()
+        countdownJob = null
+        _timerState.value = CookTimerState(timers = extractTimers(stepText))
+    }
+
+    fun startNextTimer(context: Context) {
+        val state = _timerState.value
+        val nextIndex = if (state.activeIndex == -1) 0 else state.activeIndex + 1
+        if (nextIndex >= state.timers.size) return
+        countdownJob?.cancel()
+        val timer = state.timers[nextIndex]
+        _timerState.update { it.copy(activeIndex = nextIndex, remainingSeconds = timer.seconds, finished = false) }
+        countdownJob = viewModelScope.launch {
+            var remaining = timer.seconds
+            while (remaining > 0) {
+                delay(1_000)
+                remaining--
+                _timerState.update { it.copy(remainingSeconds = remaining) }
+            }
+            _timerState.update { it.copy(finished = true) }
+            postTimerNotification(context, timer)
+            val hasNext = nextIndex + 1 < _timerState.value.timers.size
+            if (hasNext) startNextTimer(context)
+        }
+    }
+
+    fun resetTimers() {
+        countdownJob?.cancel()
+        countdownJob = null
+        _timerState.update { it.copy(activeIndex = -1, remainingSeconds = 0L, finished = false) }
+    }
+
+    private fun postTimerNotification(context: Context, timer: StepTimer) {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val openIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?: Intent()
+        val pi = PendingIntent.getActivity(
+            context, 0, openIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = NotificationCompat.Builder(context, "cook_timers")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Timer done")
+            .setContentText(timer.label)
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .build()
+        nm.notify(timer.label.hashCode(), notification)
+    }
 
     val uiState: StateFlow<CookbookUiState> = combine(
         recipeDao.observeAll(),

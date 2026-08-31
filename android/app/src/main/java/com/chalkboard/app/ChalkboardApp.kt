@@ -1,6 +1,8 @@
 package com.chalkboard.app
 
 import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
 import com.chalkboard.app.data.ChalkboardDatabase
 import com.chalkboard.app.data.auth.AuthRepository
@@ -73,6 +75,10 @@ class ChalkboardApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(
+            NotificationChannel("cook_timers", "Cooking Timers", NotificationManager.IMPORTANCE_HIGH)
+        )
         SyncWorker.schedulePeriodic(this)
         val seedPrefs = getSharedPreferences("chalkboard_seed", Context.MODE_PRIVATE)
         CoroutineScope(Dispatchers.IO).launch {

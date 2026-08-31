@@ -1,8 +1,13 @@
 package com.chalkboard.app.ui.cookbook
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chalkboard.app.data.cookbook.ParsedCookwareDto
 import com.chalkboard.app.data.cookbook.ParsedIngredientDto
@@ -865,6 +871,14 @@ internal fun CookModeSheet(
     onLogout: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val viewModel: CookbookViewModel = viewModel(factory = CookbookViewModel.Factory)
+    val timerState by viewModel.timerState.collectAsState()
+    val context = LocalContext.current
+
+    val notificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* countdown runs regardless; notification fires only when granted */ }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -898,6 +912,11 @@ internal fun CookModeSheet(
         }
 
         val safeIndex = stepIndex.coerceIn(0, steps.lastIndex)
+
+        LaunchedEffect(safeIndex) {
+            viewModel.loadTimersForStep(steps[safeIndex])
+        }
+
         Text(
             text = "Step ${safeIndex + 1} of ${steps.size}",
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
@@ -915,6 +934,22 @@ internal fun CookModeSheet(
                 modifier = Modifier.padding(18.dp),
             )
         }
+
+        StepTimerSection(
+            state = timerState,
+            onStart = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val granted = ContextCompat.checkSelfPermission(
+                        context, Manifest.permission.POST_NOTIFICATIONS
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (!granted) {
+                        notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
+                viewModel.startNextTimer(context)
+            },
+            onReset = { viewModel.resetTimers() },
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -952,6 +987,117 @@ internal fun CookModeSheet(
                     color = Color.White,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun StepTimerSection(
+    state: CookTimerState,
+    onStart: () -> Unit,
+    onReset: () -> Unit,
+) {
+    if (state.timers.isEmpty()) return
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        state.timers.forEachIndexed { index, timer ->
+            val isActive = state.activeIndex == index
+            val isDone = state.finished && index < state.activeIndex ||
+                state.finished && index == state.activeIndex
+            val isStartable = state.activeIndex == -1 && index == 0 ||
+                !state.finished && state.activeIndex == index - 1 && state.remainingSeconds == 0L
+
+            val chipColor = when {
+                isDone -> Color(0xFF4CAF50)
+                isActive -> ChalkPurple
+                else -> ChalkBorder
+            }
+            val chipText = when {
+                isDone -> "Done"
+                isActive -> {
+                    val m = state.remainingSeconds / 60
+                    val s = state.remainingSeconds % 60
+                    "Running %02d:%02d".format(m, s)
+                }
+                else -> "Waiting"
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, ChalkBorder),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = timer.label,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                            color = ChalkInk,
+                        )
+                        val totalM = timer.seconds / 60
+                        val totalS = timer.seconds % 60
+                        val durationText = when {
+                            totalM > 0 && totalS > 0 -> "${totalM}m ${totalS}s"
+                            totalM > 0 -> "${totalM}m"
+                            else -> "${totalS}s"
+                        }
+                        Text(
+                            text = durationText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChalkPurpleText,
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(chipColor)
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = chipText,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White,
+                        )
+                    }
+
+                    if (isStartable) {
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = MinTapTarget)
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(ChalkPurple)
+                                .clickable(onClick = onStart)
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "Start",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        val showReset = state.activeIndex >= 0 || state.finished
+        if (showReset) {
+            Text(
+                text = "Reset timers",
+                style = MaterialTheme.typography.labelMedium,
+                color = ChalkPurple,
+                modifier = Modifier
+                    .heightIn(min = MinTapTarget)
+                    .clickable(onClick = onReset)
+                    .padding(vertical = 12.dp),
+            )
         }
     }
 }
