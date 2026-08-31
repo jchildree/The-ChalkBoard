@@ -112,6 +112,7 @@ fun ShoppingScreen(
                 aisles = result.aisles.map { it.name to it.items } +
                     if (result.ungrouped.isEmpty()) emptyList() else listOf("Other" to result.ungrouped),
                 struckThrough = state.struckThrough,
+                onToggleStruck = viewModel::toggleStruck,
             )
         }
     }
@@ -274,7 +275,11 @@ private fun GenerateButton(enabled: Boolean, loading: Boolean, onClick: () -> Un
 }
 
 @Composable
-private fun ResultList(aisles: List<Pair<String, List<LineItemDto>>>, struckThrough: Set<String>) {
+private fun ResultList(
+    aisles: List<Pair<String, List<LineItemDto>>>,
+    struckThrough: Set<String>,
+    onToggleStruck: (String) -> Unit,
+) {
     if (aisles.isEmpty()) {
         Text(text = "Nothing to buy.", color = ChalkPurpleText)
         return
@@ -295,7 +300,10 @@ private fun ResultList(aisles: List<Pair<String, List<LineItemDto>>>, struckThro
                     style = MaterialTheme.typography.bodyLarge,
                     color = if (struck) ChalkPurpleText else ChalkInk,
                     textDecoration = if (struck) TextDecoration.LineThrough else TextDecoration.None,
-                    modifier = Modifier.padding(start = 8.dp),
+                    modifier = Modifier
+                        .heightIn(min = MinTapTarget)
+                        .clickable { onToggleStruck(line.name) }
+                        .padding(start = 8.dp, top = 12.dp, bottom = 12.dp),
                 )
             }
         }

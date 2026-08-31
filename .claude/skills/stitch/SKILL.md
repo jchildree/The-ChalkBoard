@@ -48,6 +48,9 @@ Plan N and Plan N+1."
 and wires up. Run it on a branch, commit the stitch fixes separately from the
 plan work so the seam repairs are legible in history.
 
+**If dispatched as a subagent** (e.g. by `orchestrator` between waves), that
+subagent runs on Sonnet 5 at medium effort, same as plan-execution subagents.
+
 ## Which pairs to stitch
 
 - **Sequential plans:** stitch each consecutive numbered pair (01->02,

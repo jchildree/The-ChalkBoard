@@ -100,7 +100,7 @@ fun HomeScreen(
 
         DinnerSpinnerCard(onClick = onOpenRandomizer)
 
-        TonightCard(dinner = tonight, onViewRecipe = { id -> onViewRecipe(id) })
+        TonightCard(dinner = tonight, onViewRecipe = { id -> onViewRecipe(id) }, onSwap = onOpenRandomizer)
 
         SectionLabel("KEEP AN EYE ON")
         if (reminders.isEmpty()) {
@@ -134,7 +134,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun TonightCard(dinner: TonightDinner?, onViewRecipe: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun TonightCard(dinner: TonightDinner?, onViewRecipe: (String) -> Unit, onSwap: () -> Unit, modifier: Modifier = Modifier) {
     val title = dinner?.title ?: "One-Pan Lemon Chicken"
     val subtitle = if (dinner != null) {
         val allergenNote = if (dinner.allergens.isEmpty()) "allergen-free"
@@ -179,7 +179,7 @@ private fun TonightCard(dinner: TonightDinner?, onViewRecipe: (String) -> Unit, 
                 PillButton(
                     text = "Swap",
                     filled = false,
-                    onClick = {},
+                    onClick = onSwap,
                 )
             }
         }

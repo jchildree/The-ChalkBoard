@@ -14,6 +14,7 @@ cache_key: "parallel-wave-planning-1.0"
 dependencies:
   - writing-plans
   - executing-plans
+  - orchestrator
 disable-model-invocation: false
 description: >
   Use when you have a whole project idea or spec and need to break it into
@@ -189,19 +190,23 @@ After saving all plans + the index:
 > `docs/superpowers/plans/`. Each plan is budgeted to ~100k execution tokens.
 > Two execution options:
 >
-> 1. **Subagent-Driven (recommended)** -- one subagent per plan, dispatched in
->    parallel within each wave, reviewed at each wave boundary. Use
->    `superpowers:subagent-driven-development`.
+> 1. **Orchestrator (recommended)** -- use the `orchestrator` skill. It runs
+>    one subagent per plan (Sonnet 5, medium effort), dispatched in parallel
+>    within each wave, stitches every wave boundary as it goes, and clears its
+>    own context between waves so long multi-wave runs don't compact.
 > 2. **Inline** -- execute plans one at a time in-session using
 >    `superpowers:executing-plans`.
 >
-> After each wave (or the whole run), run the `stitch` skill on each adjacent
-> plan pair to verify the seams executed cleanly.
+> If executing manually rather than via `orchestrator`, still run `stitch` on
+> each adjacent plan pair after every wave, and pin subagents to Sonnet 5 at
+> medium effort.
 >
 > Which approach?"
 
 ## Remember
 
+- Any subagent this skill or its execution handoff dispatches runs on
+  Sonnet 5 at medium effort -- see `orchestrator` for how that's pinned.
 - One project idea in, many wave-sized plans out.
 - ~100k execution tokens per plan is the whole point -- size to it.
 - Same-wave plans own disjoint files; the collision rule is binding.

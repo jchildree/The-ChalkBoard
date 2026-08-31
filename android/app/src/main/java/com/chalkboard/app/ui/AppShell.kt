@@ -1,5 +1,7 @@
 package com.chalkboard.app.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
@@ -7,6 +9,7 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -15,9 +18,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.chalkboard.app.data.cookbook.RecipeEntity
+import com.chalkboard.app.ui.cookbook.CookModeSheet
+import com.chalkboard.app.ui.cookbook.effectiveSteps
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -190,14 +200,46 @@ fun AppShell(onLogout: () -> Unit) {
                 val recipeId = backStackEntry.arguments?.getString("recipeId") ?: return@composable
                 val cookbookViewModel: CookbookViewModel = viewModel(factory = CookbookViewModel.Factory)
                 val state by cookbookViewModel.uiState.collectAsState()
-                val row = state.rows.firstOrNull { it.recipe.id == recipeId } ?: return@composable
+                val row = state.rows.firstOrNull { it.recipe.id == recipeId }
+                var cooking by remember { mutableStateOf(false) }
+                var cookStep by remember { mutableStateOf(0) }
+
+                if (row == null) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                    return@composable
+                }
+
+                if (cooking) {
+                    val steps = effectiveSteps(row.recipe)
+                    CookModeSheet(
+                        recipe = row.recipe,
+                        steps = steps,
+                        stepIndex = cookStep,
+                        onNext = { if (cookStep >= steps.lastIndex) cooking = false else cookStep++ },
+                        onPrev = { if (cookStep > 0) cookStep-- },
+                        onDone = { cooking = false },
+                        onOpenChalky = chalkyNav,
+                        onOpenSettings = settingsNav,
+                        onLogout = onLogout,
+                    )
+                    return@composable
+                }
+
                 RecipeDetail(
                     row = row,
                     pinned = state.pinnedId == recipeId,
                     onTogglePin = { cookbookViewModel.togglePin(recipeId) },
-                    onEdit = { navController.popBackStack() },
+                    onEdit = {
+                        navController.navigate(Tab.COOKBOOK.route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
                     onDelete = { cookbookViewModel.deleteRecipe(recipeId); navController.popBackStack() },
-                    onStartCooking = { navController.popBackStack() },
+                    onStartCooking = { cooking = true },
                     onBack = { navController.popBackStack() },
                     onOpenChalky = chalkyNav,
                     onOpenSettings = settingsNav,

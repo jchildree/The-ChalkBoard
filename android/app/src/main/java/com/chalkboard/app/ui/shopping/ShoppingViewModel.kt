@@ -61,6 +61,12 @@ class ShoppingViewModel(
         _uiState.value = _uiState.value.copy(rangeStartTs = startTs, rangeEndTs = endTs)
     }
 
+    fun toggleStruck(name: String) {
+        val current = _uiState.value.struckThrough
+        val next = if (current.contains(name)) current - name else current + name
+        _uiState.value = _uiState.value.copy(struckThrough = next)
+    }
+
     fun setScale(scale: Double) {
         _uiState.value = _uiState.value.copy(scale = scale)
     }
