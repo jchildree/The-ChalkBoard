@@ -21,6 +21,7 @@ data class RecipeEntity(
     val protein: String,
     val cookSource: String = "",
     val parsed: ParsedRecipeDto? = null,
+    val isCommunity: Boolean = false,
     val updatedTs: Long,
     val deleted: Boolean,
     val rowVersion: Long,

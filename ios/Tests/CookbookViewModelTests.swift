@@ -5,7 +5,7 @@ import XCTest
 final class CookbookViewModelTests: XCTestCase {
 
     private func makeVM(pantry: [String] = []) throws -> CookbookViewModel {
-        let db = try AppDatabase.inMemory(migrations: [AppDatabase.recipesMigration, CookbookSchema.migration])
+        let db = try AppDatabase.inMemory(migrations: [AppDatabase.recipesMigration, AppDatabase.recipesCommunityMigration, CookbookSchema.migration])
         let repo = RecipeSyncRepository(db: db, api: ApiClient(tokens: InMemoryTokenStore()))
         let pins = DinnerPinStore(db: db)
         let prefs = AllergenPrefs(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
@@ -39,7 +39,7 @@ final class CookbookViewModelTests: XCTestCase {
     }
 
     func testTogglePinWritesDinnerPin() throws {
-        let db = try AppDatabase.inMemory(migrations: [AppDatabase.recipesMigration, CookbookSchema.migration])
+        let db = try AppDatabase.inMemory(migrations: [AppDatabase.recipesMigration, AppDatabase.recipesCommunityMigration, CookbookSchema.migration])
         let repo = RecipeSyncRepository(db: db, api: ApiClient(tokens: InMemoryTokenStore()))
         let pins = DinnerPinStore(db: db)
         let prefs = AllergenPrefs(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)

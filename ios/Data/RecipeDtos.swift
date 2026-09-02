@@ -41,7 +41,37 @@ struct RecipeDto: Codable, Equatable {
     var updatedTs: Int64 = 0
     var deleted: Bool = false
     var rowVersion: Int64 = 0
+    var isCommunity: Bool = false
 }
+
+struct ImportRecipeRequest: Encodable {
+    let cookSource: String
+    let title: String
+    let ingredients: [String]
+}
+
+struct ImportedRecipeDto: Decodable {
+    let cookSource: String
+    let title: String
+    let ingredients: [String]
+}
+
+struct DedupCheckRequest: Encodable {
+    let title: String
+    let ingredients: [String]
+}
+
+struct DedupCandidate: Decodable {
+    let id: String
+    let title: String
+    let titleSimilarity: Double
+    let ingredientOverlap: Double
+}
+
+struct DedupResponse: Decodable {
+    let candidates: [DedupCandidate]
+}
+
 
 struct RecipeSyncRequest: Encodable {
     let since: Int64

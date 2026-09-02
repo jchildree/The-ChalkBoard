@@ -1,17 +1,25 @@
 package com.chalkboard.app
 
 import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
 import com.chalkboard.app.data.ChalkboardDatabase
 import com.chalkboard.app.data.auth.AuthRepository
 import com.chalkboard.app.data.auth.TokenStore
 import com.chalkboard.app.data.billing.EntitlementRepository
+import com.chalkboard.app.data.cookbook.RecipeSeedLoader
 import com.chalkboard.app.data.cookbook.allergen.AllergenPrefs
+import com.chalkboard.app.data.mealplan.MealPlanRepository
 import com.chalkboard.app.data.pricing.PricingRepository
 import com.chalkboard.app.data.remote.ChalkboardApi
-import com.chalkboard.app.data.settings.SettingsPrefs
 import com.chalkboard.app.data.remote.buildApi
+import com.chalkboard.app.data.settings.SettingsPrefs
 import com.chalkboard.app.data.sync.SyncRepository
 import com.chalkboard.app.data.sync.SyncWorker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class ChalkboardApp : Application() {
     val database: ChalkboardDatabase by lazy { ChalkboardDatabase.get(this) }
@@ -26,6 +34,13 @@ class ChalkboardApp : Application() {
     val pricingRepository: PricingRepository by lazy { PricingRepository(api) }
     val entitlementRepository: EntitlementRepository by lazy { EntitlementRepository(api) }
     val settingsPrefs: SettingsPrefs by lazy { SettingsPrefs(this) }
+    val mealPlanRepository: MealPlanRepository by lazy {
+        MealPlanRepository(
+            api = api,
+            entryDao = database.mealPlanEntryDao(),
+            syncStateDao = database.mealPlanSyncStateDao(),
+        )
+    }
 
     val syncRepository: SyncRepository by lazy {
         SyncRepository(
@@ -60,6 +75,14 @@ class ChalkboardApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(
+            NotificationChannel("cook_timers", "Cooking Timers", NotificationManager.IMPORTANCE_HIGH)
+        )
         SyncWorker.schedulePeriodic(this)
+        val seedPrefs = getSharedPreferences("chalkboard_seed", Context.MODE_PRIVATE)
+        CoroutineScope(Dispatchers.IO).launch {
+            RecipeSeedLoader(this@ChalkboardApp, database.recipeDao()).seedIfNeeded(seedPrefs)
+        }
     }
 }

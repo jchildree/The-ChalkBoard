@@ -46,6 +46,7 @@ data class RecipeDto(
     @SerialName("allergens") val allergens: String,
     @SerialName("cook_source") val cookSource: String = "",
     @SerialName("parsed") val parsed: ParsedRecipeDto? = null,
+    @SerialName("is_community") val isCommunity: Boolean = false,
     @SerialName("updated_ts") val updatedTs: Long,
     @SerialName("deleted") val deleted: Boolean,
     @SerialName("row_version") val rowVersion: Long,
@@ -61,4 +62,72 @@ data class RecipeSyncRequest(
 data class RecipeSyncResponse(
     @SerialName("cursor") val cursor: Long,
     @SerialName("recipes") val recipes: List<RecipeDto>,
+)
+
+@Serializable
+data class ImportedRecipeDto(
+    @SerialName("cook_source") val cookSource: String,
+    @SerialName("title") val title: String,
+    @SerialName("ingredients") val ingredients: List<String>,
+)
+
+@Serializable
+data class ImportRecipeResponse(
+    @SerialName("recipe") val recipe: ImportedRecipeDto,
+    @SerialName("duplicates") val duplicates: List<DedupCandidate> = emptyList(),
+)
+
+@Serializable
+data class DedupCandidate(
+    @SerialName("id") val id: String,
+    @SerialName("title") val title: String,
+    @SerialName("titleSimilarity") val titleSimilarity: Double,
+    @SerialName("ingredientOverlap") val ingredientOverlap: Double,
+)
+
+@Serializable
+data class DedupResponse(
+    @SerialName("candidates") val candidates: List<DedupCandidate>,
+)
+
+@Serializable
+data class ImportUrlRequest(
+    @SerialName("url") val url: String,
+)
+
+@Serializable
+data class DedupCheckRequest(
+    @SerialName("title") val title: String,
+    @SerialName("ingredients") val ingredients: List<String>,
+)
+
+@Serializable
+data class CommunityListResponse(
+    @SerialName("recipes") val recipes: List<CommunityRecipeDto>,
+    @SerialName("next_cursor") val nextCursor: String = "",
+)
+
+@Serializable
+data class PublishCommunityRequest(
+    @SerialName("recipe_id") val recipeId: String,
+)
+
+@Serializable
+data class FlagResponse(
+    @SerialName("hidden_globally") val hiddenGlobally: Boolean,
+)
+
+@Serializable
+data class CommunityRecipeDto(
+    @SerialName("id") val id: String,
+    @SerialName("title") val title: String,
+    @SerialName("description") val description: String = "",
+    @SerialName("minutes") val minutes: Int = 0,
+    @SerialName("cuisine") val cuisine: String = "",
+    @SerialName("protein") val protein: String = "",
+    @SerialName("ingredients") val ingredients: String = "",
+    @SerialName("steps") val steps: String = "",
+    @SerialName("allergens") val allergens: String = "",
+    @SerialName("cook_source") val cookSource: String = "",
+    @SerialName("is_community") val isCommunity: Boolean = false,
 )

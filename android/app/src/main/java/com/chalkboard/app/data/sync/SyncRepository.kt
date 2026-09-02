@@ -991,6 +991,7 @@ private fun RecipeDto.toEntity() = RecipeEntity(
     protein = protein,
     cookSource = cookSource,
     parsed = parsed,
+    isCommunity = isCommunity,
     updatedTs = updatedTs,
     deleted = deleted,
     rowVersion = rowVersion,

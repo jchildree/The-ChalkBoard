@@ -14,6 +14,7 @@ struct ChalkboardApp: App {
     @StateObject private var settingsVM: SettingsViewModel
     @StateObject private var shoppingVM: ShoppingViewModel
     @StateObject private var chalkyVM: ChalkyViewModel
+    @StateObject private var mealPlanVM: MealPlanViewModel
     @StateObject private var syncScheduler: SyncScheduler
 
     init() {
@@ -35,12 +36,13 @@ struct ChalkboardApp: App {
         _auth = StateObject(wrappedValue: AuthViewModel(api: api, tokens: tokens))
         _homeVM = StateObject(wrappedValue: HomeViewModel(db: db, dinnerPinStore: dinnerPins))
         _inboxVM = StateObject(wrappedValue: InboxViewModel(db: db, sync: requestSync, api: api, items: items))
-        _cookbookVM = StateObject(wrappedValue: CookbookViewModel(db: db, recipes: recipeRepo, pins: dinnerPins))
+        _cookbookVM = StateObject(wrappedValue: CookbookViewModel(db: db, recipes: recipeRepo, pins: dinnerPins, api: api))
         _healthVM = StateObject(wrappedValue: HealthViewModel(db: db, api: api))
         _projectsVM = StateObject(wrappedValue: ProjectsViewModel(db: db, sync: projectSync, items: items))
         _settingsVM = StateObject(wrappedValue: SettingsViewModel(repo: EntitlementRepository(api: api), prefs: SettingsPrefs()))
         _shoppingVM = StateObject(wrappedValue: ShoppingViewModel(api: api, recipeRepo: recipeRepo, pins: dinnerPins, db: db))
         _chalkyVM = StateObject(wrappedValue: ChalkyViewModel(api: api, db: db))
+        _mealPlanVM = StateObject(wrappedValue: MealPlanViewModel(repo: MealPlanRepository(db: db, api: api), db: db))
         _syncScheduler = StateObject(wrappedValue: SyncScheduler([recipeRepo, requestSync, calendarSync, projectSync, healthSync]))
     }
 
@@ -57,7 +59,8 @@ struct ChalkboardApp: App {
                 projectsVM: projectsVM,
                 settingsVM: settingsVM,
                 shoppingVM: shoppingVM,
-                chalkyVM: chalkyVM
+                chalkyVM: chalkyVM,
+                mealPlanVM: mealPlanVM
             )
         }
     }

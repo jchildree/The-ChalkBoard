@@ -14,6 +14,7 @@ struct RootView: View {
     @ObservedObject var settingsVM: SettingsViewModel
     @ObservedObject var shoppingVM: ShoppingViewModel
     @ObservedObject var chalkyVM: ChalkyViewModel
+    @ObservedObject var mealPlanVM: MealPlanViewModel
 
     @State private var selectedTab: AppShell.Tab = .home
 
@@ -29,7 +30,8 @@ struct RootView: View {
                     projects: { AnyView(ProjectsScreen(vm: projectsVM)) },
                     settings: { AnyView(SettingsScreen(onBack: {}, vm: settingsVM)) },
                     shopping: { AnyView(ShoppingScreen(onBack: {}, vm: shoppingVM)) },
-                    chalky: { AnyView(ChalkyScreen(vm: chalkyVM)) }
+                    chalky: { AnyView(ChalkyScreen(vm: chalkyVM)) },
+                    mealPlan: { AnyView(MealPlanView(vm: mealPlanVM)) }
                 ),
                 selectedTab: $selectedTab
             )

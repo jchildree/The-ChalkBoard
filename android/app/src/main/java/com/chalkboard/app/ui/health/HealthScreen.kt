@@ -1,6 +1,8 @@
 package com.chalkboard.app.ui.health
 
 import android.Manifest
+import com.chalkboard.app.ui.components.ChalkTopBar
+import com.chalkboard.app.ui.components.SegmentedControl
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,55 +65,109 @@ import kotlin.math.roundToInt
 private const val STEP_GOAL = 8000
 
 @Composable
-fun HealthScreen(modifier: Modifier = Modifier) {
+fun HealthScreen(
+    onOpenChalky: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onLogout: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     val viewModel: HealthViewModel = viewModel(factory = HealthViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
+    val liveMiles by viewModel.liveWalkMiles.collectAsState()
 
     val permissionLauncher = rememberLauncherForActivityResult(
         PermissionController.createRequestPermissionResultContract(),
     ) { viewModel.refreshSteps() }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Text(
-            text = "Health",
-            style = MaterialTheme.typography.headlineMedium,
-            color = ChalkInk,
-        )
+    var tab by remember { mutableIntStateOf(0) }
 
-        StepsCard(
-            state = state,
-            onConnect = { permissionLauncher.launch(viewModel.healthConnect.permissions) },
-            onRefresh = { viewModel.refreshSteps() },
-        )
-
-        WeightCard(weights = state.weights, onLog = viewModel::logWeight)
-
-        WorkoutCard(
-            equipment = state.equipment,
-            workout = state.workout,
-            onSelectEquipment = viewModel::setEquipment,
-            onSwap = viewModel::swap,
-        )
-
-        val liveMiles by viewModel.liveWalkMiles.collectAsState()
-        WalksCard(
-            walks = state.week.walks,
-            miles = state.week.totalMiles,
-            streak = state.streak,
-            onLog = viewModel::logWalk,
-            liveMiles = liveMiles,
-            onStartGpsWalk = viewModel::startGpsWalk,
-            onStopGpsWalk = viewModel::stopGpsWalk,
-        )
-
-        CareRemindersCard()
+    Column(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 0.dp)) {
+            ChalkTopBar(
+                title = "Health",
+                onOpenChalky = onOpenChalky,
+                onOpenSettings = onOpenSettings,
+                onLogout = onLogout,
+            )
+            Spacer(Modifier.height(8.dp))
+            SegmentedControl(
+                selected = tab,
+                options = listOf("Weight", "Walks", "Workouts", "Stats", "Goals"),
+                onSelect = { tab = it },
+            )
+            Spacer(Modifier.height(14.dp))
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 18.dp, end = 18.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            when (tab) {
+                0 -> WeightTabContent(weights = state.weights, onLog = viewModel::logWeight)
+                1 -> WalksTabContent(state = state, liveMiles = liveMiles, viewModel = viewModel)
+                2 -> WorkoutsTabContent(state = state, viewModel = viewModel)
+                3 -> StatsTabContent(
+                    state = state,
+                    onConnect = { permissionLauncher.launch(viewModel.healthConnect.permissions) },
+                    onRefresh = viewModel::refreshSteps,
+                )
+                4 -> GoalsTabContent()
+            }
+        }
     }
+}
+
+@Composable
+private fun WeightTabContent(weights: List<WeightEntry>, onLog: (Double) -> Unit) {
+    WeightCard(weights = weights, onLog = onLog)
+}
+
+@Composable
+private fun WalksTabContent(state: HealthUiState, liveMiles: Double, viewModel: HealthViewModel) {
+    WalksCard(
+        walks = state.week.walks,
+        miles = state.week.totalMiles,
+        streak = state.streak,
+        onLog = viewModel::logWalk,
+        liveMiles = liveMiles,
+        onStartGpsWalk = viewModel::startGpsWalk,
+        onStopGpsWalk = viewModel::stopGpsWalk,
+    )
+}
+
+@Composable
+private fun WorkoutsTabContent(state: HealthUiState, viewModel: HealthViewModel) {
+    WorkoutCard(
+        equipment = state.equipment,
+        workout = state.workout,
+        onSelectEquipment = viewModel::setEquipment,
+        onSwap = viewModel::swap,
+    )
+}
+
+@Composable
+private fun StatsTabContent(
+    state: HealthUiState,
+    onConnect: () -> Unit,
+    onRefresh: () -> Unit,
+) {
+    StepsCard(state = state, onConnect = onConnect, onRefresh = onRefresh)
+    CareRemindersCard()
+}
+
+@Composable
+private fun GoalsTabContent() {
+    Text(
+        text = "Goals coming soon",
+        style = MaterialTheme.typography.bodyMedium,
+        color = ChalkInk.copy(alpha = 0.5f),
+        modifier = Modifier
+            .padding(top = 24.dp)
+            .fillMaxWidth(),
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable

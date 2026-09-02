@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,9 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import com.chalkboard.app.ui.components.ChalkTopBar
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,10 +52,10 @@ private data class Alert(val title: String, val subtitle: String)
 @Composable
 fun HomeScreen(
     onLogout: () -> Unit,
-    onOpenProjects: () -> Unit,
     onOpenChalky: () -> Unit,
     onOpenRandomizer: () -> Unit,
     onOpenSettings: () -> Unit,
+    onViewRecipe: (String) -> Unit,
     onScanReceipt: () -> Unit,
     onAddDoc: () -> Unit,
     onAddTask: () -> Unit,
@@ -88,69 +86,21 @@ fun HomeScreen(
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = greeting,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = ChalkInk,
-                )
-                Text(
-                    text = "Ready to tackle the day together.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ChalkPurpleText,
-                )
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(MinTapTarget)
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onOpenChalky)
-                        .background(ChalkPurple)
-                        .semantics { contentDescription = "Ask Chalky" },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(text = "C", color = Color.White, fontWeight = FontWeight.ExtraBold)
-                }
-                Box(
-                    modifier = Modifier
-                        .size(MinTapTarget)
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onOpenSettings)
-                        .background(ChalkPurple)
-                        .semantics { contentDescription = "Settings" },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Settings,
-                        contentDescription = null,
-                        tint = Color.White,
-                    )
-                }
-                Text(
-                    text = "Log out",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ChalkPurple,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onLogout)
-                        .heightIn(min = MinTapTarget)
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
-                )
-            }
-        }
+        ChalkTopBar(
+            title = greeting,
+            onOpenChalky = onOpenChalky,
+            onOpenSettings = onOpenSettings,
+            onLogout = onLogout,
+        )
+        Text(
+            text = "Ready to tackle the day together.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = ChalkPurpleText,
+        )
 
         DinnerSpinnerCard(onClick = onOpenRandomizer)
 
-        TonightCard(dinner = tonight)
-
-        ProjectCard(onClick = onOpenProjects)
-
-        ChalkyCard(onClick = onOpenChalky)
+        TonightCard(dinner = tonight, onViewRecipe = { id -> onViewRecipe(id) }, onSwap = onOpenRandomizer)
 
         SectionLabel("KEEP AN EYE ON")
         if (reminders.isEmpty()) {
@@ -184,7 +134,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun TonightCard(dinner: TonightDinner?, modifier: Modifier = Modifier) {
+private fun TonightCard(dinner: TonightDinner?, onViewRecipe: (String) -> Unit, onSwap: () -> Unit, modifier: Modifier = Modifier) {
     val title = dinner?.title ?: "One-Pan Lemon Chicken"
     val subtitle = if (dinner != null) {
         val allergenNote = if (dinner.allergens.isEmpty()) "allergen-free"
@@ -223,13 +173,13 @@ private fun TonightCard(dinner: TonightDinner?, modifier: Modifier = Modifier) {
                 PillButton(
                     text = "View recipe",
                     filled = true,
-                    onClick = {},
+                    onClick = { dinner?.recipeId?.let(onViewRecipe) },
                     modifier = Modifier.weight(1f),
                 )
                 PillButton(
                     text = "Swap",
                     filled = false,
-                    onClick = {},
+                    onClick = onSwap,
                 )
             }
         }
@@ -258,40 +208,6 @@ private fun PillButton(
             style = MaterialTheme.typography.labelSmall,
             color = if (filled) ChalkPurpleText else Color.White,
         )
-    }
-}
-
-@Composable
-private fun ProjectCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = ChalkPurpleWash,
-        border = BorderStroke(1.dp, ChalkBorder),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier
-                .heightIn(min = MinTapTarget)
-                .clickable(onClick = onClick)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = "FAMILY PROJECT",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-                color = ChalkPurpleText,
-            )
-            Text(
-                text = "Backyard remodel",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = ChalkInk,
-            )
-            Text(
-                text = "Tap to open steps, supplies, and budget",
-                style = MaterialTheme.typography.labelSmall,
-                color = ChalkPurpleText,
-            )
-        }
     }
 }
 
@@ -338,52 +254,6 @@ private fun DinnerSpinnerCard(onClick: () -> Unit, modifier: Modifier = Modifier
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.9f),
             )
-        }
-    }
-}
-
-@Composable
-private fun ChalkyCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = ChalkPurpleWash,
-        border = BorderStroke(1.dp, ChalkBorder),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier
-                .heightIn(min = MinTapTarget)
-                .clickable(onClick = onClick)
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(ChalkPurple),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(text = "C", color = Color.White, fontWeight = FontWeight.ExtraBold)
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "ASK CHALKY",
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-                    color = ChalkPurpleText,
-                )
-                Text(
-                    text = "Chat with your family assistant",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = ChalkInk,
-                )
-                Text(
-                    text = "Tap to ask about meals, tasks, and the calendar",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ChalkPurpleText,
-                )
-            }
         }
     }
 }

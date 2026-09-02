@@ -1,25 +1,48 @@
 package com.chalkboard.app.ui.cookbook
 
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import androidx.core.app.NotificationCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.chalkboard.app.ChalkboardApp
+import com.chalkboard.app.data.billing.EntitlementRepository
 import com.chalkboard.app.data.cookbook.DinnerPin
 import com.chalkboard.app.data.cookbook.DinnerPinDao
+import com.chalkboard.app.data.cookbook.ImportedRecipeDto
 import com.chalkboard.app.data.cookbook.RecipeDao
 import com.chalkboard.app.data.cookbook.RecipeEntity
+import com.chalkboard.app.data.cookbook.RecipeImportRepositoryImpl
+import com.chalkboard.app.data.cookbook.StepTimer
 import com.chalkboard.app.data.cookbook.allergen.AllergenPrefs
 import com.chalkboard.app.data.cookbook.allergen.allAllergens
 import com.chalkboard.app.data.cookbook.allergen.avoidedInRecipe
+import com.chalkboard.app.data.cookbook.extractTimers
 import com.chalkboard.app.data.cookbook.pantryMatch
 import com.chalkboard.app.data.inbox.PantryDao
+import com.chalkboard.app.data.remote.ChalkboardApi
 import com.chalkboard.app.data.sync.SyncRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class RecipeRow(
@@ -36,13 +59,92 @@ data class CookbookUiState(
     val hideFlagged: Boolean = false,
 )
 
+sealed interface ExportEvent {
+    data class Saved(val uri: Uri) : ExportEvent
+    data object Error : ExportEvent
+}
+
+sealed interface PublishEvent {
+    data object Success : PublishEvent
+    data class Error(val message: String) : PublishEvent
+}
+
 class CookbookViewModel(
     private val recipeDao: RecipeDao,
     private val pantryDao: PantryDao,
     private val dinnerPinDao: DinnerPinDao,
     private val syncRepository: SyncRepository,
     private val allergenPrefs: AllergenPrefs,
+    private val api: ChalkboardApi,
+    private val appContext: Context,
+    private val importRepository: RecipeImportRepositoryImpl,
+    private val entitlementRepository: EntitlementRepository,
 ) : ViewModel() {
+
+    private val _exportEvents = MutableSharedFlow<ExportEvent>(extraBufferCapacity = 1)
+    val exportEvents: SharedFlow<ExportEvent> = _exportEvents
+
+    private val _publishEvents = MutableSharedFlow<PublishEvent>(extraBufferCapacity = 1)
+    val publishEvents: SharedFlow<PublishEvent> = _publishEvents
+
+    private val _isPlusActive = MutableStateFlow(false)
+    val isPlusActive: StateFlow<Boolean> = _isPlusActive
+
+    private val _timerState = MutableStateFlow(CookTimerState())
+    val timerState: StateFlow<CookTimerState> = _timerState.asStateFlow()
+
+    private var countdownJob: Job? = null
+
+    fun loadTimersForStep(stepText: String) {
+        countdownJob?.cancel()
+        countdownJob = null
+        _timerState.value = CookTimerState(timers = extractTimers(stepText))
+    }
+
+    fun startNextTimer(context: Context) {
+        val state = _timerState.value
+        val nextIndex = if (state.activeIndex == -1) 0 else state.activeIndex + 1
+        if (nextIndex >= state.timers.size) return
+        countdownJob?.cancel()
+        val timer = state.timers[nextIndex]
+        _timerState.update { it.copy(activeIndex = nextIndex, remainingSeconds = timer.seconds, finished = false) }
+        countdownJob = viewModelScope.launch {
+            var remaining = timer.seconds
+            while (remaining > 0) {
+                delay(1_000)
+                remaining--
+                _timerState.update { it.copy(remainingSeconds = remaining) }
+            }
+            _timerState.update { it.copy(finished = true) }
+            postTimerNotification(context, timer)
+            val hasNext = nextIndex + 1 < _timerState.value.timers.size
+            if (hasNext) startNextTimer(context)
+        }
+    }
+
+    fun resetTimers() {
+        countdownJob?.cancel()
+        countdownJob = null
+        _timerState.update { it.copy(activeIndex = -1, remainingSeconds = 0L, finished = false) }
+    }
+
+    private fun postTimerNotification(context: Context, timer: StepTimer) {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val openIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?: Intent()
+        val pi = PendingIntent.getActivity(
+            context, 0, openIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = NotificationCompat.Builder(context, "cook_timers")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Timer done")
+            .setContentText(timer.label)
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .build()
+        nm.notify(timer.label.hashCode(), notification)
+    }
 
     val uiState: StateFlow<CookbookUiState> = combine(
         recipeDao.observeAll(),
@@ -82,6 +184,25 @@ class CookbookViewModel(
                 for (recipe in SEED_RECIPES) {
                     recipeDao.upsert(recipe)
                 }
+            }
+        }
+        viewModelScope.launch {
+            val ent = entitlementRepository.get()
+            _isPlusActive.value = ent.plan == "plus" && ent.status == "active"
+        }
+    }
+
+    fun publishToCommunity(recipeId: String) {
+        viewModelScope.launch {
+            try {
+                importRepository.publishToCommunity(recipeId)
+                val entity = uiState.value.rows.find { it.recipe.id == recipeId }?.recipe
+                if (entity != null) {
+                    recipeDao.upsert(entity.copy(isCommunity = true))
+                }
+                _publishEvents.tryEmit(PublishEvent.Success)
+            } catch (e: Exception) {
+                _publishEvents.tryEmit(PublishEvent.Error(e.message ?: "Unknown error"))
             }
         }
     }
@@ -127,6 +248,64 @@ class CookbookViewModel(
         }
     }
 
+    private val _pendingImport = MutableStateFlow<ImportedRecipeDto?>(null)
+    val pendingImport: StateFlow<ImportedRecipeDto?> = _pendingImport
+
+    fun setPendingImport(imported: ImportedRecipeDto) {
+        _pendingImport.value = imported
+    }
+
+    fun consumePendingImport() {
+        _pendingImport.value = null
+    }
+
+    fun exportCookbook() {
+        viewModelScope.launch {
+            val response = runCatching { api.exportRecipesPdf() }.getOrNull()
+            val body = response?.body()
+            if (body == null) {
+                _exportEvents.tryEmit(ExportEvent.Error)
+                return@launch
+            }
+            val bytes = runCatching { body.bytes() }.getOrNull()
+            if (bytes == null) {
+                _exportEvents.tryEmit(ExportEvent.Error)
+                return@launch
+            }
+            val uri = savePdfToDownloads(bytes)
+            if (uri == null) {
+                _exportEvents.tryEmit(ExportEvent.Error)
+            } else {
+                _exportEvents.tryEmit(ExportEvent.Saved(uri))
+            }
+        }
+    }
+
+    private fun savePdfToDownloads(bytes: ByteArray): Uri? {
+        val resolver = appContext.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, "cookbook.pdf")
+            put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
+            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+        }
+        val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        } else {
+            MediaStore.Downloads.EXTERNAL_CONTENT_URI
+        }
+        val uri = resolver.insert(collection, values) ?: return null
+        resolver.openOutputStream(uri)?.use { it.write(bytes) }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            values.clear()
+            values.put(MediaStore.Downloads.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+        }
+        return uri
+    }
+
     fun togglePin(recipeId: String) {
         viewModelScope.launch {
             if (uiState.value.pinnedId == recipeId) {
@@ -150,7 +329,7 @@ class CookbookViewModel(
                     "Simmer tomatoes with garlic in olive oil.",
                     "Toss pasta in sauce and top with parmesan.",
                 ),
-                allergens = listOf("gluten", "dairy"),
+                allergens = listOf("wheat", "milk"),
                 cuisine = "Italian",
                 protein = "none",
                 updatedTs = 0L,
@@ -168,7 +347,7 @@ class CookbookViewModel(
                     "Shred the chicken and squeeze lime over it.",
                     "Warm tortillas and fill with chicken and onion.",
                 ),
-                allergens = listOf("gluten"),
+                allergens = listOf("wheat"),
                 cuisine = "Mexican",
                 protein = "chicken",
                 updatedTs = 0L,
@@ -203,7 +382,7 @@ class CookbookViewModel(
                     "Combine oats, milk, chia seeds, and honey in a jar.",
                     "Stir well and refrigerate overnight.",
                 ),
-                allergens = listOf("dairy"),
+                allergens = listOf("milk"),
                 cuisine = "American",
                 protein = "none",
                 updatedTs = 0L,
@@ -221,6 +400,10 @@ class CookbookViewModel(
                     dinnerPinDao = app.database.dinnerPinDao(),
                     syncRepository = app.syncRepository,
                     allergenPrefs = AllergenPrefs(app),
+                    api = app.api,
+                    appContext = app.applicationContext,
+                    importRepository = RecipeImportRepositoryImpl(app.api),
+                    entitlementRepository = EntitlementRepository(app.api),
                 )
             }
         }

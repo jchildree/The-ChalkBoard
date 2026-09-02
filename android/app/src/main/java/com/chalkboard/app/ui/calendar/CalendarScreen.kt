@@ -41,6 +41,9 @@ import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chalkboard.app.data.calendar.CalendarEvent
+import com.chalkboard.app.ui.components.ChalkTopBar
+import com.chalkboard.app.ui.components.SegmentedControl
+import com.chalkboard.app.ui.mealplan.MealPlanScreen
 import com.chalkboard.app.ui.theme.ChalkBorder
 import com.chalkboard.app.ui.theme.ChalkInk
 import com.chalkboard.app.ui.theme.ChalkInputBg
@@ -84,7 +87,12 @@ private fun accentFor(event: CalendarEvent): Color = when {
 }
 
 @Composable
-fun CalendarScreen(modifier: Modifier = Modifier) {
+fun CalendarScreen(
+    onOpenChalky: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onLogout: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     val viewModel: CalendarViewModel = viewModel(factory = CalendarViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
 
@@ -97,117 +105,104 @@ fun CalendarScreen(modifier: Modifier = Modifier) {
     val detail = state.events.firstOrNull { it.id == detailId }
     if (detail != null) {
         BackHandler { detailId = null }
-        AppointmentDetail(event = detail, onBack = { detailId = null }, modifier = modifier)
+        AppointmentDetail(
+            event = detail,
+            onBack = { detailId = null },
+            onOpenChalky = onOpenChalky,
+            onOpenSettings = onOpenSettings,
+            onLogout = onLogout,
+            modifier = modifier,
+        )
         return
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Text(
-            text = "Calendar",
-            style = MaterialTheme.typography.headlineMedium,
-            color = ChalkInk,
-        )
+    Column(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 0.dp),
+        ) {
+            ChalkTopBar(
+                title = "Calendar",
+                onOpenChalky = onOpenChalky,
+                onOpenSettings = onOpenSettings,
+                onLogout = onLogout,
+            )
 
-        SegmentedControl(
-            selected = tab,
-            options = listOf("Calendar", "Tasks & reminders"),
-            onSelect = { tab = it },
-        )
+            SegmentedControl(
+                selected = tab,
+                options = listOf("Calendar", "Tasks & reminders", "Meal Plan"),
+                onSelect = { tab = it },
+            )
+        }
 
-        if (tab == 1) {
-            TasksSegment()
+        if (tab == 2) {
+            MealPlanScreen()
             return@Column
         }
 
-        GoogleSyncRow(viewModel = viewModel)
-
-        MonthGrid(
-            month = visibleMonth,
-            selectedDay = selectedDay,
-            eventDays = state.events.map { dateOf(it.startsAt) }.toSet(),
-            onPrev = { visibleMonth = visibleMonth.minusMonths(1) },
-            onNext = { visibleMonth = visibleMonth.plusMonths(1) },
-            onSelectDay = { selectedDay = it },
-        )
-
-        Box(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = MinTapTarget)
-                .clip(RoundedCornerShape(22.dp))
-                .background(ChalkPurple)
-                .clickable { showForm = !showForm }
-                .padding(vertical = 12.dp),
-            contentAlignment = Alignment.Center,
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(
-                text = if (showForm) "Close" else "Add event",
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = Color.White,
+            if (tab == 1) {
+                TasksSegment()
+                return@Column
+            }
+
+            GoogleSyncRow(viewModel = viewModel)
+
+            MonthGrid(
+                month = visibleMonth,
+                selectedDay = selectedDay,
+                eventDays = state.events.map { dateOf(it.startsAt) }.toSet(),
+                onPrev = { visibleMonth = visibleMonth.minusMonths(1) },
+                onNext = { visibleMonth = visibleMonth.plusMonths(1) },
+                onSelectDay = { selectedDay = it },
             )
-        }
 
-        if (showForm) {
-            AddEventForm(
-                day = selectedDay,
-                onAdd = { title, startsAt, endsAt, priority, kind, isAppt, provider, driver, prep ->
-                    viewModel.addEvent(
-                        title = title,
-                        startsAt = startsAt,
-                        endsAt = endsAt,
-                        priority = priority,
-                        kind = kind,
-                        isAppointment = isAppt,
-                        provider = provider,
-                        driver = driver,
-                        prepNotes = prep,
-                    )
-                    showForm = false
-                },
-            )
-        }
-
-        Agenda(
-            events = state.events,
-            onOpen = { detailId = it },
-        )
-    }
-}
-
-@Composable
-private fun SegmentedControl(selected: Int, options: List<String>, onSelect: (Int) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(ChalkPurpleWash)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        options.forEachIndexed { index, label ->
-            val active = index == selected
             Box(
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxWidth()
                     .heightIn(min = MinTapTarget)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(if (active) ChalkPurple else Color.Transparent)
-                    .clickable { onSelect(index) }
-                    .padding(vertical = 10.dp),
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(ChalkPurple)
+                    .clickable { showForm = !showForm }
+                    .padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = if (active) Color.White else ChalkPurpleText,
+                    text = if (showForm) "Close" else "Add event",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
                 )
             }
+
+            if (showForm) {
+                AddEventForm(
+                    day = selectedDay,
+                    onAdd = { title, startsAt, endsAt, priority, kind, isAppt, provider, driver, prep ->
+                        viewModel.addEvent(
+                            title = title,
+                            startsAt = startsAt,
+                            endsAt = endsAt,
+                            priority = priority,
+                            kind = kind,
+                            isAppointment = isAppt,
+                            provider = provider,
+                            driver = driver,
+                            prepNotes = prep,
+                        )
+                        showForm = false
+                    },
+                )
+            }
+
+            Agenda(
+                events = state.events,
+                onOpen = { detailId = it },
+            )
         }
     }
 }
@@ -524,7 +519,14 @@ private fun AutoShiftedPill() {
 }
 
 @Composable
-private fun AppointmentDetail(event: CalendarEvent, onBack: () -> Unit, modifier: Modifier = Modifier) {
+private fun AppointmentDetail(
+    event: CalendarEvent,
+    onBack: () -> Unit,
+    onOpenChalky: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onLogout: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -532,28 +534,19 @@ private fun AppointmentDetail(event: CalendarEvent, onBack: () -> Unit, modifier
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(
-            text = "< Back",
-            style = MaterialTheme.typography.labelLarge,
-            color = ChalkPurple,
-            modifier = Modifier.clickable(onClick = onBack),
+        ChalkTopBar(
+            title = event.title,
+            onBack = onBack,
+            onOpenChalky = onOpenChalky,
+            onOpenSettings = onOpenSettings,
+            onLogout = onLogout,
         )
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = event.title,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = ChalkInk,
-                    modifier = Modifier.weight(1f),
-                )
-                if (event.autoShifted) AutoShiftedPill()
-            }
-            Text(
-                text = "${dateOf(event.startsAt)} - ${timeLabel(event.startsAt)} to ${timeLabel(event.endsAt)}",
-                style = MaterialTheme.typography.labelMedium,
-                color = ChalkPurple,
-            )
-        }
+        if (event.autoShifted) AutoShiftedPill()
+        Text(
+            text = "${dateOf(event.startsAt)} - ${timeLabel(event.startsAt)} to ${timeLabel(event.endsAt)}",
+            style = MaterialTheme.typography.labelMedium,
+            color = ChalkPurple,
+        )
 
         DetailField("Provider", event.provider)
         DetailField("Driver", event.driver)

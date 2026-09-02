@@ -11,6 +11,7 @@ struct RecipeEditor: View {
     @State private var steps: String
     @State private var allergens: String
     @State private var cookSource: String
+    @State private var cookSourceHighlighted: AttributedString = AttributedString("")
 
     init(recipe: RecipeDto, onSave: @escaping (RecipeDto) -> Void) {
         self.recipe = recipe
@@ -21,6 +22,7 @@ struct RecipeEditor: View {
         _steps = State(initialValue: recipe.steps)
         _allergens = State(initialValue: recipe.allergens)
         _cookSource = State(initialValue: recipe.cookSource)
+        _cookSourceHighlighted = State(initialValue: CooklangHighlighter.highlight(recipe.cookSource))
     }
 
     var body: some View {
@@ -32,18 +34,39 @@ struct RecipeEditor: View {
                     field("Ingredients (one per line)", $ingredients)
                     field("Steps (one per line)", $steps)
                     ChalkTextField("Allergens (comma separated)", text: $allergens)
-                    field("Cooklang source (optional)", $cookSource)
+                    cooklangField
                     ChalkButton("Save", enabled: !title.isEmpty) { save() }
                 }
                 .padding(20)
             }
             .navigationTitle("Recipe")
             .navigationBarTitleDisplayMode(.inline)
+            .onChange(of: cookSource) { _, newValue in
+                cookSourceHighlighted = CooklangHighlighter.highlight(newValue)
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
             }
+        }
+    }
+
+    private var cooklangField: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Cooklang source (optional)").font(ChalkText.labelSmall).foregroundColor(Chalk.ink.opacity(0.7))
+            ZStack(alignment: .topLeading) {
+                TextEditor(text: $cookSource)
+                    .font(ChalkText.bodyMedium)
+                    .foregroundColor(.clear)
+                    .background(Color.clear)
+                Text(cookSourceHighlighted)
+                    .font(ChalkText.bodyMedium)
+                    .allowsHitTesting(false)
+            }
+            .frame(minHeight: 80)
+            .padding(8)
+            .overlay(RoundedRectangle(cornerRadius: ChalkShape.cornerMedium).stroke(Chalk.inputBorder, lineWidth: 1))
         }
     }
 

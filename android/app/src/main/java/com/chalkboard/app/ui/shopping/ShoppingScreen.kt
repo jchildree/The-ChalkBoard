@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import com.chalkboard.app.ui.components.ChalkTopBar
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,7 +53,13 @@ import java.util.Locale
 private val scaleSteps = listOf(0.5, 1.0, 1.5, 2.0, 3.0, 4.0)
 
 @Composable
-fun ShoppingScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun ShoppingScreen(
+    onBack: () -> Unit,
+    onOpenChalky: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onLogout: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     val viewModel: ShoppingViewModel = viewModel(factory = ShoppingViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
     val recipes by viewModel.recipes.collectAsState()
@@ -63,19 +70,12 @@ fun ShoppingScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = "< Back",
-            style = MaterialTheme.typography.labelLarge,
-            color = ChalkPurple,
-            modifier = Modifier
-                .heightIn(min = MinTapTarget)
-                .clickable(onClick = onBack)
-                .padding(vertical = 12.dp),
-        )
-        Text(
-            text = "Shopping list",
-            style = MaterialTheme.typography.headlineSmall,
-            color = ChalkInk,
+        ChalkTopBar(
+            title = "Shopping list",
+            onBack = onBack,
+            onOpenChalky = onOpenChalky,
+            onOpenSettings = onOpenSettings,
+            onLogout = onLogout,
         )
 
         ModeToggle(mode = state.mode, onSelect = viewModel::setMode)
@@ -112,6 +112,7 @@ fun ShoppingScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 aisles = result.aisles.map { it.name to it.items } +
                     if (result.ungrouped.isEmpty()) emptyList() else listOf("Other" to result.ungrouped),
                 struckThrough = state.struckThrough,
+                onToggleStruck = viewModel::toggleStruck,
             )
         }
     }
@@ -274,7 +275,11 @@ private fun GenerateButton(enabled: Boolean, loading: Boolean, onClick: () -> Un
 }
 
 @Composable
-private fun ResultList(aisles: List<Pair<String, List<LineItemDto>>>, struckThrough: Set<String>) {
+private fun ResultList(
+    aisles: List<Pair<String, List<LineItemDto>>>,
+    struckThrough: Set<String>,
+    onToggleStruck: (String) -> Unit,
+) {
     if (aisles.isEmpty()) {
         Text(text = "Nothing to buy.", color = ChalkPurpleText)
         return
@@ -295,7 +300,10 @@ private fun ResultList(aisles: List<Pair<String, List<LineItemDto>>>, struckThro
                     style = MaterialTheme.typography.bodyLarge,
                     color = if (struck) ChalkPurpleText else ChalkInk,
                     textDecoration = if (struck) TextDecoration.LineThrough else TextDecoration.None,
-                    modifier = Modifier.padding(start = 8.dp),
+                    modifier = Modifier
+                        .heightIn(min = MinTapTarget)
+                        .clickable { onToggleStruck(line.name) }
+                        .padding(start = 8.dp, top = 12.dp, bottom = 12.dp),
                 )
             }
         }
