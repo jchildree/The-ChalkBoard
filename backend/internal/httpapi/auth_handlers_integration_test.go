@@ -21,6 +21,9 @@ func integrationServer(t *testing.T) http.Handler {
 	if url == "" {
 		t.Skip("TEST_DATABASE_URL not set; skipping integration test")
 	}
+	if err := db.Migrate(context.Background(), url); err != nil {
+		t.Fatalf("Migrate: %v", err)
+	}
 	pool, err := db.NewPool(context.Background(), url, "chalkboard_app")
 	if err != nil {
 		t.Fatalf("NewPool: %v", err)

@@ -1,3 +1,9 @@
+-- Community recipes belong to no household. 0008 declared household_id
+-- NOT NULL, so relax it here before the seed rows below go in. Household
+-- rows still always carry an id: the WITH CHECK clause on recipe_isolation
+-- rejects any app-role write whose household_id is not the caller's.
+ALTER TABLE recipes ALTER COLUMN household_id DROP NOT NULL;
+
 ALTER TABLE recipes ADD COLUMN is_community BOOLEAN NOT NULL DEFAULT false;
 
 -- Community recipes bypass household RLS: use a permissive policy clause so the

@@ -11,6 +11,9 @@ import (
 	migrations "github.com/chalkboard/api/db"
 )
 
+// migrateLockID is an arbitrary constant key for the migration advisory lock.
+const migrateLockID int64 = 0x6368616c6b // "chalk"
+
 // Migrate applies pending SQL migrations tracked in schema_migrations. It is the
 // sole migration authority: docker-entrypoint-initdb.d does NOT apply migrations
 // (see docker-compose.yml), so a fresh database runs every migration in order.
@@ -22,6 +25,13 @@ func Migrate(ctx context.Context, databaseURL string) error {
 		return err
 	}
 	defer conn.Close(ctx)
+
+	// Serialize concurrent migrators (two API replicas booting, or parallel
+	// test packages) so a fresh database is migrated exactly once. The
+	// session-level lock is released when conn closes.
+	if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock($1)", migrateLockID); err != nil {
+		return err
+	}
 
 	if _, err := conn.Exec(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (
 		version    text PRIMARY KEY,
