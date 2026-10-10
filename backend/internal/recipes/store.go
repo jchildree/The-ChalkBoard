@@ -388,7 +388,8 @@ func (s *Store) FlagCommunity(ctx context.Context, householdID, recipeID string)
 // that has none but does carry legacy ingredients/steps text. It connects with
 // the owner/superuser role (which is RLS-exempt) because the pass spans all
 // households at once; the app pool sets app.household_id per request and could
-// not see cross-household rows. Guarded to cook_source = '' so it is idempotent.
+// not see cross-household rows. Only rows with an empty cook_source are
+// touched, so it is idempotent.
 // Invoke once at boot after migrations.
 func BackfillCookSource(ctx context.Context, databaseURL string) error {
 	conn, err := pgx.Connect(ctx, databaseURL)
