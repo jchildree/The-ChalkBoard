@@ -72,32 +72,32 @@ func googleEventID(ctx context.Context, tx pgx.Tx, householdID, externalID strin
 // used for per-field last-write-wins. RowVersion is server-assigned; clients
 // send 0. Source is 'native' (client-writable) or 'google' (server-owned).
 type CalendarEvent struct {
-	ID            string `json:"id"`
-	Source        string `json:"source"`
-	ExternalID    string `json:"external_id"`
-	Title         string `json:"title"`
-	TitleTs       int64  `json:"title_ts"`
-	StartsAt      int64  `json:"starts_at"`
-	StartsAtTs    int64  `json:"starts_at_ts"`
-	EndsAt        int64  `json:"ends_at"`
-	EndsAtTs      int64  `json:"ends_at_ts"`
-	Priority      int    `json:"priority"`
-	PriorityTs    int64  `json:"priority_ts"`
-	Kind          string `json:"kind"`
-	KindTs        int64  `json:"kind_ts"`
-	IsAppointment bool   `json:"is_appointment"`
-	IsAppointmentTs int64 `json:"is_appointment_ts"`
-	Provider      string `json:"provider"`
-	ProviderTs    int64  `json:"provider_ts"`
-	Driver        string `json:"driver"`
-	DriverTs      int64  `json:"driver_ts"`
-	PrepNotes     string `json:"prep_notes"`
-	PrepNotesTs   int64  `json:"prep_notes_ts"`
-	AutoShifted   bool   `json:"auto_shifted"`
-	AutoShiftedTs int64  `json:"auto_shifted_ts"`
-	Deleted       bool   `json:"deleted"`
-	DeletedTs     int64  `json:"deleted_ts"`
-	RowVersion    int64  `json:"row_version"`
+	ID              string `json:"id"`
+	Source          string `json:"source"`
+	ExternalID      string `json:"external_id"`
+	Title           string `json:"title"`
+	TitleTs         int64  `json:"title_ts"`
+	StartsAt        int64  `json:"starts_at"`
+	StartsAtTs      int64  `json:"starts_at_ts"`
+	EndsAt          int64  `json:"ends_at"`
+	EndsAtTs        int64  `json:"ends_at_ts"`
+	Priority        int    `json:"priority"`
+	PriorityTs      int64  `json:"priority_ts"`
+	Kind            string `json:"kind"`
+	KindTs          int64  `json:"kind_ts"`
+	IsAppointment   bool   `json:"is_appointment"`
+	IsAppointmentTs int64  `json:"is_appointment_ts"`
+	Provider        string `json:"provider"`
+	ProviderTs      int64  `json:"provider_ts"`
+	Driver          string `json:"driver"`
+	DriverTs        int64  `json:"driver_ts"`
+	PrepNotes       string `json:"prep_notes"`
+	PrepNotesTs     int64  `json:"prep_notes_ts"`
+	AutoShifted     bool   `json:"auto_shifted"`
+	AutoShiftedTs   int64  `json:"auto_shifted_ts"`
+	Deleted         bool   `json:"deleted"`
+	DeletedTs       int64  `json:"deleted_ts"`
+	RowVersion      int64  `json:"row_version"`
 }
 
 // mergeCalendarEvent folds an incoming mutation into a stored row using
