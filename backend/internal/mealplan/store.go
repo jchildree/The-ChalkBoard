@@ -156,7 +156,10 @@ WHERE m.planned_date >= $1::date
   AND m.deleted = false
   AND r.deleted = false`
 
-func (s *Store) ShoppingList(ctx context.Context, householdID string, startDate, endDate string) (shopping.Result, error) {
+// ShoppingList aggregates the ingredients of every live meal-plan entry in
+// [startDate, endDate], each scaled to its planned servings, and buckets them
+// by the given aisle map (see shopping.ParseAisleConf).
+func (s *Store) ShoppingList(ctx context.Context, householdID string, startDate, endDate string, aisles map[string]string) (shopping.Result, error) {
 	var sources []shopping.Source
 
 	err := db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
@@ -172,19 +175,7 @@ func (s *Store) ShoppingList(ctx context.Context, householdID string, startDate,
 			if err := rows.Scan(&cookSource, &servings); err != nil {
 				return err
 			}
-			scale := float64(servings)
-			if scale <= 0 {
-				scale = 1
-			}
-			parsed, err := recipes.Parse(cookSource)
-			if err != nil || parsed.Servings <= 0 {
-				sources = append(sources, shopping.Source{CookSource: cookSource, Scale: 1})
-				continue
-			}
-			sources = append(sources, shopping.Source{
-				CookSource: cookSource,
-				Scale:      scale / float64(parsed.Servings),
-			})
+			sources = append(sources, SourceFor(cookSource, servings))
 		}
 		return rows.Err()
 	})
@@ -192,14 +183,19 @@ func (s *Store) ShoppingList(ctx context.Context, householdID string, startDate,
 		return shopping.Result{}, err
 	}
 
-	aisleMap := defaultAisleMap()
-	return shopping.Aggregate(sources, 1, aisleMap), nil
+	return shopping.Aggregate(sources, 1, aisles), nil
 }
 
-func defaultAisleMap() map[string]string {
-	return map[string]string{
-		"milk":   "Dairy",
-		"butter": "Dairy",
-		"eggs":   "Produce",
+// SourceFor turns one planned meal into a shopping source whose Scale is
+// plannedServings / recipe servings. A recipe without a usable ">> servings"
+// header, or a non-positive planned count, falls back to a scale of 1.
+func SourceFor(cookSource string, plannedServings int) shopping.Source {
+	parsed, err := recipes.Parse(cookSource)
+	if err != nil || parsed.Servings <= 0 || plannedServings <= 0 {
+		return shopping.Source{CookSource: cookSource, Scale: 1}
+	}
+	return shopping.Source{
+		CookSource: cookSource,
+		Scale:      float64(plannedServings) / float64(parsed.Servings),
 	}
 }

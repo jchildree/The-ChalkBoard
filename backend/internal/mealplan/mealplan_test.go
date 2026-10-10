@@ -7,20 +7,15 @@ import (
 )
 
 func TestShoppingListAggregation(t *testing.T) {
-	pasta := shopping.Source{
-		CookSource: `>> servings: 2
+	// Both recipes serve 2; planning each for 4 doubles every quantity.
+	pasta := SourceFor(`>> servings: 2
 @flour{200%g}
 @olive oil{2%tbsp}
-`,
-		Scale: 2,
-	}
-	sauce := shopping.Source{
-		CookSource: `>> servings: 2
+`, 4)
+	sauce := SourceFor(`>> servings: 2
 @olive oil{1%tbsp}
 @garlic{3%cloves}
-`,
-		Scale: 2,
-	}
+`, 4)
 
 	result := shopping.Aggregate([]shopping.Source{pasta, sauce}, 1, map[string]string{})
 
@@ -38,7 +33,7 @@ func TestShoppingListAggregation(t *testing.T) {
 	if !ok {
 		t.Fatal("expected olive oil in aggregated list")
 	}
-	want := (2.0/2)*2 + (1.0/2)*2
+	want := (2.0 + 1.0) * 4 / 2
 	if got != want {
 		t.Errorf("olive oil quantity: got %v, want %v", got, want)
 	}
@@ -48,6 +43,27 @@ func TestShoppingListAggregation(t *testing.T) {
 	}
 	if _, ok := byName["garlic"]; !ok {
 		t.Error("expected garlic in aggregated list")
+	}
+}
+
+func TestSourceForScale(t *testing.T) {
+	cases := []struct {
+		name     string
+		source   string
+		servings int
+		want     float64
+	}{
+		{"scales up", ">> servings: 2\n@rice{1%cup}\n", 6, 3},
+		{"scales down", ">> servings: 4\n@rice{1%cup}\n", 2, 0.5},
+		{"no servings header", "@rice{1%cup}\n", 6, 1},
+		{"zero planned servings", ">> servings: 2\n@rice{1%cup}\n", 0, 1},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := SourceFor(tc.source, tc.servings).Scale; got != tc.want {
+				t.Errorf("scale = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }
 

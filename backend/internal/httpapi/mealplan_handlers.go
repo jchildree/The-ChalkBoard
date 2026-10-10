@@ -4,8 +4,10 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/chalkboard/api/internal/mealplan"
+	"github.com/chalkboard/api/internal/shopping"
 )
 
 type mealPlanSyncRequest struct {
@@ -91,12 +93,29 @@ func (s *Server) handleMealPlanShoppingList(w http.ResponseWriter, r *http.Reque
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "startDate and endDate are required"})
 		return
 	}
+	if !isISODate(req.StartDate) || !isISODate(req.EndDate) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "startDate and endDate must be YYYY-MM-DD"})
+		return
+	}
 
-	result, err := s.mealPlan.ShoppingList(r.Context(), principal.HouseholdID, req.StartDate, req.EndDate)
+	confText, err := s.shopping.GetAisleConf(r.Context(), principal.HouseholdID)
+	if err != nil {
+		log.Printf("meal-plan shopping-list load aisles: %v", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+		return
+	}
+
+	result, err := s.mealPlan.ShoppingList(r.Context(), principal.HouseholdID, req.StartDate, req.EndDate, shopping.ParseAisleConf(confText))
 	if err != nil {
 		log.Printf("meal-plan shopping-list: %v", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
 		return
 	}
 	writeJSON(w, http.StatusOK, result)
+}
+
+// isISODate reports whether v is a calendar date in YYYY-MM-DD form.
+func isISODate(v string) bool {
+	_, err := time.Parse(time.DateOnly, v)
+	return err == nil
 }
