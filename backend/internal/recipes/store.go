@@ -255,13 +255,13 @@ const listCommunitySQL = `
 SELECT ` + recipeCols + `
 FROM recipes
 WHERE is_community = true AND community_hidden = false AND deleted = false
-  AND ($1 = '' OR title ILIKE '%' || $1 || '%')
-  AND ($2 = '' OR cuisine ILIKE $2)
-  AND ($3 = '' OR protein ILIKE $3)
-  AND ($4 = '' OR allergens ILIKE '%' || $4 || '%')
-  AND ($5 = '' OR (updated_ts, id) < (
-      (SELECT updated_ts FROM recipes WHERE id = $5),
-      $5::uuid
+  AND ($1::text = '' OR title ILIKE '%' || $1 || '%')
+  AND ($2::text = '' OR cuisine ILIKE $2)
+  AND ($3::text = '' OR protein ILIKE $3)
+  AND ($4::text = '' OR allergens ILIKE '%' || $4 || '%')
+  AND ($5::text = '' OR (updated_ts, id) < (
+      (SELECT updated_ts FROM recipes WHERE id = NULLIF($5::text, '')::uuid),
+      NULLIF($5::text, '')::uuid
   ))
 ORDER BY updated_ts DESC, id DESC
 LIMIT $6`
@@ -270,26 +270,30 @@ LIMIT $6`
 // newest-first. cursor is the id of the last-seen recipe; pass "" for the
 // first page. Returns the id of the last recipe in the result as nextCursor,
 // or "" when there are no more pages.
-func (s *Store) ListCommunity(ctx context.Context, search, cuisine, protein, dietary, cursor string, limit int) ([]Recipe, string, error) {
+// Runs under WithHousehold so the RLS permissive clause for is_community applies.
+func (s *Store) ListCommunity(ctx context.Context, householdID, search, cuisine, protein, dietary, cursor string, limit int) ([]Recipe, string, error) {
 	if limit <= 0 || limit > 50 {
 		limit = 20
 	}
-	// fetch limit+1 to detect whether another page exists
-	rows, err := s.pool.Query(ctx, listCommunitySQL, search, cuisine, protein, dietary, cursor, limit+1)
-	if err != nil {
-		return nil, "", err
-	}
-	defer rows.Close()
-
 	var out []Recipe
-	for rows.Next() {
-		rc, err := scanRecipe(rows)
+	err := db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
+		// fetch limit+1 to detect whether another page exists
+		rows, err := tx.Query(ctx, listCommunitySQL, search, cuisine, protein, dietary, cursor, limit+1)
 		if err != nil {
-			return nil, "", err
+			return err
 		}
-		out = append(out, rc)
-	}
-	if err := rows.Err(); err != nil {
+		defer rows.Close()
+
+		for rows.Next() {
+			rc, err := scanRecipe(rows)
+			if err != nil {
+				return err
+			}
+			out = append(out, rc)
+		}
+		return rows.Err()
+	})
+	if err != nil {
 		return nil, "", err
 	}
 

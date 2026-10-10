@@ -194,7 +194,7 @@ func (s *Server) handleListCommunity(w http.ResponseWriter, r *http.Request) {
 	cursor := q.Get("cursor")
 	limit := 20
 
-	list, nextCursor, err := s.recipes.ListCommunity(r.Context(), search, cuisine, protein, dietary, cursor, limit)
+	list, nextCursor, err := s.recipes.ListCommunity(r.Context(), principal.HouseholdID, search, cuisine, protein, dietary, cursor, limit)
 	if err != nil {
 		log.Printf("list community: %v", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
