@@ -3,7 +3,8 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-chalkboard}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chalkboard}
+      # No fallback: compose refuses to start until .env sets a password.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-chalkboard}
     volumes:
       - db_data:/var/lib/postgresql/data
@@ -20,8 +21,18 @@ services:
       # The API connects with this owner role, then runs SET ROLE chalkboard_app
       # (NOLOGIN, non-owner) per session so FORCE-enabled RLS applies. See
       # backend/db/migrations/0002_auth.sql. SET ROLE wiring is Task 2 (Go).
-      DATABASE_URL: postgres://${POSTGRES_USER:-chalkboard}:${POSTGRES_PASSWORD:-chalkboard}@db:5432/${POSTGRES_DB:-chalkboard}?sslmode=disable
+      DATABASE_URL: postgres://${POSTGRES_USER:-chalkboard}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-chalkboard}?sslmode=disable
       DB_APP_ROLE: chalkboard_app
+      # production (default) refuses CORS_ORIGIN=* and the stock DB password.
+      APP_ENV: ${APP_ENV:-production}
+      CORS_ORIGIN: ${CORS_ORIGIN:-}
+      AI_REQUESTS_PER_HOUR: ${AI_REQUESTS_PER_HOUR:-60}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URL: ${GOOGLE_REDIRECT_URL:-}
+      GOOGLE_TOKEN_KEY: ${GOOGLE_TOKEN_KEY:-}
+      GOOGLE_POLL_INTERVAL: ${GOOGLE_POLL_INTERVAL:-15m}
     depends_on:
       db:
         condition: service_healthy
