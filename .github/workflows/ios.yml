@@ -10,6 +10,12 @@ on:
   pull_request:
     paths: ["ios/**", ".github/workflows/ios.yml"]
 
+# A new push to a pull request supersedes its earlier runs; runs on main
+# always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: macos-15
