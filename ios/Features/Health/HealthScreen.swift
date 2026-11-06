@@ -51,14 +51,14 @@ private struct StepsCard: View {
 
     var body: some View {
         ChalkCard {
-            Text("Today").font(ChalkText.labelMedium).foregroundColor(Chalk.ink.opacity(0.6))
+            Text("Today").font(ChalkText.labelSmall).foregroundColor(Chalk.ink.opacity(0.6))
             HStack(alignment: .bottom, spacing: 16) {
                 StatPill(label: "Steps", value: "\(vm.todaySteps)")
                 StatPill(label: "Kcal", value: "\(vm.todayKcal)")
                 StatPill(label: "Active min", value: "\(vm.todayActiveMin)")
                 Spacer()
                 Button { Task { await vm.refreshSteps() } } label: {
-                    Image(systemName: "arrow.clockwise").foregroundColor(Chalk.primary)
+                    Image(systemName: "arrow.clockwise").foregroundColor(Chalk.purple)
                 }
             }
         }
@@ -115,7 +115,7 @@ private struct WeightSparkline: View {
                     else { path.addLine(to: CGPoint(x: x, y: y)) }
                 }
             }
-            .stroke(Chalk.primary, lineWidth: 2)
+            .stroke(Chalk.purple, lineWidth: 2)
         }
     }
 }
@@ -131,8 +131,8 @@ private struct WorkoutCard: View {
                 Text("Workout").font(ChalkText.titleMedium)
                 Spacer()
                 Button("Regenerate") { vm.regenerate() }
-                    .font(ChalkText.labelMedium)
-                    .foregroundColor(Chalk.primary)
+                    .font(ChalkText.labelSmall)
+                    .foregroundColor(Chalk.purple)
             }
             HStack(spacing: 8) {
                 Picker("Equipment", selection: $vm.equipment) {
@@ -155,8 +155,8 @@ private struct WorkoutCard: View {
                     }
                     Spacer()
                     Button("Swap") { vm.swap(at: i) }
-                        .font(ChalkText.labelMedium)
-                        .foregroundColor(Chalk.primary)
+                        .font(ChalkText.labelSmall)
+                        .foregroundColor(Chalk.purple)
                 }
                 .padding(.vertical, 2)
             }
@@ -207,7 +207,7 @@ private struct RemindersCard: View {
             Text("Care Reminders").font(ChalkText.titleMedium)
             ForEach(reminders, id: \.self) { r in
                 HStack {
-                    Image(systemName: "calendar.badge.clock").foregroundColor(Chalk.primary)
+                    Image(systemName: "calendar.badge.clock").foregroundColor(Chalk.purple)
                     Text(r).font(ChalkText.bodySmall)
                 }
             }
@@ -223,7 +223,7 @@ private struct StatPill: View {
 
     var body: some View {
         VStack(spacing: 2) {
-            Text(value).font(ChalkText.titleMedium).foregroundColor(Chalk.primary)
+            Text(value).font(ChalkText.titleMedium).foregroundColor(Chalk.purple)
             Text(label).font(ChalkText.bodySmall).foregroundColor(Chalk.ink.opacity(0.6))
         }
     }

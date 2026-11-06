@@ -23,7 +23,7 @@ final class HealthLogsSyncRepository {
     }
 
     func sync() async throws -> Int {
-        let (state, pendingWalkIds, pendingWeightIds) = try db.dbQueue.read {
+        let (state, pendingWalkIds, pendingWeightIds) = try await db.dbQueue.read {
             dbc -> (HealthLogsSyncState, [String], [String]) in
             let s = try HealthLogsSyncState.fetchOne(dbc)
                 ?? HealthLogsSyncState(id: HealthLogsSyncState.singletonId, cursorWalks: 0, cursorWeights: 0)
@@ -32,7 +32,7 @@ final class HealthLogsSyncRepository {
             return (s, wIds, wtIds)
         }
 
-        let (walkDtos, weightDtos): ([WalkDto], [WeightDto]) = try db.dbQueue.read { dbc in
+        let (walkDtos, weightDtos): ([WalkDto], [WeightDto]) = try await db.dbQueue.read { dbc in
             let w = try pendingWalkIds.compactMap { try WalkEntry.fetchOne(dbc, key: $0)?.toDto() }
             let wt = try pendingWeightIds.compactMap { try WeightEntry.fetchOne(dbc, key: $0)?.toDto() }
             return (w, wt)
@@ -46,7 +46,7 @@ final class HealthLogsSyncRepository {
         )
         let response = try await api.syncHealthLogs(request)
 
-        try db.dbQueue.write { dbc in
+        try await db.dbQueue.write { dbc in
             for dto in response.walks {
                 let local = try WalkEntry.fetchOne(dbc, key: dto.id)
                 if dto.updatedTs > (local?.updatedTs ?? -1) {

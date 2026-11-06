@@ -10,9 +10,11 @@ private let eventTimeFormatter: DateFormatter = {
 }()
 
 func assembleContext(db: AppDatabase) async throws -> String {
-    var lines: [String] = []
+    // The async read runs its closure off this task, so the closure builds
+    // and returns its own list rather than mutating one captured from here.
+    let lines: [String] = try await db.dbQueue.read { dbc in
+        var lines: [String] = []
 
-    try db.dbQueue.read { dbc in
         // Pantry
         let pantry = try PantryItem.fetchAll(dbc)
         if !pantry.isEmpty {
@@ -115,6 +117,8 @@ func assembleContext(db: AppDatabase) async throws -> String {
                 }
             }
         }
+
+        return lines
     }
 
     return lines.joined(separator: "\n")
