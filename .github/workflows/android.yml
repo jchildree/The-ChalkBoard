@@ -1,0 +1,40 @@
+# Android gate: unit tests, a debug build, and a release build. The release
+# build gets a placeholder API URL, and a second release build without one
+# must fail -- that is the guard against shipping an app that reaches nothing.
+name: android
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  pull_request:
+    paths: ["android/**", ".github/workflows/android.yml"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests and debug build
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug
+
+      - name: Release build
+        run: ./gradlew :app:assembleRelease -Pchalkboard.apiBaseUrl=https://api.example.invalid/
+
+      - name: Release build without an API URL is refused
+        run: |
+          if ./gradlew :app:assembleRelease; then
+            echo "assembleRelease succeeded without chalkboard.apiBaseUrl"; exit 1
+          fi
