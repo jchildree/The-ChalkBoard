@@ -16,7 +16,8 @@ final class RecipeSyncTests: XCTestCase {
         let json = """
         {"cursor":5,"recipes":[{"id":"r1","title":"Soup","description":"",\
         "minutes":0,"cuisine":"","protein":"","ingredients":"broth","steps":"",\
-        "allergens":"","cook_source":"","updated_ts":100,"deleted":false,"row_version":7}]}
+        "allergens":"","cook_source":"","updated_ts":100,"deleted":false,"row_version":7,\
+        "isCommunity":false}]}
         """
         let repo = RecipeSyncRepository(db: db, api: stubbedApi(status: 200, json: json))
 
@@ -43,7 +44,8 @@ final class RecipeSyncTests: XCTestCase {
         let json = """
         {"cursor":9,"recipes":[{"id":"r1","title":"old","description":"",\
         "minutes":0,"cuisine":"","protein":"","ingredients":"","steps":"",\
-        "allergens":"","cook_source":"","updated_ts":50,"deleted":false,"row_version":3}]}
+        "allergens":"","cook_source":"","updated_ts":50,"deleted":false,"row_version":3,\
+        "isCommunity":false}]}
         """
         let repo = RecipeSyncRepository(db: db, api: stubbedApi(status: 200, json: json))
 

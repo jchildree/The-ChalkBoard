@@ -8,8 +8,20 @@ final class WiringTests: XCTestCase {
         XCTAssertNoThrow(try AppDatabase.inMemory(migrations: AppDatabase.defaultMigrations))
     }
 
-    func test_defaultMigrationsCount() {
-        XCTAssertEqual(AppDatabase.defaultMigrations.count, 7)
+    // Migrations run in this order on every install; a reorder or a missing
+    // entry changes the schema, so pin the exact sequence, not just a count.
+    func test_defaultMigrationsOrder() {
+        XCTAssertEqual(AppDatabase.defaultMigrations.map(\.id), [
+            "v1_recipes",
+            "v1_inbox",
+            "v1_calendar",
+            "v1_projects",
+            "v1_health",
+            "v1_items",
+            "v1_dinner_pins",
+            "v1_recipes_community",
+            "v1_meal_plan",
+        ])
     }
 
     func test_healthSyncRepoIsSyncable() throws {
