@@ -63,6 +63,7 @@ import com.chalkboard.app.data.health.WeightPendingMutationDao
 import com.chalkboard.app.data.health.WeightPendingMutationEntity
 import com.chalkboard.app.data.inbox.ocr.OcrLineItem
 import com.chalkboard.app.data.inbox.ocr.OcrRequest
+import com.chalkboard.app.data.inbox.ocr.ScanLimitException
 import com.chalkboard.app.data.inbox.ocr.toDomain
 import com.chalkboard.app.data.remote.ChalkboardApi
 import android.util.Base64
@@ -155,9 +156,15 @@ class SyncRepository(
         return try {
             val b64 = Base64.encodeToString(imageBytes, Base64.NO_WRAP)
             val resp = api.scanReceipt(OcrRequest(imageBase64 = b64, mediaType = mediaType))
+            if (resp.code() == 429) {
+                val raw = resp.errorBody()?.string().orEmpty()
+                throw ScanLimitException(if (raw.contains("\"weekly\"")) "weekly" else "daily")
+            }
             val body = resp.body()
             if (!resp.isSuccessful || body == null) null
             else body.items.map { it.toDomain() }
+        } catch (e: ScanLimitException) {
+            throw e
         } catch (e: Exception) {
             null
         }

@@ -28,6 +28,16 @@ class AuthRepository(
 ) {
     val isLoggedIn: Flow<Boolean> = tokenStore.isLoggedIn
 
+    val role: Flow<String?> = tokenStore.role
+
+    /** Caches the signed-in user's role; offline failures keep the last known role. */
+    suspend fun refreshRole() {
+        try {
+            api.me().body()?.let { tokenStore.saveRole(it.role) }
+        } catch (_: Exception) {
+        }
+    }
+
     suspend fun signup(
         householdName: String,
         email: String,

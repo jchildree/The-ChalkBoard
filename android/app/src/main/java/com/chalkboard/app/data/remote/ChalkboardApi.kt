@@ -81,6 +81,9 @@ interface ChalkboardApi {
     @POST("v1/inbox/ocr")
     suspend fun scanReceipt(@Body request: OcrRequest): Response<OcrResponse>
 
+    @GET("v1/me")
+    suspend fun me(): Response<MeDto>
+
     @GET("v1/entitlement")
     suspend fun getEntitlement(): Response<EntitlementDto>
 

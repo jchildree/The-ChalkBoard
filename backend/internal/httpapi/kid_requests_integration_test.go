@@ -22,6 +22,22 @@ func kidToken(t *testing.T, h http.Handler, adultToken string) string {
 	return body["token"]
 }
 
+func TestIntegrationMeReportsRole(t *testing.T) {
+	h := integrationServer(t)
+	adult := signupToken(t, h, "Me House")
+	kid := kidToken(t, h, adult)
+
+	if code, body, _ := do(t, h, http.MethodGet, "/v1/me", adult, nil); code != http.StatusOK || body["role"] != "admin" {
+		t.Fatalf("adult /me = %d %v, want 200 admin", code, body)
+	}
+	if code, body, _ := do(t, h, http.MethodGet, "/v1/me", kid, nil); code != http.StatusOK || body["role"] != "kid" {
+		t.Fatalf("kid /me = %d %v, want 200 kid", code, body)
+	}
+	if code, _, _ := do(t, h, http.MethodGet, "/v1/me", "", nil); code != http.StatusUnauthorized {
+		t.Fatalf("anonymous /me = %d, want 401", code)
+	}
+}
+
 func requestsSyncStatus(t *testing.T, h http.Handler, token string, req requestsSyncRequest) int {
 	t.Helper()
 	code, _, _ := do(t, h, http.MethodPost, "/v1/requests/sync", token, req)
