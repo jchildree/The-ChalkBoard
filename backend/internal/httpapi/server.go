@@ -50,6 +50,7 @@ type Server struct {
 	google      GoogleDeps
 	chalky      *chalky.Client
 	ocr         inbox.Extractor
+	ocrQuota    inbox.Limiter
 	corsOrigin  string
 	authRL      *ipRateLimiter
 }
@@ -103,6 +104,13 @@ func (s *Server) chalkyEnabled() bool {
 // /v1/inbox/ocr endpoint is not registered.
 func (s *Server) WithInboxOCR(e inbox.Extractor) *Server {
 	s.ocr = e
+	return s
+}
+
+// WithOCRQuota limits receipt scans per household. When left unset scans are
+// unlimited.
+func (s *Server) WithOCRQuota(l inbox.Limiter) *Server {
+	s.ocrQuota = l
 	return s
 }
 

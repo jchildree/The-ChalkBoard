@@ -24,8 +24,12 @@ type chalkyChatResponse struct {
 // handleChalkyChat is stateless: the client sends the full history each turn and
 // nothing is persisted server-side.
 func (s *Server) handleChalkyChat(w http.ResponseWriter, r *http.Request) {
-	if _, ok := PrincipalFrom(r.Context()); !ok {
+	principal, ok := PrincipalFrom(r.Context())
+	if !ok {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+	if !s.requirePlus(w, r, principal) {
 		return
 	}
 

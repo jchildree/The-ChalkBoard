@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"errors"
 	"log"
 	"net/http"
 	"time"
@@ -118,13 +119,23 @@ func (s *Server) handleImportRecipe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	plus, err := s.isPlus(r, principal)
+	if err != nil {
+		log.Printf("import recipe entitlement: %v", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+		return
+	}
 	var cc recipes.ChalkyClient
-	if s.chalkyEnabled() {
+	if plus && s.chalkyEnabled() {
 		cc = s.chalky
 	}
 
 	imported, err := recipes.ImportFromURL(r.Context(), req.CookSource, cc)
 	if err != nil {
+		if !plus && errors.Is(err, recipes.ErrNoStructuredData) {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "plus subscription required"})
+			return
+		}
 		log.Printf("import recipe: %v", err)
 		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
 		return
@@ -175,14 +186,7 @@ func (s *Server) handleListCommunity(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 		return
 	}
-	ent, err := s.entitlement.Get(r.Context(), principal.HouseholdID)
-	if err != nil {
-		log.Printf("list community entitlement: %v", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
-		return
-	}
-	if ent.Plan != "plus" || ent.Status != "active" {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "plus subscription required"})
+	if !s.requirePlus(w, r, principal) {
 		return
 	}
 
@@ -216,14 +220,7 @@ func (s *Server) handlePublishCommunity(w http.ResponseWriter, r *http.Request) 
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 		return
 	}
-	ent, err := s.entitlement.Get(r.Context(), principal.HouseholdID)
-	if err != nil {
-		log.Printf("publish community entitlement: %v", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
-		return
-	}
-	if ent.Plan != "plus" || ent.Status != "active" {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "plus subscription required"})
+	if !s.requirePlus(w, r, principal) {
 		return
 	}
 
@@ -285,14 +282,7 @@ func (s *Server) handleCloneRecipe(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 		return
 	}
-	ent, err := s.entitlement.Get(r.Context(), principal.HouseholdID)
-	if err != nil {
-		log.Printf("clone recipe entitlement: %v", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
-		return
-	}
-	if ent.Plan != "plus" || ent.Status != "active" {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "plus subscription required"})
+	if !s.requirePlus(w, r, principal) {
 		return
 	}
 

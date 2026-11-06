@@ -10,6 +10,15 @@ import (
 	"github.com/chalkboard/api/internal/db"
 )
 
+// ErrKidCannotDecide means a kid tried to approve, decline, or otherwise change
+// the status of a request. Only adults and admins decide.
+var ErrKidCannotDecide = errors.New("kids cannot change request status")
+
+const (
+	statusPending = "pending"
+	roleKid       = "kid"
+)
+
 type Store struct {
 	pool *pgxpool.Pool
 }
@@ -54,11 +63,11 @@ type SyncResult struct {
 	Requests []Request
 }
 
-func (s *Store) SyncRequests(ctx context.Context, householdID string, since int64, muts []Request) (SyncResult, error) {
+func (s *Store) SyncRequests(ctx context.Context, householdID, role string, since int64, muts []Request) (SyncResult, error) {
 	res := SyncResult{Cursor: since}
 
 	err := db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
-		if err := applyMutations(ctx, tx, householdID, muts); err != nil {
+		if err := applyMutations(ctx, tx, householdID, role, muts); err != nil {
 			return err
 		}
 
@@ -80,7 +89,7 @@ func (s *Store) SyncRequests(ctx context.Context, householdID string, since int6
 	return res, nil
 }
 
-func applyMutations(ctx context.Context, tx pgx.Tx, householdID string, muts []Request) error {
+func applyMutations(ctx context.Context, tx pgx.Tx, householdID, role string, muts []Request) error {
 	for _, m := range muts {
 		stored, found, err := lockRequest(ctx, tx, m.ID)
 		if err != nil {
@@ -89,6 +98,9 @@ func applyMutations(ctx context.Context, tx pgx.Tx, householdID string, muts []R
 		if found && m.UpdatedTs <= stored.UpdatedTs {
 			continue
 		}
+		if role == roleKid && kidChangesStatus(m, stored, found) {
+			return ErrKidCannotDecide
+		}
 		if _, err := tx.Exec(ctx, upsertRequest,
 			m.ID, householdID, m.Text, m.RequestedBy, m.Status, m.UpdatedTs, m.Deleted,
 		); err != nil {
@@ -96,6 +108,15 @@ func applyMutations(ctx context.Context, tx pgx.Tx, householdID string, muts []R
 		}
 	}
 	return nil
+}
+
+// kidChangesStatus reports whether a kid mutation would create a request that
+// is not pending or move an existing request off its stored status.
+func kidChangesStatus(m, stored Request, found bool) bool {
+	if found {
+		return m.Status != stored.Status
+	}
+	return m.Status != statusPending
 }
 
 func lockRequest(ctx context.Context, tx pgx.Tx, id string) (Request, bool, error) {
