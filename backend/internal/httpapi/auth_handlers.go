@@ -100,11 +100,11 @@ func (s *Server) mountV1(r chi.Router) {
 			}
 
 			if s.chalkyEnabled() {
-				r.Post("/chalky/chat", s.handleChalkyChat)
+				r.With(s.aiRL.PerHousehold).Post("/chalky/chat", s.handleChalkyChat)
 			}
 
 			if s.ocrEnabled() {
-				r.Post("/inbox/ocr", s.handleInboxOCR)
+				r.With(s.aiRL.PerHousehold).Post("/inbox/ocr", s.handleInboxOCR)
 			}
 		})
 

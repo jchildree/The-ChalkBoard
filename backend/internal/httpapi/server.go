@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -51,7 +52,9 @@ type Server struct {
 	chalky      *chalky.Client
 	ocr         inbox.Extractor
 	corsOrigin  string
-	authRL      *ipRateLimiter
+	authRL      *rateLimiter
+	// aiRL caps paid Anthropic calls (Chalky chat + inbox OCR) per household.
+	aiRL *rateLimiter
 }
 
 func NewServer(pool *pgxpool.Pool, store *auth.Store, sync *syncengine.Store) *Server {
@@ -68,8 +71,18 @@ func NewServer(pool *pgxpool.Pool, store *auth.Store, sync *syncengine.Store) *S
 		entitlement: entitlement.NewStore(pool),
 		pricing:     pricing.NewStore(pool),
 		corsOrigin:  "*",
-		authRL:      newIPRateLimiter(10, time.Minute),
+		authRL:      newRateLimiter(10, time.Minute),
+		aiRL:        newRateLimiter(defaultAIRequestsPerHour, time.Hour),
 	}
+}
+
+// defaultAIRequestsPerHour matches config's AI_REQUESTS_PER_HOUR default.
+const defaultAIRequestsPerHour = 60
+
+// WithAIRateLimit sets how many AI requests each household may make per hour.
+func (s *Server) WithAIRateLimit(perHour int) *Server {
+	s.aiRL = newRateLimiter(perHour, time.Hour)
+	return s
 }
 
 func (s *Server) WithCORSOrigin(origin string) *Server {
@@ -168,7 +181,7 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 	_ = json.NewEncoder(w).Encode(body)
 }
 
-type ipRateLimiter struct {
+type rateLimiter struct {
 	mu      sync.Mutex
 	entries map[string]*rlEntry
 	limit   int
@@ -182,11 +195,11 @@ type rlEntry struct {
 	reset time.Time
 }
 
-func newIPRateLimiter(limit int, window time.Duration) *ipRateLimiter {
-	return &ipRateLimiter{entries: make(map[string]*rlEntry), limit: limit, window: window}
+func newRateLimiter(limit int, window time.Duration) *rateLimiter {
+	return &rateLimiter{entries: make(map[string]*rlEntry), limit: limit, window: window}
 }
 
-func (l *ipRateLimiter) allow(ip string) bool {
+func (l *rateLimiter) allow(ip string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := time.Now()
@@ -206,7 +219,7 @@ func (l *ipRateLimiter) allow(ip string) bool {
 // evictExpired drops buckets whose window has closed so the map stays
 // bounded by the number of clients seen in one window. At most one sweep
 // runs per window. Callers must hold l.mu.
-func (l *ipRateLimiter) evictExpired(now time.Time) {
+func (l *rateLimiter) evictExpired(now time.Time) {
 	if now.Before(l.nextSweep) {
 		return
 	}
@@ -218,10 +231,29 @@ func (l *ipRateLimiter) evictExpired(now time.Time) {
 	l.nextSweep = now.Add(l.window)
 }
 
-func (l *ipRateLimiter) Middleware(next http.Handler) http.Handler {
+func (l *rateLimiter) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !l.allow(clientIP(r.RemoteAddr)) {
 			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate limit exceeded"})
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// PerHousehold limits authenticated requests by the caller's household rather
+// than by IP, so every member and device of one household shares a budget.
+// It must run after requireAuth.
+func (l *rateLimiter) PerHousehold(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		principal, ok := PrincipalFrom(r.Context())
+		if !ok {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+			return
+		}
+		if !l.allow(principal.HouseholdID) {
+			w.Header().Set("Retry-After", strconv.Itoa(int(l.window.Seconds())))
+			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "ai request limit reached, try again later"})
 			return
 		}
 		next.ServeHTTP(w, r)

@@ -1,18 +1,21 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
 
 	"github.com/go-chi/chi/v5/middleware"
+
+	"github.com/chalkboard/api/internal/auth"
 )
 
 // limitedRouter wraps a no-op handler in RealIP + a 1-per-minute limiter,
 // matching how the auth routes sit behind Caddy in production.
 func limitedRouter() http.Handler {
-	rl := newIPRateLimiter(1, time.Minute)
+	rl := newRateLimiter(1, time.Minute)
 	ok := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	})
@@ -49,7 +52,7 @@ func TestRateLimiterSeparatesForwardedClients(t *testing.T) {
 }
 
 func TestRateLimiterEvictsExpiredEntries(t *testing.T) {
-	rl := newIPRateLimiter(1, time.Millisecond)
+	rl := newRateLimiter(1, time.Millisecond)
 	rl.allow("203.0.113.1")
 	rl.allow("203.0.113.2")
 	time.Sleep(5 * time.Millisecond)
@@ -74,5 +77,52 @@ func TestClientIP(t *testing.T) {
 		if got := clientIP(remote); got != want {
 			t.Errorf("clientIP(%q) = %q, want %q", remote, got, want)
 		}
+	}
+}
+
+func householdRequest(householdID string) *http.Request {
+	r := httptest.NewRequest(http.MethodPost, "/v1/chalky/chat", nil)
+	ctx := context.WithValue(r.Context(), principalKey, auth.Principal{HouseholdID: householdID, UserID: "u"})
+	return r.WithContext(ctx)
+}
+
+func TestPerHouseholdLimitsEachHouseholdSeparately(t *testing.T) {
+	rl := newRateLimiter(2, time.Hour)
+	h := rl.PerHousehold(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	for i := 0; i < 2; i++ {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, householdRequest("house-a"))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("house-a request %d: status %d, want 200", i+1, rec.Code)
+		}
+	}
+
+	over := httptest.NewRecorder()
+	h.ServeHTTP(over, householdRequest("house-a"))
+	if over.Code != http.StatusTooManyRequests {
+		t.Fatalf("house-a over budget: status %d, want 429", over.Code)
+	}
+	if got := over.Header().Get("Retry-After"); got != "3600" {
+		t.Fatalf("Retry-After = %q, want 3600", got)
+	}
+
+	other := httptest.NewRecorder()
+	h.ServeHTTP(other, householdRequest("house-b"))
+	if other.Code != http.StatusOK {
+		t.Fatalf("house-b was throttled by house-a's budget: status %d", other.Code)
+	}
+}
+
+func TestPerHouseholdRejectsMissingPrincipal(t *testing.T) {
+	h := newRateLimiter(1, time.Hour).PerHousehold(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		t.Fatal("handler ran without a principal")
+	}))
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/v1/chalky/chat", nil))
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("status %d, want 401", rec.Code)
 	}
 }
