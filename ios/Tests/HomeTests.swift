@@ -144,7 +144,8 @@ final class HomeTests: XCTestCase {
             parsedJson: nil,
             updatedTs: 0,
             deleted: false,
-            rowVersion: 0
+            rowVersion: 0,
+            isCommunity: false
         )
     }
 }

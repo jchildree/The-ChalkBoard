@@ -47,6 +47,7 @@ final class InboxTests: XCTestCase {
 
     // MARK: - approveRequest -> ItemsStore seam
 
+    @MainActor
     func test_approveRequest_addsGroceryItem() throws {
         let db = try AppDatabase.inMemory(migrations: [AppDatabase.recipesMigration, InboxSchema.migration, ItemsSchema.migration])
         let items = ItemsStore(db: db)
