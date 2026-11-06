@@ -6,6 +6,13 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// The API a release build talks to, passed per build so no deployment's URL
+// lives in the repo: ./gradlew assembleRelease -Pchalkboard.apiBaseUrl=https://api.example.com/
+// (or set CHALKBOARD_API_BASE_URL). Checked by verifyReleaseApiBaseUrl below.
+val releaseApiBaseUrl: String = providers.gradleProperty("chalkboard.apiBaseUrl")
+    .orElse(providers.environmentVariable("CHALKBOARD_API_BASE_URL"))
+    .getOrElse("")
+
 android {
     namespace = "com.chalkboard.app"
     compileSdk = 34
@@ -20,7 +27,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // 10.0.2.2 is the emulator's alias for the host running the API.
+            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"")
+        }
         release {
+            buildConfigField("String", "API_BASE_URL", "\"$releaseApiBaseUrl\"")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -40,6 +52,21 @@ android {
         compose = true
         buildConfig = true
     }
+}
+
+// Fail a release build up front rather than ship an app that reaches nothing.
+// preReleaseBuild runs before every release variant task (assemble, bundle, install).
+val verifyReleaseApiBaseUrl by tasks.registering {
+    val url = releaseApiBaseUrl
+    doLast {
+        check(url.startsWith("https://") && url.endsWith("/")) {
+            "Release builds need an https API URL ending in '/': " +
+                "pass -Pchalkboard.apiBaseUrl=https://your-api-host/ or set CHALKBOARD_API_BASE_URL (got '$url')"
+        }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(verifyReleaseApiBaseUrl)
 }
 
 dependencies {

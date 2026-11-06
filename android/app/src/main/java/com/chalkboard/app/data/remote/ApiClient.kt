@@ -17,7 +17,7 @@ private val json = Json { ignoreUnknownKeys = true }
 fun buildApi(
     tokenStore: TokenStore,
     pendingCleaner: PendingMutationCleaner,
-    baseUrl: String = "http://10.0.2.2:8080/",
+    baseUrl: String = BuildConfig.API_BASE_URL,
 ): ChalkboardApi {
     val authInterceptor = okhttp3.Interceptor { chain ->
         val token = runBlocking { tokenStore.token.first() }
