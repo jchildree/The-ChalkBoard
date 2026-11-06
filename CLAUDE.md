@@ -4,28 +4,30 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-The Chalkboard is an active family-organization app build, not a planning-only repository. The native Android app and Go/Postgres backend contain substantial feature implementations; an iOS client has also been scaffolded, but has not yet been verified with Xcode.
+The Chalkboard is an active family-organization app build, not a planning-only repository. Android is the primary client and the Go/Postgres backend has substantial feature implementations. The iOS client is under development but remains unverified because it has not yet been built and tested with macOS and Xcode.
 
-The repository is private and uses `main` as its default branch. The latest backend GitHub Actions run on `main` passed on 2026-11-06. That workflow verifies Go formatting, vet, build, and the Postgres-backed backend test suite. It does not verify Android or iOS builds.
+As of 2026-11-06, the latest backend GitHub Actions run on `main` completed successfully. The backend workflow validates Go formatting, vet, build, and tests. Check the current workflow run before making claims about CI status; a passing backend workflow does not validate Android or iOS.
+
+Some top-level component READMEs still contain early M1/skeleton descriptions that no longer match the implemented code and plans. Treat them as setup references only where current, and verify feature and build status in source, tests, current workflow configuration, and the latest relevant plan/status records. Update stale documentation when a code change materially changes its instructions or stated status.
 
 ## Project layout
 
-- `android/` -- primary Android client: Kotlin, Jetpack Compose, Room, Retrofit, DataStore, and WorkManager. The app includes auth, home, calendar/tasks, cookbook and meal planning, shopping, inbox, projects, health, settings, and Chalky assistant features. It has a design theme, bundled Nunito and Caveat fonts, recipe seed data, offline mutation queues, and sync/merge logic. See `android/README.md` and the implementation before assuming a feature is complete.
-- `backend/` -- Go API using chi and pgx, with Postgres migrations, household-scoped data access/RLS, auth, sync, and feature handlers/stores. Migrations are under `backend/db/migrations/`; integration tests require Postgres. See `backend/README.md`.
-- `ios/` -- SwiftUI client scaffold intended to mirror Android against the same API. It requires macOS and Xcode; its README explicitly marks the code unverified. Do not claim it builds until it has been built and tested on a Mac.
-- `deploy/`, `docker-compose.yml`, `docker-compose.override.yml` -- local stack and deployment/restore configuration. Review the current scripts and docs before making operational claims.
-- `Family App Documentation Review/` -- original interactive prototype and planning documents. `The Chalkboard v2.dc.html` remains the visual reference; the SDLC Overview and Plan are architectural/planning references, not a substitute for checking implemented code.
-- `docs/superpowers/plans/` -- implementation plans and orchestration status for backend, Android, operations, and iOS work. These are useful progress records but can lag code; verify status in source and tests.
-- `docs/superpowers/adrs/` -- accepted architecture decisions.
+- `android/` -- primary Android client: Kotlin, Jetpack Compose, Room, Retrofit, DataStore, and WorkManager. It contains the main family-organization feature set, including auth, home, calendar/tasks, cookbook and meal planning, shopping, inbox, health, settings, and offline sync. Verify actual implementation and test coverage before claiming an individual feature is complete.
+- `backend/` -- Go API using chi and pgx, with Postgres migrations, household-scoped data access and RLS, auth, sync, and feature handlers/stores. Migrations are under `backend/db/migrations/`; integration tests may require services or configuration.
+- `ios/` -- SwiftUI/GRDB client intended to mirror Android against the same API. It requires macOS and Xcode. Its README currently marks the client unverified; do not claim it builds or is production-ready until built and tested on macOS.
+- `deploy/`, `docker-compose.yml`, `docker-compose.override.yml` -- local stack and deployment/restore configuration. Review current scripts, compose configuration, and documentation before making operational claims.
+- `Family App Documentation Review/` -- original interactive prototype and planning documents. `The Chalkboard v2.dc.html` remains the visual reference; the SDLC Overview and Plan are architectural/planning references, not proof of current implementation status.
+- `docs/superpowers/plans/` -- implementation plans and orchestration status for backend, Android, operations, and iOS. These are useful progress records but may lag code; reconcile them with source, tests, and CI.
+- `docs/superpowers/adrs/` -- accepted architecture decisions. Read relevant decisions before changing established behavior.
 - `docs/agents/` -- repository conventions for local issue tracking, triage labels, and domain documentation.
-- `.claude/` -- installed Claude Code skills, agents, and hooks. `Claud-itect-Skill-main/` is the corresponding skill-pack source copy. Keep source and installed copies aligned when intentionally changing the skill pack; do not casually edit generated or duplicated files.
+- `.claude/` -- installed Claude Code skills, agents, and hooks. `Claud-itect-Skill-main/` is the corresponding skill-pack source copy. Keep source and installed copies aligned when intentionally changing the skill pack.
 
 ## Architecture and implementation guidance
 
 - Android is the primary client. Preserve native Kotlin/Compose/Room architecture; do not replace it with Flutter.
-- iOS is a SwiftUI/GRDB port and uses the same Go API contracts. Android DTOs and backend handlers are the current contract references; verify both sides when changing API fields.
+- iOS is a SwiftUI/GRDB port and uses the same Go API contracts. Android DTOs and backend handlers are current contract references; verify both sides when changing API fields. The iOS code is not verified until built and tested with Xcode.
 - The backend is a single Go API with Postgres. Maintain household isolation and row-level security for household data. Follow existing transaction and household-context patterns in handlers and stores.
-- Offline operation is an implemented concern, not merely a future plan. Check the relevant Room entities, pending-mutation queues, sync repositories/workers, merge policies, and server sync endpoints before modifying data flows.
+- Offline operation is implemented. Check the relevant Room entities, pending-mutation queues, sync repositories/workers, merge policies, and server sync endpoints before changing sync behavior.
 - The self-hosted deployment target uses Docker Compose and Caddy. Review `deploy/`, compose configuration, and restore documentation before changing deployment behavior.
 - The prototype's purple palette, Nunito and Caveat typography, and 44dp minimum touch target guide Android styling. Keep shared components and existing theme tokens consistent.
 
@@ -49,7 +51,7 @@ The runtime is rebuilt upstream with `cd dc-runtime && bun run build`, not from 
 
 ## Build and test
 
-Run builds and tests for every affected component. Verify actual tool output, including integration-test dependencies; do not count a command as passing if it exited early due to Docker, SDK, emulator, or connectivity problems.
+Run builds and tests for every affected component. Verify actual tool output, including integration-test dependencies; do not count a command as passing if it exited early due to Docker, SDK, emulator, or connection errors. Check the component README and workflow for current commands, especially when older setup docs conflict with the repository.
 
 ### Android
 
@@ -60,34 +62,34 @@ The Gradle wrapper is committed under `android/gradlew` and `android/gradlew.bat
 .\gradlew.bat :app:testDebugUnitTest
 ```
 
-A local Android SDK path belongs in the ignored `android/local.properties`; do not commit machine-specific paths. See `android/README.md` for Android Studio setup and module details.
+A local Android SDK path belongs in the ignored `android/local.properties`; do not commit machine-specific paths. See `android/README.md` for Android Studio setup and module details, but verify its M1-era feature/status descriptions against current source.
 
 ### Backend
 
-See `backend/README.md` for the Docker Compose stack and local build/test commands. The backend CI workflow is `.github/workflows/backend.yml`; it runs `gofmt` validation, `go vet ./...`, `go build ./...`, and `go test -count=1 ./...` against a throwaway Postgres 16 service. Run the full suite when changing backend code or migrations, and ensure the database-backed integration tests actually ran.
+See `backend/README.md` and `.github/workflows/backend.yml` for current stack, build, and test commands. The backend workflow runs formatting validation, `go vet ./...`, `go build ./...`, and `go test ./...`. Some tests may need Postgres or other integration dependencies; verify the logs and test output rather than relying only on the workflow conclusion.
 
 ### iOS
 
-Build and test on macOS with Xcode. Follow `ios/README.md` to install/use XcodeGen, generate `Chalkboard.xcodeproj`, and run the `Chalkboard` scheme. The repository's iOS status is unverified until this process has been completed; Windows-only checks are not a substitute.
+Build and test on macOS with Xcode. Follow `ios/README.md` to install/use XcodeGen, generate `Chalkboard.xcodeproj`, and run the `Chalkboard` scheme. The repository's iOS status is unverified until a successful build and test run is recorded on macOS.
 
 ### Local stack
 
-The root compose setup starts the development services. Use `.env.example` and the repository's deployment/backend documentation to configure it. Do not commit populated secrets or local `.env` files.
+The root compose setup starts development services. Use `.env.example` and current deployment/backend documentation to configure it. Do not commit populated secrets or local `.env` files.
 
-## Planning, issue tracking, and domain docs
+## Plans, issue tracking, and domain docs
 
+- Check `docs/superpowers/plans/.orchestration-status.md` and the relevant plan/index before starting planned work. The current status record marks plans 01-10 and 46 done, plan 11 (iOS foundation) in review and awaiting Mac/Xcode verification, and iOS feature screens deferred to a planning pass. This record can lag implementation; reconcile it with source, tests, and CI before relying on its completion label.
 - Feature issues and PRDs use local Markdown under `.scratch/<feature-slug>/`; follow `docs/agents/issue-tracker.md`. This is a local convention, not a GitHub issue tracker.
 - The canonical triage role strings are `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, and `wontfix`; see `docs/agents/triage-labels.md`.
-- Domain documentation uses a root `CONTEXT.md` and `docs/adr/` when needed. See `docs/agents/domain.md` and existing accepted decisions under `docs/superpowers/adrs/` before adding or changing architectural guidance.
-- Check the relevant plan and orchestration status under `docs/superpowers/plans/`, but reconcile it with the current source, tests, and CI before relying on its completion label.
+- Domain documentation uses a root `CONTEXT.md` and `docs/adr/` when needed. See `docs/agents/domain.md` and existing accepted decisions under `docs/superpowers/adrs/` before adding or changing architecture.
 
 ## Character constraints
 
-Never use non-ASCII characters in source files or documentation. A pre-commit hook blocks them. Use ASCII equivalents such as `-` and `->`.
+Never use non-ASCII characters in source files or documentation. A pre-commit hook blocks these. Use ASCII equivalents such as `-` and `->`.
 
 ## Git and push workflow
 
-Before pushing, verify that a Git remote is configured and the authentication token is valid. Follow the safe-push checklist in `.claude/skills/safe-push/SKILL.md`. Do not prune protected or ruleset-guarded branches; flag them for manual deletion in the GitHub UI.
+Before pushing, verify that a Git remote is configured and the authentication token is valid. Follow the safe-push checklist in `.claude/skills/safe-push/SKILL.md`. Do not prune protected or ruleset-guarded branches; flag them for manual UI deletion instead.
 
 ## PowerShell commands and restricted edits
 
