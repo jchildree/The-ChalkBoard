@@ -37,8 +37,13 @@ final class ComponentSmokeTests: XCTestCase {
             inbox: { AnyView(Text("inbox")) },
             cookbook: { AnyView(Text("cookbook")) },
             calendar: { AnyView(Text("calendar")) },
-            health: { AnyView(Text("health")) }
+            health: { AnyView(Text("health")) },
+            projects: { AnyView(Text("projects")) },
+            settings: { AnyView(Text("settings")) },
+            shopping: { AnyView(Text("shopping")) },
+            chalky: { AnyView(Text("chalky")) },
+            mealPlan: { AnyView(Text("mealPlan")) }
         )
-        host(AppShell(destinations: destinations))
+        host(AppShell(destinations: destinations, selectedTab: .constant(.home)))
     }
 }

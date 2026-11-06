@@ -22,19 +22,19 @@ final class RecipeSyncTests: XCTestCase {
 
         try repo.enqueue(RecipeDto(id: "r1", title: "Soup", ingredients: "broth", updatedTs: 100))
 
-        let pendingBefore = try db.dbQueue.read { try RecipePendingMutation.fetchCount($0) }
+        let pendingBefore = try await db.dbQueue.read { try RecipePendingMutation.fetchCount($0) }
         XCTAssertEqual(pendingBefore, 1)
 
         let applied = try await repo.sync()
         XCTAssertEqual(applied, 1)
 
-        let pendingAfter = try db.dbQueue.read { try RecipePendingMutation.fetchCount($0) }
+        let pendingAfter = try await db.dbQueue.read { try RecipePendingMutation.fetchCount($0) }
         XCTAssertEqual(pendingAfter, 0)
 
         let stored = try XCTUnwrap(try repo.recipes().first)
         XCTAssertEqual(stored.rowVersion, 7)
 
-        let cursor = try db.dbQueue.read { try RecipeSyncState.fetchOne($0)?.cursor }
+        let cursor = try await db.dbQueue.read { try RecipeSyncState.fetchOne($0)?.cursor }
         XCTAssertEqual(cursor, 5)
     }
 
@@ -50,7 +50,7 @@ final class RecipeSyncTests: XCTestCase {
         try repo.enqueue(RecipeDto(id: "r1", title: "new", updatedTs: 100))
         _ = try await repo.sync()
 
-        let pending = try db.dbQueue.read { try RecipePendingMutation.fetchCount($0) }
+        let pending = try await db.dbQueue.read { try RecipePendingMutation.fetchCount($0) }
         XCTAssertEqual(pending, 1)
 
         let stored = try XCTUnwrap(try repo.recipes().first)

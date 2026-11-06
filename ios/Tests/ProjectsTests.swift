@@ -35,9 +35,9 @@ final class ProjectsTests: XCTestCase {
 
         _ = try await repo.sync()
 
-        let projects = try db.dbQueue.read { try Project.fetchAll($0) }
-        let steps = try db.dbQueue.read { try ProjectStep.fetchAll($0) }
-        let supplies = try db.dbQueue.read { try ProjectSupplyItem.fetchAll($0) }
+        let projects = try await db.dbQueue.read { try Project.fetchAll($0) }
+        let steps = try await db.dbQueue.read { try ProjectStep.fetchAll($0) }
+        let supplies = try await db.dbQueue.read { try ProjectSupplyItem.fetchAll($0) }
         XCTAssertEqual(projects.count, 1)
         XCTAssertEqual(steps.count, 1)
         XCTAssertEqual(supplies.count, 1)
@@ -60,12 +60,12 @@ final class ProjectsTests: XCTestCase {
         try repo.enqueueMutation(type: "project", id: "p1")
         try repo.enqueueMutation(type: "step", id: "s1")
 
-        let before = try db.dbQueue.read { try ProjectPendingMutation.fetchCount($0) }
+        let before = try await db.dbQueue.read { try ProjectPendingMutation.fetchCount($0) }
         XCTAssertEqual(before, 2)
 
         _ = try await repo.sync()
 
-        let after = try db.dbQueue.read { try ProjectPendingMutation.fetchCount($0) }
+        let after = try await db.dbQueue.read { try ProjectPendingMutation.fetchCount($0) }
         XCTAssertEqual(after, 0)
     }
 

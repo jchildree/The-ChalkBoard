@@ -11,18 +11,18 @@ struct InlineSource: Encodable {
     var scale: Double = 1.0
 }
 
-struct LineItemDto: Decodable, Equatable {
+struct LineItemDto: Codable, Equatable {
     var name: String
     var quantity: Double
     var unit: String
 }
 
-struct AisleDto: Decodable, Equatable {
+struct AisleDto: Codable, Equatable {
     var name: String
     var items: [LineItemDto]
 }
 
-struct AggregateResponse: Decodable, Equatable {
+struct AggregateResponse: Codable, Equatable {
     var aisles: [AisleDto]
     var ungrouped: [LineItemDto]
 }
