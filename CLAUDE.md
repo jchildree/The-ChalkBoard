@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-The Chalkboard is an active family-organization app build, not a planning-only repository. Android is the primary client and the Go/Postgres backend has substantial feature implementations. The iOS client is under development but remains unverified because it has not yet been built and tested with macOS and Xcode.
+The Chalkboard is an active family-organization app build, not a planning-only repository. Android is the primary client, the Go/Postgres backend has substantial feature implementations, and the app build has started. The iOS client is a separate macOS/Xcode effort and remains unverified until it is built and tested on a Mac.
 
 As of 2026-11-06, the latest backend GitHub Actions run on `main` completed successfully. The backend workflow validates Go formatting, vet, build, and tests. Check the current workflow run before making claims about CI status; a passing backend workflow does not validate Android or iOS.
 
