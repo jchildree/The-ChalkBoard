@@ -83,7 +83,7 @@ final class CalendarTests: XCTestCase {
         let repo = CalendarSyncRepository(db: db, api: api)
 
         // seed a pending mutation
-        try db.dbQueue.write { dbc in
+        try await db.dbQueue.write { dbc in
             let now: Int64 = 1
             let ev = CalendarEvent(
                 id: eventId, title: "Dentist", titleTs: now,
@@ -103,15 +103,15 @@ final class CalendarTests: XCTestCase {
             try CalendarPendingMutation(id: eventId).save(dbc)
         }
 
-        let pendingBefore = try db.dbQueue.read { try CalendarPendingMutation.fetchCount($0) }
+        let pendingBefore = try await db.dbQueue.read { try CalendarPendingMutation.fetchCount($0) }
         XCTAssertEqual(pendingBefore, 1)
 
         _ = try await repo.sync()
 
-        let pendingAfter = try db.dbQueue.read { try CalendarPendingMutation.fetchCount($0) }
+        let pendingAfter = try await db.dbQueue.read { try CalendarPendingMutation.fetchCount($0) }
         XCTAssertEqual(pendingAfter, 0)
 
-        let cursor = try db.dbQueue.read { try CalendarSyncState.fetchOne($0)?.cursor }
+        let cursor = try await db.dbQueue.read { try CalendarSyncState.fetchOne($0)?.cursor }
         XCTAssertEqual(cursor, 7)
     }
 
@@ -137,7 +137,7 @@ final class CalendarTests: XCTestCase {
         let api = ApiClient(tokens: InMemoryTokenStore(), session: URLSession(configuration: config))
         let repo = CalendarSyncRepository(db: db, api: api)
 
-        try db.dbQueue.write { dbc in
+        try await db.dbQueue.write { dbc in
             let local = CalendarEvent(
                 id: eventId, title: "Newer Local", titleTs: 999,
                 startsAt: 1000, startsAtTs: 999, endsAt: 2000, endsAtTs: 999,
@@ -154,7 +154,7 @@ final class CalendarTests: XCTestCase {
 
         _ = try await repo.sync()
 
-        let stored = try db.dbQueue.read { try CalendarEvent.fetchOne($0, key: eventId) }
+        let stored = try await db.dbQueue.read { try CalendarEvent.fetchOne($0, key: eventId) }
         // server updatedTs (1) < local updatedTs (999): local wins
         XCTAssertEqual(stored?.title, "Newer Local")
     }

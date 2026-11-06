@@ -78,9 +78,9 @@ final class HealthTests: XCTestCase {
 
         _ = try await repo.sync()
 
-        let walks = try db.dbQueue.read { try WalkEntry.fetchAll($0) }
-        let weights = try db.dbQueue.read { try WeightEntry.fetchAll($0) }
-        let state = try db.dbQueue.read { try HealthLogsSyncState.fetchOne($0) }
+        let walks = try await db.dbQueue.read { try WalkEntry.fetchAll($0) }
+        let weights = try await db.dbQueue.read { try WeightEntry.fetchAll($0) }
+        let state = try await db.dbQueue.read { try HealthLogsSyncState.fetchOne($0) }
 
         XCTAssertEqual(walks.count, 1)
         XCTAssertEqual(walks[0].miles, 2.5, accuracy: 0.001)
@@ -104,7 +104,7 @@ final class HealthTests: XCTestCase {
         try repo.enqueueWalk("w1")
         try repo.enqueueWeight("wt1")
 
-        let before = try db.dbQueue.read {
+        let before = try await db.dbQueue.read {
             (try WalkPendingMutation.fetchCount($0), try WeightPendingMutation.fetchCount($0))
         }
         XCTAssertEqual(before.0, 1)
@@ -112,7 +112,7 @@ final class HealthTests: XCTestCase {
 
         _ = try await repo.sync()
 
-        let after = try db.dbQueue.read {
+        let after = try await db.dbQueue.read {
             (try WalkPendingMutation.fetchCount($0), try WeightPendingMutation.fetchCount($0))
         }
         XCTAssertEqual(after.0, 0)

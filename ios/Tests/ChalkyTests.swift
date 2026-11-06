@@ -12,22 +12,20 @@ final class ChalkyTests: XCTestCase {
 
     func test_assembleContext_containsPantrySection() async throws {
         let db = try makeDb()
-        try db.dbQueue.write { dbc in
+        try await db.dbQueue.write { dbc in
             try PantryItem(id: "p1", name: "Eggs", category: "protein", quantity: "6", updatedAt: 0).insert(dbc)
         }
-        let pinStore = DinnerPinStore(db: db)
-        let result = try await assembleContext(db: db, dinnerPinStore: pinStore)
+        let result = try await assembleContext(db: db)
         XCTAssertTrue(result.contains("Pantry:"), "Expected Pantry section")
         XCTAssertTrue(result.contains("Eggs"), "Expected item name")
     }
 
     func test_assembleContext_containsOpenTasksSection() async throws {
         let db = try makeDb()
-        try db.dbQueue.write { dbc in
+        try await db.dbQueue.write { dbc in
             try TaskItem(id: "t1", title: "Fix the fence", done: false, tag: "TODAY", updatedTs: 0).insert(dbc)
         }
-        let pinStore = DinnerPinStore(db: db)
-        let result = try await assembleContext(db: db, dinnerPinStore: pinStore)
+        let result = try await assembleContext(db: db)
         XCTAssertTrue(result.contains("Open tasks:"), "Expected Open tasks section")
         XCTAssertTrue(result.contains("Fix the fence"))
     }
@@ -35,12 +33,12 @@ final class ChalkyTests: XCTestCase {
     func test_assembleContext_containsTodayEventsSection() async throws {
         let db = try makeDb()
         let todayMs = Int64(Calendar.current.startOfDay(for: Date()).timeIntervalSince1970 * 1000) + 3_600_000
-        try db.dbQueue.write { dbc in
-            var ev = makeEvent(id: "e1", title: "Doctor", kind: "appointment", startsAt: todayMs)
+        let event = makeEvent(id: "e1", title: "Doctor", kind: "appointment", startsAt: todayMs)
+        try await db.dbQueue.write { dbc in
+            var ev = event
             try ev.insert(dbc)
         }
-        let pinStore = DinnerPinStore(db: db)
-        let result = try await assembleContext(db: db, dinnerPinStore: pinStore)
+        let result = try await assembleContext(db: db)
         XCTAssertTrue(result.contains("Today's events:"), "Expected Today's events section")
         XCTAssertTrue(result.contains("Doctor"))
     }
@@ -48,14 +46,14 @@ final class ChalkyTests: XCTestCase {
     func test_assembleContext_omitsDoneTasksAndDeletedEvents() async throws {
         let db = try makeDb()
         let yesterdayMs = Int64(Calendar.current.startOfDay(for: Date()).timeIntervalSince1970 * 1000) - 3_600_000
-        try db.dbQueue.write { dbc in
+        var event = makeEvent(id: "e1", title: "Old event", kind: "normal", startsAt: yesterdayMs)
+        event.deleted = true
+        try await db.dbQueue.write { [event] dbc in
             try TaskItem(id: "t1", title: "Done chore", done: true, tag: "TODAY", updatedTs: 0).insert(dbc)
-            var ev = makeEvent(id: "e1", title: "Old event", kind: "normal", startsAt: yesterdayMs)
-            ev.deleted = true
+            var ev = event
             try ev.insert(dbc)
         }
-        let pinStore = DinnerPinStore(db: db)
-        let result = try await assembleContext(db: db, dinnerPinStore: pinStore)
+        let result = try await assembleContext(db: db)
         XCTAssertFalse(result.contains("Done chore"))
         XCTAssertFalse(result.contains("Old event"))
     }
@@ -64,13 +62,12 @@ final class ChalkyTests: XCTestCase {
 
     func test_assembleContext_pantryOverflowShowsMoreSuffix() async throws {
         let db = try makeDb()
-        try db.dbQueue.write { dbc in
+        try await db.dbQueue.write { dbc in
             for i in 1...20 {
                 try PantryItem(id: "p\(i)", name: "Item\(i)", category: "cat", quantity: "1", updatedAt: 0).insert(dbc)
             }
         }
-        let pinStore = DinnerPinStore(db: db)
-        let result = try await assembleContext(db: db, dinnerPinStore: pinStore)
+        let result = try await assembleContext(db: db)
         XCTAssertTrue(result.contains("+5 more"), "Expected +5 more overflow label")
     }
 
@@ -78,10 +75,9 @@ final class ChalkyTests: XCTestCase {
 
     func test_viewModel_emptyDraftDoesNotAppendMessage() async throws {
         let db = try makeDb()
-        let pinStore = DinnerPinStore(db: db)
         let tokens = StubTokens()
         let api = ApiClient(baseURL: URL(string: "http://localhost")!, tokens: tokens)
-        let vm = await ChalkyViewModel(api: api, db: db, dinnerPinStore: pinStore)
+        let vm = await ChalkyViewModel(api: api, db: db)
 
         let countBefore = await vm.messages.count
         await vm.send()
@@ -91,10 +87,9 @@ final class ChalkyTests: XCTestCase {
 
     func test_viewModel_whitespaceDraftDoesNotAppendMessage() async throws {
         let db = try makeDb()
-        let pinStore = DinnerPinStore(db: db)
         let tokens = StubTokens()
         let api = ApiClient(baseURL: URL(string: "http://localhost")!, tokens: tokens)
-        let vm = await ChalkyViewModel(api: api, db: db, dinnerPinStore: pinStore)
+        let vm = await ChalkyViewModel(api: api, db: db)
 
         await MainActor.run { vm.draft = "   " }
         let countBefore = await vm.messages.count

@@ -89,15 +89,15 @@ final class InboxTests: XCTestCase {
 
         try repo.enqueue(req)
 
-        let pendingBefore = try db.dbQueue.read { try RequestPendingMutation.fetchCount($0) }
+        let pendingBefore = try await db.dbQueue.read { try RequestPendingMutation.fetchCount($0) }
         XCTAssertEqual(pendingBefore, 1)
 
         _ = try await repo.sync()
 
-        let pendingAfter = try db.dbQueue.read { try RequestPendingMutation.fetchCount($0) }
+        let pendingAfter = try await db.dbQueue.read { try RequestPendingMutation.fetchCount($0) }
         XCTAssertEqual(pendingAfter, 0)
 
-        let cursor = try db.dbQueue.read { try RequestSyncState.fetchOne($0)?.cursor }
+        let cursor = try await db.dbQueue.read { try RequestSyncState.fetchOne($0)?.cursor }
         XCTAssertEqual(cursor, 5)
     }
 }
