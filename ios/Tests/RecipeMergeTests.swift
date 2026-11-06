@@ -19,6 +19,21 @@ final class RecipeMergeTests: XCTestCase {
         XCTAssertEqual(RecipeMerge.winner(local: local, server: server).title, "local")
     }
 
+    func testRowVersionTakesTheHigherSideWhicheverContentWins() {
+        var local = recipe("r", ts: 100, title: "local")
+        var server = recipe("r", ts: 100, title: "server")
+        server.rowVersion = 7
+        let acknowledged = RecipeMerge.winner(local: local, server: server)
+        XCTAssertEqual(acknowledged.title, "local")
+        XCTAssertEqual(acknowledged.rowVersion, 7)
+
+        local.rowVersion = 9
+        server.updatedTs = 101
+        let serverNewer = RecipeMerge.winner(local: local, server: server)
+        XCTAssertEqual(serverNewer.title, "server")
+        XCTAssertEqual(serverNewer.rowVersion, 9)
+    }
+
     func testLocalWinsWhenNewer() {
         let local = recipe("r", ts: 200, title: "local")
         let server = recipe("r", ts: 100, title: "server")
