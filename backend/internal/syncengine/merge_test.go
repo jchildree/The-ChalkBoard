@@ -4,15 +4,15 @@ import "testing"
 
 func TestMergePerFieldLWW(t *testing.T) {
 	stored := Item{
-		ID:     "a",
-		Name:   "milk", NameTs: 100,
+		ID:   "a",
+		Name: "milk", NameTs: 100,
 		Checked: false, CheckedTs: 100,
 		Quantity: 1, QuantityTs: 100,
 		Deleted: false, DeletedTs: 100,
 	}
 	incoming := Item{
-		ID:     "a",
-		Name:   "almond milk", NameTs: 200,
+		ID:   "a",
+		Name: "almond milk", NameTs: 200,
 		Checked: false, CheckedTs: 50,
 		Quantity: 3, QuantityTs: 50,
 		Deleted: false, DeletedTs: 50,

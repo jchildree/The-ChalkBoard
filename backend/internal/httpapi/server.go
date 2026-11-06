@@ -34,24 +34,24 @@ type ctxKey int
 const principalKey ctxKey = iota
 
 type Server struct {
-	pool     *pgxpool.Pool
-	store    *auth.Store
-	sync     *syncengine.Store
-	projects *projects.Store
-	recipes  *recipes.Store
-	shopping *shopping.Store
-	requests *requests.Store
+	pool        *pgxpool.Pool
+	store       *auth.Store
+	sync        *syncengine.Store
+	projects    *projects.Store
+	recipes     *recipes.Store
+	shopping    *shopping.Store
+	requests    *requests.Store
 	mealPlan    *mealplan.Store
 	prefs       *prefs.Store
 	health      *health.Store
 	healthLogs  *healthlogs.Store
 	entitlement *entitlement.Store
 	pricing     *pricing.Store
-	google   GoogleDeps
-	chalky   *chalky.Client
-	ocr      inbox.Extractor
-	corsOrigin string
-	authRL     *ipRateLimiter
+	google      GoogleDeps
+	chalky      *chalky.Client
+	ocr         inbox.Extractor
+	corsOrigin  string
+	authRL      *ipRateLimiter
 }
 
 func NewServer(pool *pgxpool.Pool, store *auth.Store, sync *syncengine.Store) *Server {
@@ -173,6 +173,8 @@ type ipRateLimiter struct {
 	entries map[string]*rlEntry
 	limit   int
 	window  time.Duration
+
+	nextSweep time.Time
 }
 
 type rlEntry struct {
@@ -188,6 +190,7 @@ func (l *ipRateLimiter) allow(ip string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := time.Now()
+	l.evictExpired(now)
 	e, ok := l.entries[ip]
 	if !ok || now.After(e.reset) {
 		l.entries[ip] = &rlEntry{count: 1, reset: now.Add(l.window)}
@@ -200,15 +203,39 @@ func (l *ipRateLimiter) allow(ip string) bool {
 	return true
 }
 
+// evictExpired drops buckets whose window has closed so the map stays
+// bounded by the number of clients seen in one window. At most one sweep
+// runs per window. Callers must hold l.mu.
+func (l *ipRateLimiter) evictExpired(now time.Time) {
+	if now.Before(l.nextSweep) {
+		return
+	}
+	for ip, e := range l.entries {
+		if now.After(e.reset) {
+			delete(l.entries, ip)
+		}
+	}
+	l.nextSweep = now.Add(l.window)
+}
+
 func (l *ipRateLimiter) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ip, _, _ := net.SplitHostPort(r.RemoteAddr)
-		if !l.allow(ip) {
+		if !l.allow(clientIP(r.RemoteAddr)) {
 			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate limit exceeded"})
 			return
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// clientIP extracts the host from RemoteAddr. middleware.RealIP rewrites
+// RemoteAddr to a bare IP (no port) when the request came through the reverse
+// proxy, so a missing port is the normal production case, not an error.
+func clientIP(remoteAddr string) string {
+	if host, _, err := net.SplitHostPort(remoteAddr); err == nil {
+		return host
+	}
+	return remoteAddr
 }
 
 func corsMiddleware(allowedOrigin string) func(http.Handler) http.Handler {
