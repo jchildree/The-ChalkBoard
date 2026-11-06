@@ -66,14 +66,14 @@ final class CalendarSyncRepository {
     // ponytail: whole-row updatedTs LWW instead of Android per-field merge.
     // Known seam: verify against /v1/calendar/sync before marking done.
     func sync() async throws -> Int {
-        let (cursor, pendingIds) = try db.dbQueue.read { dbc -> (Int64, [String]) in
+        let (cursor, pendingIds) = try await db.dbQueue.read { dbc -> (Int64, [String]) in
             let state = try CalendarSyncState.fetchOne(dbc)
                 ?? CalendarSyncState(id: CalendarSyncState.singletonId, cursor: 0)
             let ids = try CalendarPendingMutation.fetchAll(dbc).map(\.id)
             return (state.cursor, ids)
         }
 
-        let mutations: [CalendarEventDto] = try db.dbQueue.read { dbc in
+        let mutations: [CalendarEventDto] = try await db.dbQueue.read { dbc in
             try pendingIds.compactMap { try CalendarEvent.fetchOne(dbc, key: $0)?.toDto() }
         }
 
@@ -81,7 +81,7 @@ final class CalendarSyncRepository {
             CalendarSyncRequest(since: cursor, mutations: mutations)
         )
 
-        try db.dbQueue.write { dbc in
+        try await db.dbQueue.write { dbc in
             for dto in response.events {
                 let local = try CalendarEvent.fetchOne(dbc, key: dto.id)
                 if (dto.updatedTs ?? 0) >= (local?.updatedTs ?? -1) {

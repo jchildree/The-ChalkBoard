@@ -24,19 +24,19 @@ final class RequestSyncRepository {
     }
 
     func sync() async throws -> Int {
-        let (cursor, pendingIds) = try db.dbQueue.read { dbc -> (Int64, [String]) in
+        let (cursor, pendingIds) = try await db.dbQueue.read { dbc -> (Int64, [String]) in
             let state = try RequestSyncState.fetchOne(dbc) ?? RequestSyncState(id: 0, cursor: 0)
             let ids = try RequestPendingMutation.fetchAll(dbc).map(\.id)
             return (state.cursor, ids)
         }
 
-        let mutations: [RequestDto] = try db.dbQueue.read { dbc in
+        let mutations: [RequestDto] = try await db.dbQueue.read { dbc in
             try pendingIds.compactMap { try Request.fetchOne(dbc, key: $0)?.toDto() }
         }
 
         let response = try await api.syncRequests(RequestSyncRequest(since: cursor, mutations: mutations))
 
-        try db.dbQueue.write { dbc in
+        try await db.dbQueue.write { dbc in
             for dto in response.requests {
                 let local = try Request.fetchOne(dbc, key: dto.id)
                 if dto.updatedTs > (local?.updatedTs ?? -1) {

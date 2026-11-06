@@ -17,7 +17,7 @@ final class ProjectSyncRepository {
     }
 
     func sync() async throws -> Int {
-        let (cursor, pending) = try db.dbQueue.read { dbc -> (Int64, [ProjectPendingMutation]) in
+        let (cursor, pending) = try await db.dbQueue.read { dbc -> (Int64, [ProjectPendingMutation]) in
             let state = try ProjectSyncState.fetchOne(dbc) ?? ProjectSyncState(id: 0, cursor: 0)
             let mutations = try ProjectPendingMutation.fetchAll(dbc)
             return (state.cursor, mutations)
@@ -28,7 +28,7 @@ final class ProjectSyncRepository {
         let supplyIds = pending.filter { $0.entityType == "supply" }.map(\.entityId)
 
         let (projects, steps, supplies): ([ProjectDto], [ProjectStepDto], [ProjectSupplyItemDto]) =
-            try db.dbQueue.read { dbc in
+            try await db.dbQueue.read { dbc in
                 let p = try projectIds.compactMap { try Project.fetchOne(dbc, key: $0)?.toDto() }
                 let s = try stepIds.compactMap { try ProjectStep.fetchOne(dbc, key: $0)?.toDto() }
                 let u = try supplyIds.compactMap { try ProjectSupplyItem.fetchOne(dbc, key: $0)?.toDto() }
@@ -38,7 +38,7 @@ final class ProjectSyncRepository {
         let request = ProjectSyncRequest(since: cursor, projects: projects, steps: steps, supplies: supplies)
         let response = try await api.syncProjects(request)
 
-        try db.dbQueue.write { dbc in
+        try await db.dbQueue.write { dbc in
             for dto in response.projects {
                 let local = try Project.fetchOne(dbc, key: dto.id)
                 if dto.updatedTs > (local?.updatedTs ?? -1) {

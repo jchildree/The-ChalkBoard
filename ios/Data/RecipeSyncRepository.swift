@@ -31,7 +31,7 @@ final class RecipeSyncRepository {
 
     @discardableResult
     func sync() async throws -> Int {
-        let (since, mutations) = try db.dbQueue.read { dbc -> (Int64, [RecipeDto]) in
+        let (since, mutations) = try await db.dbQueue.read { dbc -> (Int64, [RecipeDto]) in
             let cursor = try RecipeSyncState.fetchOne(dbc)?.cursor ?? 0
             let pendingIds = try RecipePendingMutation.fetchAll(dbc).map(\.recipeId)
             let muts = try pendingIds.compactMap { try Recipe.fetchOne(dbc, key: $0)?.toDto() }
@@ -40,7 +40,7 @@ final class RecipeSyncRepository {
 
         let response = try await api.syncRecipes(RecipeSyncRequest(since: since, mutations: mutations))
 
-        try db.dbQueue.write { dbc in
+        try await db.dbQueue.write { dbc in
             for serverDto in response.recipes {
                 let local = try Recipe.fetchOne(dbc, key: serverDto.id)?.toDto()
                 let winner = RecipeMerge.winner(local: local, server: serverDto)

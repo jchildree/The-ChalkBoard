@@ -239,7 +239,8 @@ private struct KindChip: View {
 
 // MARK: - Helpers
 
-private func dollars(_ cents: Int64) -> String {
+/// Formats cents as USD, e.g. 1250 -> "$12.50". Shared with ProjectsViewModel.
+func dollars(_ cents: Int64) -> String {
     let formatter = NumberFormatter()
     formatter.numberStyle = .currency
     formatter.currencyCode = "USD"

@@ -136,18 +136,24 @@ private struct RangePickers: View {
     let endTs: Int64?
     let onRange: (Int64?, Int64?) -> Void
 
-    @State private var picking: String? = nil
+    /// Which end of the range the date sheet is editing.
+    private enum RangeEnd: Identifiable {
+        case start, end
+        var id: Self { self }
+    }
+
+    @State private var picking: RangeEnd? = nil
 
     var body: some View {
         HStack(spacing: 8) {
-            DateField(label: "Start", ts: startTs) { picking = "start" }
-            DateField(label: "End", ts: endTs) { picking = "end" }
+            DateField(label: "Start", ts: startTs) { picking = .start }
+            DateField(label: "End", ts: endTs) { picking = .end }
         }
         .sheet(item: $picking) { active in
             DatePickerSheet(
-                initial: active == "start" ? startTs : endTs
+                initial: active == .start ? startTs : endTs
             ) { chosen in
-                if active == "start" {
+                if active == .start {
                     onRange(chosen, endTs)
                 } else {
                     onRange(startTs, chosen)

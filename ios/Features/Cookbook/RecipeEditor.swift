@@ -41,7 +41,7 @@ struct RecipeEditor: View {
             }
             .navigationTitle("Recipe")
             .navigationBarTitleDisplayMode(.inline)
-            .onChange(of: cookSource) { _, newValue in
+            .onChange(of: cookSource) { newValue in
                 cookSourceHighlighted = CooklangHighlighter.highlight(newValue)
             }
             .toolbar {

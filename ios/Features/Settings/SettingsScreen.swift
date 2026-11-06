@@ -5,8 +5,13 @@ struct SettingsScreen: View {
     @ObservedObject var vm: SettingsViewModel
 
     var body: some View {
-        ScreenScaffold(title: "Settings", onBack: onBack) {
+        ScreenScaffold(title: "Settings") {
             VStack(alignment: .leading, spacing: 14) {
+                Button("< Back", action: onBack)
+                    .font(ChalkText.labelLarge)
+                    .foregroundColor(Chalk.purple)
+                    .frame(minHeight: 44)
+
                 sectionLabel("CHALKBOARD PLUS")
                 plusCard
 
