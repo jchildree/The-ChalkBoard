@@ -129,18 +129,24 @@ final class HealthViewModel: ObservableObject {
                 try WeightEntry.filter(Column("deleted") == false)
                     .order(Column("loggedAt").desc).fetchAll($0)
             }
-            for await rows in obs.values(in: db.dbQueue) {
-                self.weights = rows
-            }
+            // The stream throws only on a database error; the list then keeps
+            // its last values, as there is no error state to show.
+            do {
+                for try await rows in obs.values(in: db.dbQueue) {
+                    self.weights = rows
+                }
+            } catch {}
         }
         walkTask = Task {
             let obs = ValueObservation.tracking {
                 try WalkEntry.filter(Column("deleted") == false)
                     .order(Column("loggedAt").desc).fetchAll($0)
             }
-            for await rows in obs.values(in: db.dbQueue) {
-                self.walks = rows
-            }
+            do {
+                for try await rows in obs.values(in: db.dbQueue) {
+                    self.walks = rows
+                }
+            } catch {}
         }
     }
 }

@@ -26,7 +26,7 @@ struct ParsedRecipeDto: Codable, Equatable {
     var servings: Int = 0
 }
 
-struct RecipeDto: Codable, Equatable {
+struct RecipeDto: Codable, Equatable, Identifiable {
     let id: String
     var title: String = ""
     var description: String = ""

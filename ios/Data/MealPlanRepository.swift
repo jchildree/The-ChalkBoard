@@ -39,7 +39,7 @@ final class MealPlanRepository {
     }
 
     func sync() async throws {
-        let (cursor, pending) = try db.dbQueue.read { dbc -> (Int64, [MealPlanEntryDto]) in
+        let (cursor, pending) = try await db.dbQueue.read { dbc -> (Int64, [MealPlanEntryDto]) in
             let c = try MealPlanSyncState.fetchOne(dbc, key: MealPlanSyncState.singletonId)?.cursor ?? 0
             let all = try MealPlanEntry.fetchAll(dbc)
             let muts = all.filter { $0.rowVersion == 0 }.map { $0.toDto() }
@@ -48,7 +48,7 @@ final class MealPlanRepository {
 
         let response = try await api.syncMealPlan(MealPlanSyncRequest(since: cursor, mutations: pending))
 
-        try db.dbQueue.write { dbc in
+        try await db.dbQueue.write { dbc in
             for dto in response.entries {
                 try MealPlanEntry(dto: dto).save(dbc)
             }

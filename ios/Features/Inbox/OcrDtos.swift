@@ -16,7 +16,7 @@ struct OcrResponse: Codable {
     var items: [OcrLineItemDto]
 }
 
-struct OcrLineItem {
+struct OcrLineItem: Equatable {
     var name: String
     var quantity: String
     var unit: String
