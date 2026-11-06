@@ -13,9 +13,10 @@ private final class StubSyncable: Syncable, @unchecked Sendable {
 
     struct Boom: Error {}
 
-    func sync() async throws {
+    func sync() async throws -> Int {
         called = true
         if shouldThrow { throw Boom() }
+        return 0
     }
 }
 

@@ -12,7 +12,7 @@ final class SyncScheduler: ObservableObject {
     func syncAll() async {
         for s in syncables {
             do {
-                try await s.sync()
+                _ = try await s.sync()
             } catch {
                 lastError = "\(s.name): \(error)"
             }

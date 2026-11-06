@@ -9,62 +9,61 @@ struct ShoppingScreen: View {
     var body: some View {
         ScreenScaffold(scrollable: true) {
             VStack(alignment: .leading, spacing: 12) {
-                    Button("< Back", action: onBack)
-                        .font(ChalkText.labelLarge)
-                        .foregroundColor(Chalk.purple)
-                        .frame(minHeight: 44)
-                    Text("Shopping list")
-                        .font(ChalkText.headlineMedium)
-                        .foregroundColor(Chalk.ink)
-                    ModeToggle(mode: vm.state.mode, onSelect: vm.setMode)
+                Button("< Back", action: onBack)
+                    .font(ChalkText.labelLarge)
+                    .foregroundColor(Chalk.purple)
+                    .frame(minHeight: 44)
+                Text("Shopping list")
+                    .font(ChalkText.headlineMedium)
+                    .foregroundColor(Chalk.ink)
+                ModeToggle(mode: vm.state.mode, onSelect: vm.setMode)
 
-                    Group {
-                        if vm.state.mode == .adHoc {
-                            RecipePicker(
-                                recipes: vm.recipes.map { ($0.id, $0.title) },
-                                selected: vm.state.selectedRecipeIds,
-                                onToggle: vm.toggleRecipe
-                            )
-                        } else {
-                            RangePickers(
-                                startTs: vm.state.rangeStart,
-                                endTs: vm.state.rangeEnd,
-                                onRange: vm.setRange
-                            )
-                        }
-                    }
-
-                    ScaleStepper(scale: vm.state.scale, onSelect: vm.setScale)
-
-                    GenerateButton(enabled: !vm.state.loading, loading: vm.state.loading) {
-                        vm.generate()
-                    }
-
-                    if let note = vm.state.calendarNote {
-                        Text(note)
-                            .font(ChalkText.labelSmall)
-                            .foregroundColor(Chalk.purpleText)
-                    }
-
-                    if let err = vm.state.error {
-                        Text(err)
-                            .font(ChalkText.body)
-                            .foregroundColor(Chalk.error)
-                    }
-
-                    if vm.state.loading {
-                        Text("Building your list...")
-                            .foregroundColor(Chalk.purpleText)
-                    } else if let result = vm.state.result {
-                        let aisleGroups: [(String, [LineItemDto])] =
-                            result.aisles.map { ($0.name, $0.items) }
-                            + (result.ungrouped.isEmpty ? [] : [("Other", result.ungrouped)])
-                        ResultList(aisles: aisleGroups, struckThrough: vm.state.struckThrough)
+                Group {
+                    if vm.state.mode == .adHoc {
+                        RecipePicker(
+                            recipes: vm.recipes.map { ($0.id, $0.title) },
+                            selected: vm.state.selectedRecipeIds,
+                            onToggle: vm.toggleRecipe
+                        )
+                    } else {
+                        RangePickers(
+                            startTs: vm.state.rangeStart,
+                            endTs: vm.state.rangeEnd,
+                            onRange: vm.setRange
+                        )
                     }
                 }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 12)
+
+                ScaleStepper(scale: vm.state.scale, onSelect: vm.setScale)
+
+                GenerateButton(enabled: !vm.state.loading, loading: vm.state.loading) {
+                    vm.generate()
+                }
+
+                if let note = vm.state.calendarNote {
+                    Text(note)
+                        .font(ChalkText.labelSmall)
+                        .foregroundColor(Chalk.purpleText)
+                }
+
+                if let err = vm.state.error {
+                    Text(err)
+                        .font(ChalkText.body)
+                        .foregroundColor(Chalk.error)
+                }
+
+                if vm.state.loading {
+                    Text("Building your list...")
+                        .foregroundColor(Chalk.purpleText)
+                } else if let result = vm.state.result {
+                    let aisleGroups: [(String, [LineItemDto])] =
+                        result.aisles.map { ($0.name, $0.items) }
+                        + (result.ungrouped.isEmpty ? [] : [("Other", result.ungrouped)])
+                    ResultList(aisles: aisleGroups, struckThrough: vm.state.struckThrough)
+                }
             }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
         }
         .onAppear { vm.refresh() }
     }

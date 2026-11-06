@@ -2,11 +2,10 @@ import Foundation
 
 protocol Syncable {
     var name: String { get }
-    func sync() async throws
+    /// Runs one push/pull round and returns how many rows changed locally.
+    func sync() async throws -> Int
 }
 
-// RecipeSyncRepository.sync() returns Int; a value-returning witness satisfies
-// the Void requirement.
 extension RecipeSyncRepository: Syncable {
     var name: String { "recipes" }
 }
