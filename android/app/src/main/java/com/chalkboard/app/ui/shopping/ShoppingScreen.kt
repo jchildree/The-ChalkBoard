@@ -16,6 +16,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import com.chalkboard.app.data.shopping.ShoppingListItem
+import com.chalkboard.app.ui.components.ChalkChipButton
+import com.chalkboard.app.ui.components.ChalkRoundIconButton
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -64,6 +75,8 @@ fun ShoppingScreen(
     val viewModel: ShoppingViewModel = viewModel(factory = ShoppingViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
     val recipes by viewModel.recipes.collectAsState()
+    val listItems by viewModel.listItems.collectAsState()
+    var tab by rememberSaveable { mutableStateOf(0) }
 
     Column(
         modifier = modifier
@@ -83,6 +96,24 @@ fun ShoppingScreen(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Pill(label = "My list", selected = tab == 0, modifier = Modifier.weight(1f)) { tab = 0 }
+                    Pill(label = "Build from recipes", selected = tab == 1, modifier = Modifier.weight(1f)) { tab = 1 }
+                }
+            }
+
+            if (tab == 0) {
+                myList(
+                    items = listItems,
+                    onAdd = viewModel::addItem,
+                    onChecked = viewModel::setChecked,
+                    onRemove = viewModel::removeItem,
+                    onClearChecked = viewModel::clearChecked,
+                )
+                return@LazyColumn
+            }
+
             item { ModeToggle(mode = state.mode, onSelect = viewModel::setMode) }
 
             item {
@@ -111,7 +142,16 @@ fun ShoppingScreen(
                 item { Text(text = it, style = MaterialTheme.typography.bodyMedium, color = ChalkError) }
             }
 
+            state.addedNote?.let {
+                item { Text(text = it, style = MaterialTheme.typography.bodyMedium, color = ChalkPurpleText) }
+            }
+
             val result = state.result
+            if (result != null && !state.loading) {
+                item {
+                    ChalkChipButton(text = "Add all to my list", onClick = viewModel::addResultToList, icon = Icons.Filled.Add)
+                }
+            }
             if (state.loading) {
                 item { Text(text = "Building your list...", color = ChalkPurpleText) }
             } else if (result != null) {
@@ -330,3 +370,116 @@ private fun formatScale(scale: Double): String =
 
 private fun formatDate(ts: Long): String =
     SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(ts))
+
+private fun LazyListScope.myList(
+    items: List<ShoppingListItem>,
+    onAdd: (String, String) -> Unit,
+    onChecked: (String, Boolean) -> Unit,
+    onRemove: (String) -> Unit,
+    onClearChecked: () -> Unit,
+) {
+    item { AddItemRow(onAdd = onAdd) }
+
+    if (items.isEmpty()) {
+        item {
+            Text(
+                text = "Nothing on your list yet. Add an item above, or build a list from recipes.",
+                color = ChalkPurpleText,
+            )
+        }
+        return
+    }
+
+    val open = items.filter { !it.checked }
+    val done = items.filter { it.checked }
+
+    open.groupBy { it.aisle.ifBlank { "Other" } }.toSortedMap().forEach { (aisle, group) ->
+        item(key = "aisle-$aisle") {
+            Text(
+                text = aisle,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = ChalkInk,
+            )
+        }
+        items(group, key = { it.id }) { ListItemRow(it, onChecked, onRemove) }
+    }
+
+    if (done.isNotEmpty()) {
+        item(key = "done-header") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "In the cart (${done.size})",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkPurpleText,
+                )
+                ChalkChipButton(text = "Clear", onClick = onClearChecked)
+            }
+        }
+        items(done, key = { it.id }) { ListItemRow(it, onChecked, onRemove) }
+    }
+}
+
+@Composable
+private fun AddItemRow(onAdd: (String, String) -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var qty by rememberSaveable { mutableStateOf("") }
+    val submit = {
+        if (name.isNotBlank()) {
+            onAdd(name, qty)
+            name = ""
+            qty = ""
+        }
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = { Text("Add item") },
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedTextField(
+            value = qty,
+            onValueChange = { qty = it },
+            label = { Text("Qty") },
+            singleLine = true,
+            modifier = Modifier.weight(0.45f),
+        )
+        ChalkRoundIconButton(icon = Icons.Filled.Add, description = "Add item", onClick = submit)
+    }
+}
+
+@Composable
+private fun ListItemRow(
+    item: ShoppingListItem,
+    onChecked: (String, Boolean) -> Unit,
+    onRemove: (String) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = MinTapTarget),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = item.checked, onCheckedChange = { onChecked(item.id, it) })
+        Text(
+            text = if (item.quantity.isBlank()) item.name else item.quantity + " " + item.name,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (item.checked) ChalkPurpleText else ChalkInk,
+            textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None,
+            modifier = Modifier
+                .weight(1f)
+                .clickable { onChecked(item.id, !item.checked) }
+                .padding(vertical = 12.dp),
+        )
+        ChalkRoundIconButton(icon = Icons.Filled.Close, description = "Remove " + item.name, onClick = { onRemove(item.id) })
+    }
+}

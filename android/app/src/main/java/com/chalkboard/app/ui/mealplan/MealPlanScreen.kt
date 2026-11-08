@@ -176,7 +176,15 @@ fun MealPlanScreen(
                 }
             },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = vm::dismissShoppingResult) { Text("Done") }
+                if (lines.isNotEmpty()) {
+                    com.chalkboard.app.ui.components.ChalkChipButton(
+                        text = "Add to my list",
+                        onClick = vm::addShoppingResultToList,
+                    )
+                }
+            },
+            dismissButton = {
+                com.chalkboard.app.ui.components.ChalkChipButton(text = "Close", onClick = vm::dismissShoppingResult)
             },
         )
     }

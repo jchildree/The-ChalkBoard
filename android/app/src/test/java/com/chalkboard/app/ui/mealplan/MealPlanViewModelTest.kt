@@ -87,7 +87,11 @@ class MealPlanViewModelTest {
     fun setup() {
         Dispatchers.setMain(dispatcher)
         val repo = MealPlanRepository(api = api, entryDao = entryDao, syncStateDao = syncStateDao)
-        vm = MealPlanViewModel(repo = repo, recipeDao = recipeDao)
+        val listRepo = com.chalkboard.app.data.shopping.ShoppingListRepository(
+            com.chalkboard.app.data.shopping.unusedApi,
+            com.chalkboard.app.data.shopping.FakeShoppingListDao(),
+        )
+        vm = MealPlanViewModel(repo = repo, recipeDao = recipeDao, listRepo = listRepo)
     }
 
     @After

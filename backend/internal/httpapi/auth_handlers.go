@@ -94,6 +94,7 @@ func (s *Server) mountV1(r chi.Router) {
 			r.Get("/meal-plan/sync", s.handleMealPlanSyncGet)
 			r.Post("/meal-plan/sync", s.handleMealPlanSyncPost)
 			r.Post("/meal-plan/shopping-list", s.handleMealPlanShoppingList)
+			r.Post("/shopping/list/sync", s.handleShopListSync)
 
 			if s.googleEnabled() {
 				r.Get("/google/connect-url", s.handleGoogleConnectURL)
