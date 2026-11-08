@@ -1,22 +1,34 @@
 package com.chalkboard.app.data.mealplan
 
+import com.chalkboard.app.data.cookbook.RecipeEntity
 import com.chalkboard.app.data.remote.ChalkboardApi
+import com.chalkboard.app.data.shopping.AggregateRequest
 import com.chalkboard.app.data.shopping.AggregateResponse
+import com.chalkboard.app.data.shopping.InlineSource
+import com.chalkboard.app.ui.cookbook.recipeServings
 import kotlinx.coroutines.flow.Flow
 
 class MealPlanRepository(
     private val api: ChalkboardApi,
     private val entryDao: MealPlanEntryDao,
     private val syncStateDao: MealPlanSyncStateDao,
+    private val onLocalMutation: () -> Unit = {},
 ) {
     fun observeAll(): Flow<List<MealPlanEntry>> = entryDao.observeAll()
 
     suspend fun upsertLocal(entry: MealPlanEntry) {
         entryDao.upsert(entry)
+        onLocalMutation()
     }
 
+    // Soft delete so the removal syncs; a hard delete would let the server copy
+    // come back on the next pull.
     suspend fun deleteLocal(id: String) {
-        entryDao.delete(id)
+        val entry = entryDao.getAll().firstOrNull { it.id == id } ?: return
+        entryDao.upsert(
+            entry.copy(deleted = true, updatedTs = System.currentTimeMillis(), rowVersion = 0L),
+        )
+        onLocalMutation()
     }
 
     suspend fun sync() {
@@ -33,9 +45,25 @@ class MealPlanRepository(
         syncStateDao.save(MealPlanSyncState(cursor = body.cursor))
     }
 
-    suspend fun shoppingList(startDate: String, endDate: String): AggregateResponse {
-        val response = api.mealPlanShoppingList(
-            MealPlanShoppingListRequest(startDate = startDate, endDate = endDate),
+    // Built from local recipes: seeded recipes are not on the server, so a
+    // server-side join would miss them. Each meal is scaled to its planned servings.
+    suspend fun shoppingList(
+        startDate: String,
+        endDate: String,
+        recipes: List<RecipeEntity>,
+    ): AggregateResponse {
+        val byId = recipes.associateBy { it.id }
+        val sources = entryDao.getRange(startDate, endDate).mapNotNull { entry ->
+            val recipe = byId[entry.recipeId]?.takeIf { it.cookSource.isNotBlank() }
+                ?: return@mapNotNull null
+            val base = recipeServings(recipe)
+            val scale = if (base > 0 && entry.servings > 0) entry.servings.toDouble() / base else 1.0
+            InlineSource(cookSource = recipe.cookSource, scale = scale)
+        }
+        if (sources.isEmpty()) return AggregateResponse(aisles = emptyList(), ungrouped = emptyList())
+
+        val response = api.aggregateShopping(
+            AggregateRequest(recipeIds = emptyList(), inline = sources),
         )
         val body = response.body()
         if (!response.isSuccessful || body == null) {

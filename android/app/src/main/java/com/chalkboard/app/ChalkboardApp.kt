@@ -11,6 +11,7 @@ import com.chalkboard.app.data.billing.EntitlementRepository
 import com.chalkboard.app.data.cookbook.RecipeSeedLoader
 import com.chalkboard.app.data.cookbook.allergen.AllergenPrefs
 import com.chalkboard.app.data.mealplan.MealPlanRepository
+import com.chalkboard.app.data.shopping.ShoppingListRepository
 import com.chalkboard.app.data.pricing.PricingRepository
 import com.chalkboard.app.data.remote.ChalkboardApi
 import com.chalkboard.app.data.remote.buildApi
@@ -39,6 +40,15 @@ class ChalkboardApp : Application() {
             api = api,
             entryDao = database.mealPlanEntryDao(),
             syncStateDao = database.mealPlanSyncStateDao(),
+            onLocalMutation = { SyncWorker.syncNow(this) },
+        )
+    }
+
+    val shoppingListRepository: ShoppingListRepository by lazy {
+        ShoppingListRepository(
+            api = api,
+            dao = database.shoppingListDao(),
+            onLocalMutation = { SyncWorker.syncNow(this) },
         )
     }
 

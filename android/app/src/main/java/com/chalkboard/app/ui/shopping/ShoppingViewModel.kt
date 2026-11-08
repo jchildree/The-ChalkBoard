@@ -9,6 +9,8 @@ import com.chalkboard.app.ChalkboardApp
 import com.chalkboard.app.data.cookbook.RecipeEntity
 import com.chalkboard.app.data.cookbook.pantryMatch
 import com.chalkboard.app.data.shopping.AggregateResponse
+import com.chalkboard.app.data.shopping.ShoppingListItem
+import com.chalkboard.app.data.shopping.ShoppingListRepository
 import com.chalkboard.app.data.shopping.ShoppingRepository
 import com.chalkboard.app.data.sync.SyncRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,14 +33,22 @@ data class ShoppingUiState(
     val loading: Boolean = false,
     val error: String? = null,
     val calendarNote: String? = null,
+    val addedNote: String? = null,
 )
 
 class ShoppingViewModel(
     private val repository: ShoppingRepository,
+    private val listRepository: ShoppingListRepository,
     syncRepository: SyncRepository,
 ) : ViewModel() {
 
     val recipes: StateFlow<List<RecipeEntity>> = syncRepository.recipes.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList(),
+    )
+
+    val listItems: StateFlow<List<ShoppingListItem>> = listRepository.observe().stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = emptyList(),
@@ -71,9 +81,43 @@ class ShoppingViewModel(
         _uiState.value = _uiState.value.copy(scale = scale)
     }
 
+    fun addItem(name: String, quantity: String) {
+        viewModelScope.launch { listRepository.add(name, quantity) }
+    }
+
+    fun setChecked(id: String, checked: Boolean) {
+        viewModelScope.launch { listRepository.setChecked(id, checked) }
+    }
+
+    fun moveItem(id: String, aisle: String) {
+        viewModelScope.launch { listRepository.setAisle(id, aisle) }
+    }
+
+    fun removeItem(id: String) {
+        viewModelScope.launch { listRepository.remove(id) }
+    }
+
+    fun clearChecked() {
+        viewModelScope.launch { listRepository.clearChecked() }
+    }
+
+    fun addResultToList() {
+        val result = _uiState.value.result ?: return
+        viewModelScope.launch {
+            var added = 0
+            result.aisles.forEach { aisle ->
+                added += listRepository.addAll(aisle.items) { aisle.name }
+            }
+            added += listRepository.addAll(result.ungrouped)
+            _uiState.value = _uiState.value.copy(
+                addedNote = if (added == 0) "Everything is already on your list." else "Added $added to your list.",
+            )
+        }
+    }
+
     fun generate() {
         val state = _uiState.value
-        _uiState.value = state.copy(loading = true, error = null, calendarNote = null)
+        _uiState.value = state.copy(loading = true, error = null, calendarNote = null, addedNote = null)
         viewModelScope.launch {
             try {
                 val ids: List<String>
@@ -99,7 +143,17 @@ class ShoppingViewModel(
                     )
                     return@launch
                 }
-                val result = repository.aggregate(ids, state.scale)
+                val sourcesById = recipes.value.associate { it.id to it.cookSource }
+                val sources = ids.mapNotNull { sourcesById[it] }.filter { it.isNotBlank() }
+                if (sources.isEmpty()) {
+                    _uiState.value = state.copy(
+                        loading = false,
+                        error = "Those recipes have no ingredients to add.",
+                        calendarNote = note,
+                    )
+                    return@launch
+                }
+                val result = repository.aggregate(sources, state.scale)
                 val pantry = repository.pantryNames()
                 val allNames = result.aisles.flatMap { it.items }.map { it.name } +
                     result.ungrouped.map { it.name }
@@ -130,6 +184,7 @@ class ShoppingViewModel(
                         dinnerPinDao = app.database.dinnerPinDao(),
                         pantryDao = app.database.pantryDao(),
                     ),
+                    listRepository = app.shoppingListRepository,
                     syncRepository = app.syncRepository,
                 )
             }

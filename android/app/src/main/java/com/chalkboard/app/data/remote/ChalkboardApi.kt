@@ -24,6 +24,7 @@ import com.chalkboard.app.data.projects.ProjectSyncResponse
 import com.chalkboard.app.data.shopping.AggregateRequest
 import com.chalkboard.app.data.shopping.AggregateResponse
 import com.chalkboard.app.data.shopping.AislesConf
+import com.chalkboard.app.data.shopping.LearnAisleRequest
 import com.chalkboard.app.data.cookbook.CommunityListResponse
 import com.chalkboard.app.data.cookbook.CommunityRecipeDto
 import com.chalkboard.app.data.cookbook.DedupCheckRequest
@@ -35,9 +36,10 @@ import com.chalkboard.app.data.cookbook.ImportedRecipeDto
 import com.chalkboard.app.data.cookbook.PublishCommunityRequest
 import com.chalkboard.app.data.cookbook.RecipeDto
 import retrofit2.http.Query
-import com.chalkboard.app.data.mealplan.MealPlanShoppingListRequest
 import com.chalkboard.app.data.mealplan.MealPlanSyncRequest
 import com.chalkboard.app.data.mealplan.MealPlanSyncResponse
+import com.chalkboard.app.data.shopping.ShoppingListSyncRequest
+import com.chalkboard.app.data.shopping.ShoppingListSyncResponse
 import com.chalkboard.app.data.sync.SyncRequest
 import com.chalkboard.app.data.sync.SyncResponse
 import okhttp3.ResponseBody
@@ -123,6 +125,9 @@ interface ChalkboardApi {
     @GET("v1/shopping/aisles")
     suspend fun getAisles(): Response<AislesConf>
 
+    @POST("v1/shopping/aisles/learn")
+    suspend fun learnAisle(@Body request: LearnAisleRequest): Response<Unit>
+
     @PUT("v1/shopping/aisles")
     suspend fun putAisles(@Body request: AislesConf): Response<AislesConf>
 
@@ -158,6 +163,6 @@ interface ChalkboardApi {
     @POST("v1/meal-plan/sync")
     suspend fun syncMealPlan(@Body request: MealPlanSyncRequest): Response<MealPlanSyncResponse>
 
-    @POST("v1/meal-plan/shopping-list")
-    suspend fun mealPlanShoppingList(@Body request: MealPlanShoppingListRequest): Response<AggregateResponse>
+    @POST("v1/shopping/list/sync")
+    suspend fun syncShoppingList(@Body request: ShoppingListSyncRequest): Response<ShoppingListSyncResponse>
 }

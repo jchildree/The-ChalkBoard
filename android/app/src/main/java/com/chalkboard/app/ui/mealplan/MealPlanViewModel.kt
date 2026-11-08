@@ -33,6 +33,7 @@ data class MealPlanUiState(
 class MealPlanViewModel(
     private val repo: MealPlanRepository,
     private val recipeDao: RecipeDao,
+    private val listRepo: com.chalkboard.app.data.shopping.ShoppingListRepository,
 ) : ViewModel() {
 
     private val _weekStart = MutableStateFlow(
@@ -92,6 +93,15 @@ class MealPlanViewModel(
         }
     }
 
+    fun addShoppingResultToList() {
+        val result = _shoppingResult.value ?: return
+        viewModelScope.launch {
+            result.aisles.forEach { aisle -> listRepo.addAll(aisle.items) { aisle.name } }
+            listRepo.addAll(result.ungrouped)
+            _shoppingResult.value = null
+        }
+    }
+
     fun dismissShoppingResult() {
         _shoppingResult.value = null
     }
@@ -104,7 +114,7 @@ class MealPlanViewModel(
             try {
                 val start = weekStart.format(DateTimeFormatter.ISO_LOCAL_DATE)
                 val end = weekStart.plusDays(6).format(DateTimeFormatter.ISO_LOCAL_DATE)
-                _shoppingResult.value = repo.shoppingList(start, end)
+                _shoppingResult.value = repo.shoppingList(start, end, recipeDao.getAll())
             } catch (e: Exception) {
                 _error.value = e.message
             } finally {
@@ -120,6 +130,7 @@ class MealPlanViewModel(
                 MealPlanViewModel(
                     repo = app.mealPlanRepository,
                     recipeDao = app.database.recipeDao(),
+                    listRepo = app.shoppingListRepository,
                 )
             }
         }

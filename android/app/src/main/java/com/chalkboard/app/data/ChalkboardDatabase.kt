@@ -63,6 +63,9 @@ import com.chalkboard.app.data.mealplan.MealPlanEntry
 import com.chalkboard.app.data.mealplan.MealPlanEntryDao
 import com.chalkboard.app.data.mealplan.MealPlanSyncState
 import com.chalkboard.app.data.mealplan.MealPlanSyncStateDao
+import com.chalkboard.app.data.shopping.ShoppingListDao
+import com.chalkboard.app.data.shopping.ShoppingListItem
+import com.chalkboard.app.data.shopping.ShoppingListSyncState
 import com.chalkboard.app.data.tasks.TaskDao
 import com.chalkboard.app.data.tasks.TaskEntity
 
@@ -98,8 +101,10 @@ import com.chalkboard.app.data.tasks.TaskEntity
         AllergenPendingMutationEntity::class,
         MealPlanEntry::class,
         MealPlanSyncState::class,
+        ShoppingListItem::class,
+        ShoppingListSyncState::class,
     ],
-    version = 17,
+    version = 18,
     exportSchema = false,
 )
 @TypeConverters(InboxConverters::class, CookbookConverters::class)
@@ -134,8 +139,18 @@ abstract class ChalkboardDatabase : RoomDatabase() {
     abstract fun allergenPendingMutationDao(): AllergenPendingMutationDao
     abstract fun mealPlanEntryDao(): MealPlanEntryDao
     abstract fun mealPlanSyncStateDao(): MealPlanSyncStateDao
+    abstract fun shoppingListDao(): ShoppingListDao
 
     companion object {
+        // Adds the shopping list tables without touching existing data: seeded recipes
+        // sit behind a prefs flag and would not come back after a destructive reset.
+        private val MIGRATION_17_18 = object : androidx.room.migration.Migration(17, 18) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `shopping_list_items` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `quantity` TEXT NOT NULL, `aisle` TEXT NOT NULL, `checked` INTEGER NOT NULL, `updatedTs` INTEGER NOT NULL, `deleted` INTEGER NOT NULL, `rowVersion` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `shopping_list_sync_state` (`id` INTEGER NOT NULL, `cursor` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+            }
+        }
+
         @Volatile
         private var instance: ChalkboardDatabase? = null
 
@@ -146,6 +161,7 @@ abstract class ChalkboardDatabase : RoomDatabase() {
                     ChalkboardDatabase::class.java,
                     "chalkboard.db",
                 )
+                    .addMigrations(MIGRATION_17_18)
                     // Pre-release app: no migration path maintained yet. Drop and
                     // recreate on schema bump; local data is disposable pre-launch.
                     .fallbackToDestructiveMigration()

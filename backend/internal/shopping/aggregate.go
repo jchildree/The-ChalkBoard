@@ -42,8 +42,9 @@ func norm(scale float64) float64 {
 
 // Aggregate parses each source, scales ingredient quantities by
 // source.Scale*globalScale, sums by (lowercased name, unit), then buckets by
-// aisle. "Other" items go to Ungrouped; the rest to Aisles. Output ordering is
-// deterministic (aisles by name, items by name).
+// aisle. Every item gets an aisle (see CategoryFor), so Ungrouped is always empty;
+// the field stays for API compatibility. Output ordering is deterministic
+// (aisles by name, items by name).
 func Aggregate(sources []Source, globalScale float64, aisles map[string]string) Result {
 	type agg struct {
 		display  string
@@ -74,10 +75,6 @@ func Aggregate(sources []Source, globalScale float64, aisles map[string]string) 
 	for _, a := range sums {
 		item := LineItem{Name: a.display, Quantity: a.quantity, Unit: a.unit}
 		cat := CategoryFor(a.display, aisles)
-		if cat == "Other" {
-			ungrouped = append(ungrouped, item)
-			continue
-		}
 		byAisle[cat] = append(byAisle[cat], item)
 	}
 

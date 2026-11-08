@@ -80,10 +80,13 @@ func ParseAisleConf(conf string) map[string]string {
 	return out
 }
 
-// CategoryFor returns the aisle for name (lowercased exact match), else "Other".
+// CategoryFor returns the aisle for an ingredient. A household's own aisle map
+// wins (exact name first, then its longest phrase inside the name), then the
+// built-in dictionary, and anything unrecognised lands in Pantry, never "Other".
 func CategoryFor(name string, aisles map[string]string) string {
 	if c, ok := aisles[strings.ToLower(strings.TrimSpace(name))]; ok {
 		return c
 	}
-	return "Other"
+	c, _ := classify(name, aisles)
+	return c
 }

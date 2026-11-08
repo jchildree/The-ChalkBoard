@@ -13,9 +13,15 @@ class ShoppingRepository(
     private val pantryDao: PantryDao,
 ) {
 
-    suspend fun aggregate(recipeIds: List<String>, scale: Double): AggregateResponse {
+    // Sends cook text inline: seeded recipes carry non-UUID ids and never reach
+    // the server, so id lookups there fail.
+    suspend fun aggregate(cookSources: List<String>, scale: Double): AggregateResponse {
         val response = api.aggregateShopping(
-            AggregateRequest(recipeIds = recipeIds, scale = scale),
+            AggregateRequest(
+                recipeIds = emptyList(),
+                inline = cookSources.map { InlineSource(cookSource = it) },
+                scale = scale,
+            ),
         )
         val body = response.body()
         if (!response.isSuccessful || body == null) {

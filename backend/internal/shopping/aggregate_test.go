@@ -67,15 +67,19 @@ func TestAggregateScaleDoubles(t *testing.T) {
 	}
 }
 
-func TestAggregateUnknownGoesUngrouped(t *testing.T) {
+func TestAggregateUnknownFallsBackToPantry(t *testing.T) {
 	aisles := ParseAisleConf("[Pantry]\nflour\n")
 	sources := []Source{{CookSource: "@dragonfruit{1}", Scale: 1}}
 	r := Aggregate(sources, 1, aisles)
-	if len(r.Aisles) != 0 {
-		t.Fatalf("unknown item should not create an aisle: %+v", r.Aisles)
+	if len(r.Ungrouped) != 0 {
+		t.Fatalf("nothing should be ungrouped: %+v", r.Ungrouped)
 	}
-	if _, ok := findItem(r.Ungrouped, "dragonfruit", ""); !ok {
-		t.Fatalf("dragonfruit not in ungrouped: %+v", r.Ungrouped)
+	pantry, ok := findAisle(r, "Pantry")
+	if !ok {
+		t.Fatalf("no Pantry aisle: %+v", r.Aisles)
+	}
+	if _, ok := findItem(pantry.Items, "dragonfruit", ""); !ok {
+		t.Fatalf("dragonfruit not in Pantry: %+v", pantry.Items)
 	}
 }
 
