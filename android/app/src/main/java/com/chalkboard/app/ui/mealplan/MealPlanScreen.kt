@@ -150,6 +150,37 @@ fun MealPlanScreen(
         }
     }
 
+    state.shoppingResult?.let { result ->
+        val lines = result.aisles.flatMap { it.items } + result.ungrouped
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = vm::dismissShoppingResult,
+            title = { Text("Shopping list") },
+            text = {
+                if (lines.isEmpty()) {
+                    Text("Nothing to buy. Plan some meals this week first.")
+                } else {
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        lines.forEach { line ->
+                            val unit = line.unit.trim()
+                            val qty = if (line.quantity == line.quantity.toLong().toDouble()) {
+                                line.quantity.toLong().toString()
+                            } else {
+                                line.quantity.toString()
+                            }
+                            Text(
+                                text = if (unit.isEmpty()) "$qty ${line.name}" else "$qty $unit ${line.name}",
+                                modifier = Modifier.padding(vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = vm::dismissShoppingResult) { Text("Done") }
+            },
+        )
+    }
+
     if (pickerTarget != null) {
         ModalBottomSheet(
             onDismissRequest = { pickerTarget = null },
