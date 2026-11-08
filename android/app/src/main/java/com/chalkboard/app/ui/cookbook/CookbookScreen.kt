@@ -251,14 +251,13 @@ fun CookbookScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = ChalkPurpleText,
         )
-        ChalkChipButton(text = "Shopping list", onClick = onNavigateShopping, icon = Icons.Outlined.Checklist)
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            ChalkChipButton(text = "Import", onClick = onNavigateImport, icon = Icons.Outlined.FileDownload)
-            ChalkChipButton(text = "Dinner spinner", onClick = onOpenRandomizer, icon = Icons.Outlined.Casino)
-            Box(modifier = Modifier.weight(1f))
+            ChalkChipButton(text = "Shopping list", onClick = onNavigateShopping, compact = true, modifier = Modifier.weight(1.15f))
+            ChalkChipButton(text = "Import", onClick = onNavigateImport, compact = true, modifier = Modifier.weight(0.85f))
+            ChalkChipButton(text = "Dinner spinner", onClick = onOpenRandomizer, compact = true, modifier = Modifier.weight(1.3f))
             Box {
                 IconButton(onClick = { showMenu = true }) {
                     Icon(
