@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,6 +7,17 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
 }
+
+// Release settings come from environment variables (CI) or android/local.properties
+// (local builds); neither is committed. See android/RELEASE.md.
+val localProps = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+
+fun releaseSetting(name: String): String? =
+    System.getenv(name)?.takeIf { it.isNotBlank() } ?: localProps.getProperty(name)?.takeIf { it.isNotBlank() }
+
+val releaseKeystore = releaseSetting("CHALKBOARD_KEYSTORE_FILE")
 
 android {
     namespace = "com.chalkboard.app"
@@ -14,13 +27,34 @@ android {
         applicationId = "com.chalkboard.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = releaseSetting("CHALKBOARD_VERSION_CODE")?.toInt() ?: 1
+        versionName = releaseSetting("CHALKBOARD_VERSION_NAME") ?: "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = releaseSetting("CHALKBOARD_KEYSTORE_PASSWORD")
+                keyAlias = releaseSetting("CHALKBOARD_KEY_ALIAS")
+                keyPassword = releaseSetting("CHALKBOARD_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"")
+        }
         release {
+            val apiUrl = releaseSetting("CHALKBOARD_API_URL")
+            val wantsRelease = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+            check(!wantsRelease || apiUrl?.startsWith("https://") == true) {
+                "Release builds need CHALKBOARD_API_URL set to an https:// URL (env var or local.properties)."
+            }
+            buildConfigField("String", "API_BASE_URL", "\"${apiUrl ?: ""}\"")
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

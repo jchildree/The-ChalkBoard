@@ -19,3 +19,7 @@
 
 # IDE caches
 .idea/caches/
+
+# Android release signing material
+*.jks
+*.keystore
