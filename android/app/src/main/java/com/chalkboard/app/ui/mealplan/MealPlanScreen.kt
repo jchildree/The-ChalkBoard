@@ -161,14 +161,9 @@ fun MealPlanScreen(
                 } else {
                     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                         lines.forEach { line ->
-                            val unit = line.unit.trim()
-                            val qty = if (line.quantity == line.quantity.toLong().toDouble()) {
-                                line.quantity.toLong().toString()
-                            } else {
-                                line.quantity.toString()
-                            }
+                            val qty = com.chalkboard.app.data.shopping.formatQuantity(line)
                             Text(
-                                text = if (unit.isEmpty()) "$qty ${line.name}" else "$qty $unit ${line.name}",
+                                text = if (qty.isEmpty()) line.name else "$qty ${line.name}",
                                 modifier = Modifier.padding(vertical = 4.dp),
                             )
                         }

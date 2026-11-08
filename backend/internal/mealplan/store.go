@@ -150,7 +150,7 @@ func scanEntry(row scanner) (Entry, error) {
 const shoppingListSQL = `
 SELECT r.cook_source, m.servings
 FROM meal_plan_entries m
-JOIN recipes r ON r.id = m.recipe_id
+JOIN recipes r ON r.id::text = m.recipe_id
 WHERE m.planned_date >= $1::date
   AND m.planned_date <= $2::date
   AND m.deleted = false

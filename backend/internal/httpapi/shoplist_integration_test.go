@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/chalkboard/api/internal/mealplan"
 	"github.com/chalkboard/api/internal/shoplist"
 )
 
@@ -32,6 +33,25 @@ func TestIntegrationShopListSync(t *testing.T) {
 	if len(first.Items) != 1 || first.Items[0].Name != "milk" || first.Items[0].Checked {
 		t.Fatalf("after add: %+v", first.Items)
 	}
+
+	// An item added without an aisle gets sorted; a chosen aisle is kept.
+	auto := newUUID(t)
+	kept := newUUID(t)
+	sorted := syncShopList(t, h, token, shopListSyncRequest{
+		Since: first.Cursor,
+		Mutations: []shoplist.Item{
+			{ID: auto, Name: "sour cream", UpdatedTs: 100},
+			{ID: kept, Name: "cumin", Aisle: "My Shelf", UpdatedTs: 100},
+		},
+	})
+	aisles := map[string]string{}
+	for _, it := range sorted.Items {
+		aisles[it.Name] = it.Aisle
+	}
+	if aisles["sour cream"] != "Dairy" || aisles["cumin"] != "My Shelf" {
+		t.Fatalf("aisles = %+v", aisles)
+	}
+	first.Cursor = sorted.Cursor
 
 	// Older write loses.
 	stale := syncShopList(t, h, token, shopListSyncRequest{
@@ -73,5 +93,27 @@ func TestIntegrationShopListRejectsBlankName(t *testing.T) {
 	})
 	if code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400", code)
+	}
+}
+
+func TestIntegrationMealPlanSyncAcceptsSeedRecipeID(t *testing.T) {
+	h := integrationServer(t)
+	token := signupToken(t, h, "Seed Plan House")
+	entry := mealplan.Entry{
+		ID: newUUID(t), RecipeID: "seed-beef-tacos", PlannedDate: "2026-08-26",
+		MealType: "dinner", Servings: 4, UpdatedTs: 10,
+	}
+	code, _, raw := do(t, h, http.MethodPost, "/v1/meal-plan/sync", token, mealPlanSyncRequest{
+		Mutations: []mealplan.Entry{entry},
+	})
+	if code != http.StatusOK {
+		t.Fatalf("meal-plan sync status = %d, want 200; body=%s", code, raw)
+	}
+	var resp mealPlanSyncResponse
+	if err := json.Unmarshal([]byte(raw), &resp); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(resp.Entries) != 1 || resp.Entries[0].RecipeID != "seed-beef-tacos" {
+		t.Fatalf("entries = %+v", resp.Entries)
 	}
 }

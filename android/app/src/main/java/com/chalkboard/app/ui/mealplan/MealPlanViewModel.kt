@@ -114,7 +114,7 @@ class MealPlanViewModel(
             try {
                 val start = weekStart.format(DateTimeFormatter.ISO_LOCAL_DATE)
                 val end = weekStart.plusDays(6).format(DateTimeFormatter.ISO_LOCAL_DATE)
-                _shoppingResult.value = repo.shoppingList(start, end)
+                _shoppingResult.value = repo.shoppingList(start, end, recipeDao.getAll())
             } catch (e: Exception) {
                 _error.value = e.message
             } finally {

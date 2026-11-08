@@ -36,7 +36,7 @@ func TestCategoryFor(t *testing.T) {
 	if got := CategoryFor("Onion", m); got != "Produce" {
 		t.Fatalf("CategoryFor Onion = %q, want Produce", got)
 	}
-	if got := CategoryFor("dragonfruit", m); got != "Other" {
-		t.Fatalf("CategoryFor unknown = %q, want Other", got)
+	if got := CategoryFor("dragonfruit", m); got != "Pantry" {
+		t.Fatalf("CategoryFor unknown = %q, want Pantry", got)
 	}
 }

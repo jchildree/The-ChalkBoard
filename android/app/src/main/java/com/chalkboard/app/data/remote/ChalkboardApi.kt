@@ -35,7 +35,6 @@ import com.chalkboard.app.data.cookbook.ImportedRecipeDto
 import com.chalkboard.app.data.cookbook.PublishCommunityRequest
 import com.chalkboard.app.data.cookbook.RecipeDto
 import retrofit2.http.Query
-import com.chalkboard.app.data.mealplan.MealPlanShoppingListRequest
 import com.chalkboard.app.data.mealplan.MealPlanSyncRequest
 import com.chalkboard.app.data.mealplan.MealPlanSyncResponse
 import com.chalkboard.app.data.shopping.ShoppingListSyncRequest
@@ -159,9 +158,6 @@ interface ChalkboardApi {
 
     @POST("v1/meal-plan/sync")
     suspend fun syncMealPlan(@Body request: MealPlanSyncRequest): Response<MealPlanSyncResponse>
-
-    @POST("v1/meal-plan/shopping-list")
-    suspend fun mealPlanShoppingList(@Body request: MealPlanShoppingListRequest): Response<AggregateResponse>
 
     @POST("v1/shopping/list/sync")
     suspend fun syncShoppingList(@Body request: ShoppingListSyncRequest): Response<ShoppingListSyncResponse>

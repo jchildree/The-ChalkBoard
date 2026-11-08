@@ -41,7 +41,8 @@ class MealPlanViewModelTest {
 
     private val entryDao = object : MealPlanEntryDao {
         override fun observeAll(): Flow<List<MealPlanEntry>> = entriesFlow
-        override suspend fun getRange(start: String, end: String): List<MealPlanEntry> = emptyList()
+        override suspend fun getRange(start: String, end: String): List<MealPlanEntry> =
+            entriesFlow.value.filter { !it.deleted && it.plannedDate >= start && it.plannedDate <= end }
         override suspend fun getAll(): List<MealPlanEntry> = entriesFlow.value
         override suspend fun upsert(entry: MealPlanEntry) {
             capturedUpserts += entry
@@ -67,16 +68,28 @@ class MealPlanViewModelTest {
         ungrouped = emptyList(),
     )
 
+    private var aggregateRequest: com.chalkboard.app.data.shopping.AggregateRequest? = null
+
     private val api = object : ChalkboardApi by noopApi() {
-        override suspend fun mealPlanShoppingList(
-            request: com.chalkboard.app.data.mealplan.MealPlanShoppingListRequest,
-        ): Response<AggregateResponse> = Response.success(shoppingResponse)
+        override suspend fun aggregateShopping(
+            request: com.chalkboard.app.data.shopping.AggregateRequest,
+        ): Response<AggregateResponse> {
+            aggregateRequest = request
+            return Response.success(shoppingResponse)
+        }
     }
 
     private val recipeDao = object : RecipeDao {
         override fun observeAll(): Flow<List<RecipeEntity>> = flowOf(emptyList())
         override suspend fun findById(id: String): RecipeEntity? = null
-        override suspend fun getAll(): List<RecipeEntity> = emptyList()
+        override suspend fun getAll(): List<RecipeEntity> = listOf(
+            RecipeEntity(
+                id = "seed-carrots", title = "Carrots", description = "", minutes = 5,
+                ingredients = emptyList(), steps = emptyList(), allergens = emptyList(),
+                cuisine = "", protein = "", cookSource = ">> servings: 2\n@carrots{2%cup}",
+                updatedTs = 0L, deleted = false, rowVersion = 0L,
+            ),
+        )
         override suspend fun count(): Int = 0
         override suspend fun upsert(recipe: RecipeEntity) {}
     }
@@ -122,7 +135,9 @@ class MealPlanViewModelTest {
         vm.removeEntry("e1")
         advanceUntilIdle()
 
-        assertTrue(capturedDeletes.contains("e1"))
+        val tombstone = capturedUpserts.last { it.id == "e1" }
+        assertTrue(tombstone.deleted)
+        assertEquals(0L, tombstone.rowVersion)
     }
 
     @Test
@@ -130,8 +145,18 @@ class MealPlanViewModelTest {
         val collector = launch { vm.uiState.collect {} }
         advanceUntilIdle()
 
+        entriesFlow.value = listOf(
+            MealPlanEntry(
+                id = "e1", recipeId = "seed-carrots", plannedDate = "2026-08-26",
+                mealType = "dinner", servings = 6, updatedTs = 0L, deleted = false, rowVersion = 0L,
+            ),
+        )
         vm.addToShoppingList(LocalDate.of(2026, 8, 25))
         advanceUntilIdle()
+
+        val sent = aggregateRequest!!
+        assertEquals(1, sent.inline.size)
+        assertEquals(3.0, sent.inline[0].scale, 0.0001)
 
         val result = vm.uiState.value.shoppingResult
         assertNotNull(result)

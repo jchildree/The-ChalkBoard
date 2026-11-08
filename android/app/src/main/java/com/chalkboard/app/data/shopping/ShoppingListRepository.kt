@@ -34,6 +34,12 @@ class ShoppingListRepository(
         onLocalMutation()
     }
 
+    suspend fun setAisle(id: String, aisle: String) {
+        val item = dao.get(id) ?: return
+        dao.upsert(item.copy(aisle = aisle.trim(), updatedTs = System.currentTimeMillis(), rowVersion = 0))
+        onLocalMutation()
+    }
+
     suspend fun remove(id: String) {
         val item = dao.get(id) ?: return
         dao.upsert(item.copy(deleted = true, updatedTs = System.currentTimeMillis(), rowVersion = 0))
@@ -50,6 +56,11 @@ class ShoppingListRepository(
 
     suspend fun sync(): Boolean {
         val cursor = dao.cursor() ?: 0L
+        // The server sorts items that have no aisle; resend any that slipped through.
+        val now = System.currentTimeMillis()
+        dao.getLive().filter { it.aisle.isBlank() && it.rowVersion != 0L }.forEach {
+            dao.upsert(it.copy(updatedTs = now, rowVersion = 0))
+        }
         val pending = dao.getPending().map { it.toDto() }
         val response = api.syncShoppingList(ShoppingListSyncRequest(since = cursor, mutations = pending))
         val body = response.body()

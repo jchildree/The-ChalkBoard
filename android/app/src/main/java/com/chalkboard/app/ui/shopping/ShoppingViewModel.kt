@@ -89,6 +89,10 @@ class ShoppingViewModel(
         viewModelScope.launch { listRepository.setChecked(id, checked) }
     }
 
+    fun moveItem(id: String, aisle: String) {
+        viewModelScope.launch { listRepository.setAisle(id, aisle) }
+    }
+
     fun removeItem(id: String) {
         viewModelScope.launch { listRepository.remove(id) }
     }

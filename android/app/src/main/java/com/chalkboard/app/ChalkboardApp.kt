@@ -40,6 +40,7 @@ class ChalkboardApp : Application() {
             api = api,
             entryDao = database.mealPlanEntryDao(),
             syncStateDao = database.mealPlanSyncStateDao(),
+            onLocalMutation = { SyncWorker.syncNow(this) },
         )
     }
 

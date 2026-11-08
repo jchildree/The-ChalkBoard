@@ -33,12 +33,6 @@ data class MealPlanSyncResponse(
     @SerialName("entries") val entries: List<MealPlanEntryDto>,
 )
 
-@Serializable
-data class MealPlanShoppingListRequest(
-    @SerialName("startDate") val startDate: String,
-    @SerialName("endDate") val endDate: String,
-)
-
 @Entity(tableName = "meal_plan_sync_state")
 data class MealPlanSyncState(
     @PrimaryKey val id: Int = 0,

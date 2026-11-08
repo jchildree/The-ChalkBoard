@@ -20,6 +20,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Spacer
@@ -63,6 +65,10 @@ import java.util.Date
 import java.util.Locale
 
 private val scaleSteps = listOf(0.5, 1.0, 1.5, 2.0, 3.0, 4.0)
+
+private val aisleChoices = listOf(
+    "Produce", "Dairy", "Meat", "Seafood", "Bakery", "Pantry", "Spices", "Condiments", "Frozen", "Household",
+)
 
 @Composable
 fun ShoppingScreen(
@@ -109,6 +115,7 @@ fun ShoppingScreen(
                     onAdd = viewModel::addItem,
                     onChecked = viewModel::setChecked,
                     onRemove = viewModel::removeItem,
+                    onMove = viewModel::moveItem,
                     onClearChecked = viewModel::clearChecked,
                 )
                 return@LazyColumn
@@ -377,6 +384,7 @@ private fun LazyListScope.myList(
     onAdd: (String, String) -> Unit,
     onChecked: (String, Boolean) -> Unit,
     onRemove: (String) -> Unit,
+    onMove: (String, String) -> Unit,
     onClearChecked: () -> Unit,
 ) {
     item { AddItemRow(onAdd = onAdd) }
@@ -394,7 +402,7 @@ private fun LazyListScope.myList(
     val open = items.filter { !it.checked }
     val done = items.filter { it.checked }
 
-    open.groupBy { it.aisle.ifBlank { "Other" } }.toSortedMap().forEach { (aisle, group) ->
+    open.groupBy { it.aisle.ifBlank { "Sorting..." } }.toSortedMap().forEach { (aisle, group) ->
         item(key = "aisle-$aisle") {
             Text(
                 text = aisle,
@@ -402,7 +410,7 @@ private fun LazyListScope.myList(
                 color = ChalkInk,
             )
         }
-        items(group, key = { it.id }) { ListItemRow(it, onChecked, onRemove) }
+        items(group, key = { it.id }) { ListItemRow(it, onChecked, onRemove, onMove) }
     }
 
     if (done.isNotEmpty()) {
@@ -420,7 +428,7 @@ private fun LazyListScope.myList(
                 ChalkChipButton(text = "Clear", onClick = onClearChecked)
             }
         }
-        items(done, key = { it.id }) { ListItemRow(it, onChecked, onRemove) }
+        items(done, key = { it.id }) { ListItemRow(it, onChecked, onRemove, onMove) }
     }
 }
 
@@ -463,7 +471,9 @@ private fun ListItemRow(
     item: ShoppingListItem,
     onChecked: (String, Boolean) -> Unit,
     onRemove: (String) -> Unit,
+    onMove: (String, String) -> Unit,
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -481,6 +491,24 @@ private fun ListItemRow(
                 .clickable { onChecked(item.id, !item.checked) }
                 .padding(vertical = 12.dp),
         )
+        Box {
+            ChalkChipButton(
+                text = item.aisle.ifBlank { "Sort" },
+                onClick = { menuOpen = true },
+                modifier = Modifier.padding(end = 8.dp),
+            )
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                aisleChoices.forEach { aisle ->
+                    DropdownMenuItem(
+                        text = { Text(aisle) },
+                        onClick = {
+                            menuOpen = false
+                            onMove(item.id, aisle)
+                        },
+                    )
+                }
+            }
+        }
         ChalkRoundIconButton(icon = Icons.Filled.Close, description = "Remove " + item.name, onClick = { onRemove(item.id) })
     }
 }
