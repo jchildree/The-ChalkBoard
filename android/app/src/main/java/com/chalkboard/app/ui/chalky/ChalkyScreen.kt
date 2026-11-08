@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +51,19 @@ fun ChalkyScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsState()
     val isPlus by viewModel.isPlus.collectAsState()
     val listState = rememberLazyListState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var geminiNote by remember { mutableStateOf<String?>(null) }
+    val askGemini: (String) -> Unit = { question ->
+        scope.launch {
+            val result = com.chalkboard.app.data.chalky.openGemini(context, viewModel.geminiPrompt(question))
+            geminiNote = if (result == com.chalkboard.app.data.chalky.GeminiResult.CopiedOpenedWeb) {
+                "Gemini app not found. Your question is copied: paste it into the page that opened."
+            } else {
+                null
+            }
+        }
+    }
 
     LaunchedEffect(state.messages.size) {
         if (state.messages.isNotEmpty()) {
@@ -58,7 +72,7 @@ fun ChalkyScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     }
 
     if (isPlus == false) {
-        ChalkyLocked(onBack = onBack, modifier = modifier)
+        ChalkyLocked(onBack = onBack, onAskGemini = askGemini, note = geminiNote, modifier = modifier)
         return
     }
 
@@ -113,9 +127,14 @@ fun ChalkyScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             )
         }
 
+        geminiNote?.let {
+            Text(text = it, style = MaterialTheme.typography.labelMedium, color = ChalkPurpleText, modifier = Modifier.padding(vertical = 4.dp))
+        }
+
         InputRow(
             sending = state.sending,
             onSend = { viewModel.send(it) },
+            onAskGemini = askGemini,
         )
     }
 }
@@ -143,8 +162,9 @@ private fun MessageBubble(message: ChatMessage) {
 }
 
 @Composable
-private fun InputRow(sending: Boolean, onSend: (String) -> Unit) {
+private fun InputRow(sending: Boolean, onSend: (String) -> Unit, onAskGemini: (String) -> Unit) {
     var input by remember { mutableStateOf("") }
+    Column {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -186,10 +206,18 @@ private fun InputRow(sending: Boolean, onSend: (String) -> Unit) {
             )
         }
     }
+    ChalkChipButton(
+        text = "Ask Gemini instead",
+        onClick = { onAskGemini(input) },
+        enabled = input.isNotBlank(),
+        modifier = Modifier.padding(top = 6.dp),
+    )
+    }
 }
 
 @Composable
-private fun ChalkyLocked(onBack: () -> Unit, modifier: Modifier = Modifier) {
+private fun ChalkyLocked(onBack: () -> Unit, onAskGemini: (String) -> Unit, note: String?, modifier: Modifier = Modifier) {
+    var question by remember { mutableStateOf("") }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -214,6 +242,22 @@ private fun ChalkyLocked(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     color = ChalkPurpleText,
                     textAlign = TextAlign.Center,
                 )
+                Text(
+                    text = "Or ask Gemini with your own Google account. Your household snapshot is added to the question.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ChalkPurpleText,
+                    textAlign = TextAlign.Center,
+                )
+                OutlinedTextField(
+                    value = question,
+                    onValueChange = { question = it },
+                    placeholder = { Text("Ask about meals, tasks, the calendar") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                ChalkChipButton(text = "Ask Gemini", onClick = { onAskGemini(question) }, enabled = question.isNotBlank())
+                note?.let {
+                    Text(text = it, style = MaterialTheme.typography.labelMedium, color = ChalkPurpleText, textAlign = TextAlign.Center)
+                }
             }
         }
     }

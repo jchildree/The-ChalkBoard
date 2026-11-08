@@ -11,6 +11,7 @@ import com.chalkboard.app.data.calendar.CalendarEventDao
 import com.chalkboard.app.data.chalky.ChalkyChatRequest
 import com.chalkboard.app.data.chalky.ChalkyMessageDto
 import com.chalkboard.app.data.chalky.assembleContext
+import com.chalkboard.app.data.chalky.buildGeminiPrompt
 import com.chalkboard.app.data.cookbook.DinnerPinDao
 import com.chalkboard.app.data.cookbook.RecipeDao
 import com.chalkboard.app.data.inbox.PantryDao
@@ -114,6 +115,21 @@ class ChalkyViewModel(
             }
         }
     }
+
+    suspend fun geminiPrompt(question: String): String = buildGeminiPrompt(
+        context = assembleContext(
+            pantryDao = pantryDao,
+            itemDao = itemDao,
+            taskDao = taskDao,
+            calendarDao = calendarDao,
+            dinnerPinDao = dinnerPinDao,
+            recipeDao = recipeDao,
+            projectDao = projectDao,
+            projectStepDao = projectStepDao,
+            projectSupplyItemDao = projectSupplyItemDao,
+        ),
+        question = question,
+    )
 
     fun clearError() {
         _uiState.value = _uiState.value.copy(error = null)
