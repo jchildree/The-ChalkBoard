@@ -1,0 +1,25 @@
+package com.chalkboard.app.ui.theme
+
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+
+// Brushed-metal purple for the top and bottom bars: a bright band near the
+// upper part of the bar reads as a specular highlight.
+val ChalkMetalBrush: Brush = Brush.verticalGradient(
+    0.00f to Color(0xFF7E58A8),
+    0.28f to Color(0xFFC3A2E3),
+    0.45f to Color(0xFF8D66B8),
+    0.75f to Color(0xFF75509E),
+    1.00f to Color(0xFF5A3580),
+)
+
+// Page behind the content: lavender fading to a deeper purple, never white.
+val ChalkBackdropBrush: Brush = Brush.verticalGradient(
+    0.00f to Color(0xFFE9DDF7),
+    0.55f to Color(0xFFCDB3EA),
+    1.00f to Color(0xFF9A6BD9),
+)
+
+val ChalkOnMetal = Color(0xFFFFFFFF)
+val ChalkOnMetalMuted = Color(0xFFF1E6FA)
+val ChalkMetalIndicator = Color(0x33FFFFFF)

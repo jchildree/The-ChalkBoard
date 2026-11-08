@@ -92,6 +92,10 @@ class MealPlanViewModel(
         }
     }
 
+    fun dismissShoppingResult() {
+        _shoppingResult.value = null
+    }
+
     fun addToShoppingList(weekStart: LocalDate) {
         if (_loading.value) return
         _loading.value = true

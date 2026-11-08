@@ -1,5 +1,16 @@
 package com.chalkboard.app.ui.inbox
 
+import com.chalkboard.app.ui.components.ChalkTextButton
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.chalkboard.app.R
+import com.chalkboard.app.ui.components.ChalkChipButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -176,9 +187,7 @@ fun InboxScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             SectionLabel("PANTRY - ${state.pantry.size} ITEMS")
-            TextButton(onClick = { showAddPantry = true }) {
-                Text("+ Add", color = ChalkPurple)
-            }
+            ChalkChipButton(text = "Add", onClick = { showAddPantry = true }, icon = Icons.Outlined.Add)
         }
         if (state.pantry.isEmpty()) {
             EmptyLane("Nothing tracked yet. Add a pantry item to start the replenish loop.")
@@ -188,22 +197,12 @@ fun InboxScreen(
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            SectionLabel("PAPER PILE - ${state.drafts.size} DRAFTS TO CONFIRM")
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (scanning) {
-                    CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp))
-                }
-                TextButton(enabled = !scanning, onClick = { pickImage.launch("image/*") }) {
-                    Text("Scan", color = ChalkPurple)
-                }
-                TextButton(onClick = { showAddPaper = true }) {
-                    Text("+ Add", color = ChalkPurple)
-                }
+        SectionLabel("PAPER PILE - ${state.drafts.size} DRAFTS TO CONFIRM")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChalkChipButton(text = "Scan", enabled = !scanning, onClick = { pickImage.launch("image/*") }, icon = Icons.Outlined.PhotoCamera)
+            ChalkChipButton(text = "Add", onClick = { showAddPaper = true }, icon = Icons.Outlined.Add)
+            if (scanning) {
+                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
             }
         }
         if (state.drafts.isEmpty()) {
@@ -222,9 +221,7 @@ fun InboxScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             SectionLabel("KID REQUESTS - ${state.requests.size} WAITING")
-            TextButton(onClick = { showAddRequest = true }) {
-                Text("+ Ask", color = ChalkPurple)
-            }
+            ChalkChipButton(text = "Ask", onClick = { showAddRequest = true }, icon = Icons.Outlined.Add)
         }
         if (state.requests.isEmpty()) {
             EmptyLane("No requests yet. Kids add here; an adult approves to the grocery list.")
@@ -293,15 +290,12 @@ private fun ChalkyCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(ChalkPurple),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(text = "C", color = Color.White, fontWeight = FontWeight.ExtraBold)
-            }
+            Image(
+                painter = painterResource(R.drawable.chalky_avatar),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(50)),
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "ASK CHALKY",
@@ -417,7 +411,7 @@ private fun PaperRow(paper: PaperEntity, onConfirm: () -> Unit) {
                     color = ChalkPurpleText,
                 )
             }
-            TextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = MinTapTarget)) {
+            ChalkTextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = MinTapTarget)) {
                 Text("Confirm", color = ChalkPurple)
             }
         }
@@ -458,10 +452,10 @@ private fun RequestRow(
                     color = ChalkPurpleText,
                 )
             } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onDecline, modifier = Modifier.heightIn(min = MinTapTarget)) {
+                ChalkTextButton(onClick = onDecline, modifier = Modifier.heightIn(min = MinTapTarget)) {
                     Text("Decline", color = ChalkPurpleText)
                 }
-                TextButton(onClick = onApprove, modifier = Modifier.heightIn(min = MinTapTarget)) {
+                ChalkTextButton(onClick = onApprove, modifier = Modifier.heightIn(min = MinTapTarget)) {
                     Text("Approve", color = ChalkPurple)
                 }
             }
@@ -490,25 +484,19 @@ private fun AddPaperDialog(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PaperKind.entries.forEach { option ->
-                        TextButton(onClick = { kind = option }) {
-                            Text(
-                                text = option.name.lowercase(),
-                                color = if (option == kind) ChalkPurple else ChalkPurpleText,
-                                fontWeight = if (option == kind) FontWeight.Bold else FontWeight.Normal,
-                            )
-                        }
+                        ChalkChipButton(text = option.name.lowercase(), selected = option == kind, onClick = { kind = option })
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(
+            ChalkTextButton(
                 onClick = { onAdd(title, kind) },
                 enabled = title.isNotBlank(),
             ) { Text("Add") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            ChalkTextButton(onClick = onDismiss) { Text("Cancel") }
         },
     )
 }
@@ -541,13 +529,13 @@ private fun AddRequestDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            ChalkTextButton(
                 onClick = { onAdd(text, requestedBy) },
                 enabled = text.isNotBlank(),
             ) { Text("Ask") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            ChalkTextButton(onClick = onDismiss) { Text("Cancel") }
         },
     )
 }
@@ -574,12 +562,12 @@ private fun OcrConfirmDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = items.isNotEmpty(), onClick = onConfirm) {
+            ChalkTextButton(enabled = items.isNotEmpty(), onClick = onConfirm) {
                 Text("Add to pantry", color = ChalkPurple)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = ChalkPurpleText) }
+            ChalkTextButton(onClick = onDismiss) { Text("Cancel", color = ChalkPurpleText) }
         },
     )
 }
@@ -620,13 +608,13 @@ private fun AddPantryDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            ChalkTextButton(
                 onClick = { onAdd(name, category, quantity.toIntOrNull() ?: 1) },
                 enabled = name.isNotBlank(),
             ) { Text("Add") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            ChalkTextButton(onClick = onDismiss) { Text("Cancel") }
         },
     )
 }

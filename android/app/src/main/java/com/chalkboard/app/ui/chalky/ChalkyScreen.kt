@@ -1,5 +1,8 @@
 package com.chalkboard.app.ui.chalky
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.chalkboard.app.ui.components.ChalkChipButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -64,14 +67,10 @@ fun ChalkyScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             .fillMaxSize()
             .padding(horizontal = 18.dp, vertical = 12.dp),
     ) {
-        Text(
-            text = "< Back",
-            style = MaterialTheme.typography.labelLarge,
-            color = ChalkPurple,
-            modifier = Modifier
-                .heightIn(min = MinTapTarget)
-                .clickable(onClick = onBack)
-                .padding(vertical = 12.dp),
+        ChalkChipButton(
+            text = "Back",
+            onClick = onBack,
+            icon = Icons.AutoMirrored.Filled.ArrowBack,
         )
 
         LazyColumn(
@@ -196,14 +195,10 @@ private fun ChalkyLocked(onBack: () -> Unit, modifier: Modifier = Modifier) {
             .fillMaxSize()
             .padding(horizontal = 18.dp, vertical = 12.dp),
     ) {
-        Text(
-            text = "< Back",
-            style = MaterialTheme.typography.labelLarge,
-            color = ChalkPurple,
-            modifier = Modifier
-                .heightIn(min = MinTapTarget)
-                .clickable(onClick = onBack)
-                .padding(vertical = 12.dp),
+        ChalkChipButton(
+            text = "Back",
+            onClick = onBack,
+            icon = Icons.AutoMirrored.Filled.ArrowBack,
         )
         Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {

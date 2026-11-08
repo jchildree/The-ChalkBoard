@@ -1,5 +1,10 @@
 package com.chalkboard.app.ui.auth
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import com.chalkboard.app.ui.theme.ChalkBackdropBrush
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,6 +22,7 @@ fun AuthNavHost(
     val navController = rememberNavController()
     val state by viewModel.uiState.collectAsState()
 
+    Box(modifier = Modifier.fillMaxSize().background(ChalkBackdropBrush)) {
     NavHost(navController = navController, startDestination = startDestination) {
         composable("login") {
             LoginScreen(
@@ -69,5 +75,6 @@ fun AuthNavHost(
                 },
             )
         }
+    }
     }
 }

@@ -1,5 +1,9 @@
 package com.chalkboard.app.ui.cookbook
 
+import androidx.compose.material.icons.outlined.Casino
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.FileDownload
+import com.chalkboard.app.ui.components.ChalkChipButton
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -72,6 +76,7 @@ import com.chalkboard.app.ui.theme.MinTapTarget
 fun CookbookScreen(
     onNavigateImport: () -> Unit = {},
     onNavigateShopping: () -> Unit = {},
+    onOpenRandomizer: () -> Unit = {},
     onOpenChalky: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onLogout: () -> Unit = {},
@@ -246,25 +251,14 @@ fun CookbookScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = ChalkPurpleText,
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "Shopping list >",
-                style = MaterialTheme.typography.labelLarge,
-                color = ChalkPurple,
-                modifier = Modifier
-                    .heightIn(min = MinTapTarget)
-                    .clickable(onClick = onNavigateShopping)
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
-            )
-            Text(
-                text = "Import",
-                style = MaterialTheme.typography.labelLarge,
-                color = ChalkPurple,
-                modifier = Modifier
-                    .heightIn(min = MinTapTarget)
-                    .clickable(onClick = onNavigateImport)
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
-            )
+        ChalkChipButton(text = "Shopping list", onClick = onNavigateShopping, icon = Icons.Outlined.Checklist)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ChalkChipButton(text = "Import", onClick = onNavigateImport, icon = Icons.Outlined.FileDownload)
+            ChalkChipButton(text = "Dinner spinner", onClick = onOpenRandomizer, icon = Icons.Outlined.Casino)
+            Box(modifier = Modifier.weight(1f))
             Box {
                 IconButton(onClick = { showMenu = true }) {
                     Icon(
@@ -406,49 +400,55 @@ private fun RecipeCard(row: RecipeRow, onClick: () -> Unit) {
             .fillMaxWidth()
             .clickable(onClick = onClick),
     ) {
-        Column(
+        Row(
             modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+            RecipeTile(id = recipe.id, title = recipe.title, size = 64.dp)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
                     text = recipe.title,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = ChalkInk,
-                    modifier = Modifier.weight(1f),
                 )
+                val servings = recipeServings(recipe)
                 Text(
-                    text = "${recipe.minutes} min",
+                    text = if (servings > 0) "${recipe.minutes} min - $servings servings" else "${recipe.minutes} min",
                     style = MaterialTheme.typography.labelMedium,
                     color = ChalkPurple,
                 )
-            }
-            Text(
-                text = recipe.description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = ChalkPurpleText,
-            )
-            Text(
-                text = "${row.matched.size}/${recipe.ingredients.size} in pantry",
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = ChalkPurple,
-            )
-            if (recipe.allergens.isNotEmpty()) {
                 Text(
-                    text = "contains: ${recipe.allergens.joinToString(", ")}",
-                    style = MaterialTheme.typography.labelSmall,
+                    text = recipe.description,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = ChalkPurpleText,
                 )
-            }
-            if (row.warnings.isNotEmpty()) {
+                val total = recipe.ingredients.size
+                val pct = if (total == 0) 0 else row.matched.size * 100 / total
                 Text(
-                    text = "allergy warning: ${row.warnings.joinToString(", ")}",
+                    text = "$pct% in pantry (${row.matched.size}/$total)",
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = ChalkError,
+                    color = ChalkPurple,
                 )
+                if (recipe.allergens.isNotEmpty()) {
+                    Text(
+                        text = "contains: ${recipe.allergens.joinToString(", ")}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ChalkPurpleText,
+                    )
+                }
+                if (row.warnings.isNotEmpty()) {
+                    Surface(shape = RoundedCornerShape(8.dp), color = ChalkErrorWash) {
+                        Text(
+                            text = "Allergy warning: ${row.warnings.joinToString(", ")}",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = ChalkError,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+                }
             }
         }
     }
@@ -486,17 +486,20 @@ internal fun RecipeDetail(
             onOpenSettings = onOpenSettings,
             onLogout = onLogout,
         )
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = recipe.title,
-                style = MaterialTheme.typography.headlineMedium,
-                color = ChalkInk,
-            )
-            Text(
-                text = "${recipe.minutes} min - ${row.matched.size}/${recipe.ingredients.size} in pantry",
-                style = MaterialTheme.typography.labelMedium,
-                color = ChalkPurple,
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            RecipeTile(id = recipe.id, title = recipe.title, size = 72.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = recipe.title,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = ChalkInk,
+                )
+                Text(
+                    text = "${recipe.minutes} min - ${row.matched.size}/${recipe.ingredients.size} in pantry",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ChalkPurple,
+                )
+            }
         }
         if (row.warnings.isNotEmpty()) {
             Surface(
@@ -1089,15 +1092,7 @@ private fun StepTimerSection(
 
         val showReset = state.activeIndex >= 0 || state.finished
         if (showReset) {
-            Text(
-                text = "Reset timers",
-                style = MaterialTheme.typography.labelMedium,
-                color = ChalkPurple,
-                modifier = Modifier
-                    .heightIn(min = MinTapTarget)
-                    .clickable(onClick = onReset)
-                    .padding(vertical = 12.dp),
-            )
+            ChalkChipButton(text = "Reset timers", onClick = onReset)
         }
     }
 }

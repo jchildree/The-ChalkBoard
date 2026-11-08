@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DatePicker
@@ -78,42 +79,49 @@ fun ShoppingScreen(
             onLogout = onLogout,
         )
 
-        ModeToggle(mode = state.mode, onSelect = viewModel::setMode)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item { ModeToggle(mode = state.mode, onSelect = viewModel::setMode) }
 
-        when (state.mode) {
-            SourceMode.AdHoc -> RecipePicker(
-                recipes = recipes.map { it.id to it.title },
-                selected = state.selectedRecipeIds,
-                onToggle = viewModel::toggleRecipe,
-            )
-            SourceMode.Calendar -> RangePickers(
-                startTs = state.rangeStartTs,
-                endTs = state.rangeEndTs,
-                onRange = viewModel::setRange,
-            )
-        }
+            item {
+                when (state.mode) {
+                    SourceMode.AdHoc -> RecipePicker(
+                        recipes = recipes.map { it.id to it.title },
+                        selected = state.selectedRecipeIds,
+                        onToggle = viewModel::toggleRecipe,
+                    )
+                    SourceMode.Calendar -> RangePickers(
+                        startTs = state.rangeStartTs,
+                        endTs = state.rangeEndTs,
+                        onRange = viewModel::setRange,
+                    )
+                }
+            }
 
-        ScaleStepper(scale = state.scale, onSelect = viewModel::setScale)
+            item { ScaleStepper(scale = state.scale, onSelect = viewModel::setScale) }
 
-        GenerateButton(enabled = !state.loading, loading = state.loading) { viewModel.generate() }
+            item { GenerateButton(enabled = !state.loading, loading = state.loading) { viewModel.generate() } }
 
-        state.calendarNote?.let {
-            Text(text = it, style = MaterialTheme.typography.labelSmall, color = ChalkPurpleText)
-        }
-        state.error?.let {
-            Text(text = it, style = MaterialTheme.typography.bodyMedium, color = ChalkError)
-        }
+            state.calendarNote?.let {
+                item { Text(text = it, style = MaterialTheme.typography.labelSmall, color = ChalkPurpleText) }
+            }
+            state.error?.let {
+                item { Text(text = it, style = MaterialTheme.typography.bodyMedium, color = ChalkError) }
+            }
 
-        val result = state.result
-        if (state.loading) {
-            Text(text = "Building your list...", color = ChalkPurpleText)
-        } else if (result != null) {
-            ResultList(
-                aisles = result.aisles.map { it.name to it.items } +
-                    if (result.ungrouped.isEmpty()) emptyList() else listOf("Other" to result.ungrouped),
-                struckThrough = state.struckThrough,
-                onToggleStruck = viewModel::toggleStruck,
-            )
+            val result = state.result
+            if (state.loading) {
+                item { Text(text = "Building your list...", color = ChalkPurpleText) }
+            } else if (result != null) {
+                resultList(
+                    aisles = result.aisles.map { it.name to it.items } +
+                        if (result.ungrouped.isEmpty()) emptyList() else listOf("Other" to result.ungrouped),
+                    struckThrough = state.struckThrough,
+                    onToggleStruck = viewModel::toggleStruck,
+                )
+            }
         }
     }
 }
@@ -274,38 +282,35 @@ private fun GenerateButton(enabled: Boolean, loading: Boolean, onClick: () -> Un
     }
 }
 
-@Composable
-private fun ResultList(
+private fun LazyListScope.resultList(
     aisles: List<Pair<String, List<LineItemDto>>>,
     struckThrough: Set<String>,
     onToggleStruck: (String) -> Unit,
 ) {
     if (aisles.isEmpty()) {
-        Text(text = "Nothing to buy.", color = ChalkPurpleText)
+        item { Text(text = "Nothing to buy.", color = ChalkPurpleText) }
         return
     }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        aisles.forEach { (aisleName, items) ->
-            item {
-                Text(
-                    text = aisleName,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = ChalkInk,
-                )
-            }
-            items(items) { line ->
-                val struck = struckThrough.contains(line.name)
-                Text(
-                    text = formatLine(line),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (struck) ChalkPurpleText else ChalkInk,
-                    textDecoration = if (struck) TextDecoration.LineThrough else TextDecoration.None,
-                    modifier = Modifier
-                        .heightIn(min = MinTapTarget)
-                        .clickable { onToggleStruck(line.name) }
-                        .padding(start = 8.dp, top = 12.dp, bottom = 12.dp),
-                )
-            }
+    aisles.forEach { (aisleName, items) ->
+        item {
+            Text(
+                text = aisleName,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = ChalkInk,
+            )
+        }
+        items(items) { line ->
+            val struck = struckThrough.contains(line.name)
+            Text(
+                text = formatLine(line),
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (struck) ChalkPurpleText else ChalkInk,
+                textDecoration = if (struck) TextDecoration.LineThrough else TextDecoration.None,
+                modifier = Modifier
+                    .heightIn(min = MinTapTarget)
+                    .clickable { onToggleStruck(line.name) }
+                    .padding(start = 8.dp, top = 12.dp, bottom = 12.dp),
+            )
         }
     }
 }

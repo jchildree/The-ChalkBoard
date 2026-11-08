@@ -1,5 +1,20 @@
 package com.chalkboard.app.ui.home
 
+import androidx.compose.foundation.border
+import com.chalkboard.app.ui.components.ChalkChipButton
+import com.chalkboard.app.ui.components.ChalkCloseButton
+import androidx.compose.foundation.Image
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.SmartToy
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.chalkboard.app.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -64,12 +79,12 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val quickActions = listOf(
-        "Scan receipt" to onScanReceipt,
-        "Add doc" to onAddDoc,
-        "Add task" to onAddTask,
-        "Plan meal" to onPlanMeal,
-        "Add event" to onAddEvent,
-        "Ask Chalky" to onOpenChalky,
+        QuickAction("Scan receipt", Icons.Outlined.PhotoCamera, onScanReceipt),
+        QuickAction("Add doc", Icons.Outlined.Description, onAddDoc),
+        QuickAction("Add task", Icons.Outlined.Checklist, onAddTask),
+        QuickAction("Plan meal", Icons.Outlined.Restaurant, onPlanMeal),
+        QuickAction("Add event", Icons.Outlined.CalendarMonth, onAddEvent),
+        QuickAction("Ask Chalky", Icons.Outlined.SmartToy, onOpenChalky),
     )
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
     val tonight by viewModel.tonight.collectAsState()
@@ -87,7 +102,7 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         ChalkTopBar(
-            title = greeting,
+            title = "$greeting ☀",
             onOpenChalky = onOpenChalky,
             onOpenSettings = onOpenSettings,
             onLogout = onLogout,
@@ -111,15 +126,9 @@ fun HomeScreen(
                 shown.forEach { AlertRow(Alert(it.text, "")) }
             }
             if (reminders.size > 3) {
-                Text(
+                ChalkChipButton(
                     text = if (remindersExpanded) "Show less" else "Show ${reminders.size - 3} more",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ChalkPurple,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable { remindersExpanded = !remindersExpanded }
-                        .heightIn(min = MinTapTarget)
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                    onClick = { remindersExpanded = !remindersExpanded },
                 )
             }
         }
@@ -198,7 +207,7 @@ private fun PillButton(
         .heightIn(min = MinTapTarget)
         .clip(shape)
         .clickable(onClick = onClick)
-    val box = if (filled) base.background(Color.White) else base
+    val box = if (filled) base.background(Color.White) else base.border(1.5.dp, Color.White, shape).background(Color.White.copy(alpha = 0.16f))
     Box(
         modifier = box.padding(horizontal = 18.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
@@ -287,10 +296,13 @@ private fun AlertRow(alert: Alert, modifier: Modifier = Modifier) {
         ) {
             Box(
                 modifier = Modifier
-                    .size(8.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(ChalkPurple),
-            )
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(ChalkPurpleWash),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Outlined.NotificationsNone, contentDescription = null, tint = ChalkPurple, modifier = Modifier.size(22.dp))
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = alert.title,
@@ -310,7 +322,7 @@ private fun AlertRow(alert: Alert, modifier: Modifier = Modifier) {
 
 @Composable
 private fun QuickActionGrid(
-    actions: List<Pair<String, () -> Unit>>,
+    actions: List<QuickAction>,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -319,29 +331,34 @@ private fun QuickActionGrid(
     ) {
         actions.chunked(3).forEach { rowActions ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                rowActions.forEach { (label, onClick) ->
-                    QuickActionButton(label, onClick, modifier = Modifier.weight(1f))
+                rowActions.forEach { a ->
+                    QuickActionButton(a.label, a.icon, a.onClick, modifier = Modifier.weight(1f))
                 }
             }
         }
     }
 }
 
+private class QuickAction(val label: String, val icon: ImageVector, val onClick: () -> Unit)
+
 @Composable
 private fun QuickActionButton(
     label: String,
+    icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(
+    Column(
         modifier = modifier
             .heightIn(min = 74.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(Brush.verticalGradient(listOf(ChalkPurpleWash, Color(0xFFC4AEDB))))
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp, horizontal = 6.dp),
-        contentAlignment = Alignment.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
+        Icon(icon, contentDescription = null, tint = ChalkPurple, modifier = Modifier.size(26.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
@@ -364,18 +381,15 @@ private fun ChalkyTip(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(ChalkPurple),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(text = "C", color = Color.White, fontWeight = FontWeight.ExtraBold)
-            }
+            Image(
+                painter = painterResource(R.drawable.chalky_avatar),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(50)),
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "A tip from Chalky",
+                    text = "Chalky's Tip ♡",
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = ChalkPurpleText,
                 )
@@ -385,16 +399,7 @@ private fun ChalkyTip(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
                     color = ChalkInk,
                 )
             }
-            Text(
-                text = "x",
-                color = ChalkPurpleText,
-                fontSize = 16.sp,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .clickable(onClick = onDismiss)
-                    .size(MinTapTarget)
-                    .padding(12.dp),
-            )
+            ChalkCloseButton(onClick = onDismiss)
         }
     }
 }

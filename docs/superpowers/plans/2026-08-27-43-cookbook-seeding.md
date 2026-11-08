@@ -66,10 +66,13 @@ Output JSON shape (array of objects):
     "minutes": 20,
     "ingredients": ["400g spaghetti", "6 cloves garlic", "60ml olive oil"],
     "steps": ["Boil pasta until al dente.", "Saute garlic in oil until golden."],
-    "allergens": ["gluten"],
+    "allergens": ["wheat"],
     "cuisine": "Italian",
     "protein": "none",
-    "cookSource": "nicholaswilde.io",
+    "cookSource": ">> servings: 4
+>> time: 20 minutes
+
+Cook @spaghetti{400%g} ...",
     "parsed": null,
     "isCommunity": true,
     "updatedTs": 0,
@@ -80,8 +83,21 @@ Output JSON shape (array of objects):
 ```
 
 `allergens` is inferred from a keyword scan of ingredients against the
-canonical allergen list in `Allergens.kt` (`egg`, `dairy`, `gluten`,
-`peanut`, `fish`, `shellfish`, `soy`, `tree nut`).
+canonical allergen list in `Allergens.kt` (`milk`, `egg`, `peanut`,
+`tree nut`, `soy`, `wheat`, `fish`, `shellfish`, `sesame`), then hand-audited.
+Hidden sources count: soy sauce adds `wheat`, dashi and Worcestershire add
+`fish`, ghee adds `milk`.
+
+`cookSource` holds the recipe's Cooklang text, not a source name. Source
+attribution is not stored yet. Servings come from its `>> servings:` header
+(`recipeServings` in `RecipeVisual.kt`) because `parsed` is `null`.
+
+Existing installs keep their original seed: the `recipes_seeded` flag blocks
+a reseed, so allergen corrections reach new installs only.
+
+Recipe visuals are derived, not stored: an emoji from the title and a
+pastel gradient from the id (`RecipeVisual.kt`). Add an `imageUrl` field when
+real photos exist.
 
 `updatedTs = 0` and `rowVersion = 0` tell the sync engine these rows came
 from a seed (last-write-wins will overwrite them on first server sync if the

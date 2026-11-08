@@ -1,5 +1,9 @@
 package com.chalkboard.app.ui.calendar
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import com.chalkboard.app.ui.components.ChalkRoundIconButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -294,15 +298,7 @@ private fun MonthGrid(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(MinTapTarget)
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onPrev),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(text = "<", color = ChalkPurple, fontSize = 18.sp)
-                }
+                ChalkRoundIconButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous month", onPrev)
                 Text(
                     text = "${month.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${month.year}",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -310,15 +306,7 @@ private fun MonthGrid(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
                 )
-                Box(
-                    modifier = Modifier
-                        .size(MinTapTarget)
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onNext),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(text = ">", color = ChalkPurple, fontSize = 18.sp)
-                }
+                ChalkRoundIconButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next month", onNext)
             }
 
             Row(modifier = Modifier.fillMaxWidth()) {

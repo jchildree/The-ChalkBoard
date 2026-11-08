@@ -1,18 +1,21 @@
 package com.chalkboard.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,8 +26,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.chalkboard.app.data.cookbook.RecipeEntity
 import com.chalkboard.app.ui.cookbook.CookModeSheet
 import com.chalkboard.app.ui.cookbook.effectiveSteps
@@ -48,15 +53,28 @@ import com.chalkboard.app.ui.projects.ProjectsScreen
 import com.chalkboard.app.ui.randomizer.RandomizerScreen
 import com.chalkboard.app.ui.settings.SettingsScreen
 import com.chalkboard.app.ui.shopping.ShoppingScreen
+import com.chalkboard.app.ui.components.ChalkBrandBar
+import com.chalkboard.app.ui.more.MoreScreen
+import com.chalkboard.app.ui.theme.ChalkBackdropBrush
+import com.chalkboard.app.ui.theme.ChalkMetalBrush
+import com.chalkboard.app.ui.theme.ChalkMetalIndicator
+import com.chalkboard.app.ui.theme.ChalkOnMetal
+import com.chalkboard.app.ui.theme.ChalkOnMetalMuted
 import com.chalkboard.app.ui.theme.NavLabelStyle
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
-    HOME("home", "Home", Icons.Filled.Home),
-    INBOX("inbox", "Family", Icons.Filled.Email),
-    COOKBOOK("cookbook", "Cookbook", Icons.Filled.Menu),
-    CALENDAR("calendar", "Calendar", Icons.Filled.DateRange),
-    HEALTH("health", "Health", Icons.Filled.Favorite),
+    HOME("home", "Home", Icons.Outlined.Home),
+    INBOX("inbox", "Family", Icons.Outlined.Email),
+    COOKBOOK("cookbook", "Cookbook", Icons.Outlined.MenuBook),
+    CALENDAR("calendar", "Calendar", Icons.Outlined.CalendarMonth),
+    HEALTH("health", "Health", Icons.Outlined.Favorite),
+    MORE("more", "More", Icons.Outlined.MoreHoriz),
 }
+
+private val barTabs = Tab.entries.toList()
+
+// Screens reached from the More tab keep More highlighted.
+private val moreRoutes = setOf("more", "shopping", "projects", "settings")
 
 @Composable
 fun AppShell(onLogout: () -> Unit) {
@@ -81,18 +99,33 @@ fun AppShell(onLogout: () -> Unit) {
     val chalkyNav = { navController.navigate("chalky") }
     val settingsNav = { navController.navigate("settings") }
 
+    Box(modifier = Modifier.fillMaxSize().background(ChalkBackdropBrush)) {
     Scaffold(
+        containerColor = Color.Transparent,
+        topBar = { ChalkBrandBar(onOpenChalky = chalkyNav, onOpenSettings = settingsNav) },
         bottomBar = {
             val backStackEntry by navController.currentBackStackEntryAsState()
             val currentRoute = backStackEntry?.destination?.hierarchy
-            NavigationBar {
-                Tab.entries.forEach { tab ->
-                    val selected = currentRoute?.any { it.route == tab.route } == true
+            NavigationBar(
+                containerColor = Color.Transparent,
+                modifier = Modifier.background(ChalkMetalBrush),
+            ) {
+                barTabs.forEach { tab ->
+                    val selected = currentRoute?.any {
+                        it.route == tab.route || (tab == Tab.MORE && it.route in moreRoutes)
+                    } == true
                     NavigationBarItem(
                         selected = selected,
                         onClick = { selectTab(tab.route) },
                         icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label, style = NavLabelStyle) },
+                        label = { Text(tab.label, style = NavLabelStyle.copy(fontSize = 11.sp), maxLines = 1, softWrap = false) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = ChalkOnMetal,
+                            selectedTextColor = ChalkOnMetal,
+                            unselectedIconColor = ChalkOnMetalMuted,
+                            unselectedTextColor = ChalkOnMetalMuted,
+                            indicatorColor = ChalkMetalIndicator,
+                        ),
                     )
                 }
             }
@@ -115,6 +148,14 @@ fun AppShell(onLogout: () -> Unit) {
                     onAddTask = { selectTab(Tab.CALENDAR.route) },
                     onPlanMeal = { selectTab(Tab.CALENDAR.route) },
                     onAddEvent = { selectTab(Tab.CALENDAR.route) },
+                )
+            }
+            composable(Tab.MORE.route) {
+                MoreScreen(
+                    onOpenLists = { navController.navigate("shopping") },
+                    onOpenProjects = { navController.navigate("projects") },
+                    onOpenSettings = settingsNav,
+                    onLogout = onLogout,
                 )
             }
             composable("settings") {
@@ -159,6 +200,7 @@ fun AppShell(onLogout: () -> Unit) {
                 CookbookScreen(
                     onNavigateImport = { navController.navigate("import-recipe") },
                     onNavigateShopping = { navController.navigate("shopping") },
+                    onOpenRandomizer = { navController.navigate("randomizer") },
                     onOpenChalky = chalkyNav,
                     onOpenSettings = settingsNav,
                     onLogout = onLogout,
@@ -247,5 +289,6 @@ fun AppShell(onLogout: () -> Unit) {
                 )
             }
         }
+    }
     }
 }

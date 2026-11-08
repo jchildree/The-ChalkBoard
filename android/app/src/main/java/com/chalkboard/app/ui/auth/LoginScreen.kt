@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.auth
 
+import com.chalkboard.app.ui.components.ChalkTextButton
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -84,14 +85,14 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        TextButton(
+        ChalkTextButton(
             onClick = onGoToSignup,
             modifier = Modifier.heightIn(min = MinTapTarget),
         ) {
             Text("Create an account")
         }
 
-        TextButton(
+        ChalkTextButton(
             onClick = onGoToAcceptInvite,
             modifier = Modifier.heightIn(min = MinTapTarget),
         ) {
@@ -99,7 +100,7 @@ fun LoginScreen(
         }
 
         if (BuildConfig.DEBUG) {
-            TextButton(
+            ChalkTextButton(
                 onClick = onDevLogin,
                 enabled = !state.loading,
                 modifier = Modifier.heightIn(min = MinTapTarget),
