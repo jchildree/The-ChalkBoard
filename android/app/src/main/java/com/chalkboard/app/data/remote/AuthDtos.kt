@@ -45,6 +45,13 @@ data class InviteResponse(
 )
 
 @Serializable
+data class MeDto(
+    @SerialName("user_id") val userId: String,
+    @SerialName("household_id") val householdId: String,
+    @SerialName("role") val role: String,
+)
+
+@Serializable
 data class ErrorResponse(
     @SerialName("error") val error: String,
 )

@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"errors"
 	"log"
 	"net/http"
 
@@ -33,7 +34,11 @@ func (s *Server) handleRequestsSync(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	res, err := s.requests.SyncRequests(r.Context(), principal.HouseholdID, req.Since, req.Mutations)
+	res, err := s.requests.SyncRequests(r.Context(), principal.HouseholdID, principal.Role, req.Since, req.Mutations)
+	if errors.Is(err, requests.ErrKidCannotDecide) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "only adults can approve or decline requests"})
+		return
+	}
 	if err != nil {
 		log.Printf("requests sync: %v", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})

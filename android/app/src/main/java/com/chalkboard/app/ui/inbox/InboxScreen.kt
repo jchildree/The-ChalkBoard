@@ -70,6 +70,8 @@ fun InboxScreen(
     val scanning by viewModel.scanning.collectAsState()
     val priceLabels by viewModel.priceLabels.collectAsState()
     val scanError by viewModel.scanError.collectAsState()
+    val scanLimitMessage by viewModel.scanLimitMessage.collectAsState()
+    val canDecide by viewModel.canDecide.collectAsState()
     val context = LocalContext.current
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
@@ -134,6 +136,21 @@ fun InboxScreen(
             }
             Text(
                 text = "Could not reach server. Try again.",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+
+        scanLimitMessage?.let { msg ->
+            LaunchedEffect(msg) {
+                delay(5000)
+                viewModel.clearScanLimit()
+            }
+            Text(
+                text = msg,
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier
@@ -216,6 +233,7 @@ fun InboxScreen(
                 state.requests.forEach { request ->
                     RequestRow(
                         request = request,
+                        canDecide = canDecide,
                         onApprove = { viewModel.approveRequest(request) },
                         onDecline = { viewModel.declineRequest(request) },
                     )
@@ -409,6 +427,7 @@ private fun PaperRow(paper: PaperEntity, onConfirm: () -> Unit) {
 @Composable
 private fun RequestRow(
     request: RequestEntity,
+    canDecide: Boolean,
     onApprove: () -> Unit,
     onDecline: () -> Unit,
 ) {
@@ -432,7 +451,13 @@ private fun RequestRow(
                 style = MaterialTheme.typography.labelSmall,
                 color = ChalkPurpleText,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!canDecide) {
+                Text(
+                    text = "Waiting for a grown-up",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurpleText,
+                )
+            } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = onDecline, modifier = Modifier.heightIn(min = MinTapTarget)) {
                     Text("Decline", color = ChalkPurpleText)
                 }

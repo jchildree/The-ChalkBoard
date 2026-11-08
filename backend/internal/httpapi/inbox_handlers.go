@@ -2,8 +2,12 @@ package httpapi
 
 import (
 	"encoding/base64"
+	"errors"
 	"log"
 	"net/http"
+	"strconv"
+
+	"github.com/chalkboard/api/internal/inbox"
 )
 
 type ocrRequest struct {
@@ -23,7 +27,8 @@ type ocrResponse struct {
 }
 
 func (s *Server) handleInboxOCR(w http.ResponseWriter, r *http.Request) {
-	if _, ok := PrincipalFrom(r.Context()); !ok {
+	principal, ok := PrincipalFrom(r.Context())
+	if !ok {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 		return
 	}
@@ -49,6 +54,20 @@ func (s *Server) handleInboxOCR(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "image_base64 is not valid base64"})
 		return
+	}
+
+	if s.ocrQuota != nil {
+		if err := s.ocrQuota.Take(r.Context(), principal.HouseholdID); err != nil {
+			var qe *inbox.QuotaError
+			if errors.As(err, &qe) {
+				w.Header().Set("Retry-After", strconv.Itoa(int(qe.RetryAfter.Seconds())))
+				writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": qe.Error(), "scope": qe.Scope})
+				return
+			}
+			log.Printf("inbox ocr quota: %v", err)
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+			return
+		}
 	}
 
 	items, err := s.ocr.Extract(r.Context(), mediaType, image)

@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/chalkboard/api/internal/auth"
 	"github.com/chalkboard/api/internal/inbox"
@@ -64,5 +65,26 @@ func TestInboxOCRExtractorError(t *testing.T) {
 	s.handleInboxOCR(w, ocrRequestWithPrincipal(`{"image_base64":"`+img+`"}`))
 	if w.Code != http.StatusInternalServerError {
 		t.Fatalf("status: got %d want 500", w.Code)
+	}
+}
+
+type fakeLimiter struct{ err error }
+
+func (f fakeLimiter) Take(context.Context, string) error { return f.err }
+
+func TestInboxOCRQuotaExceededReturns429(t *testing.T) {
+	s := &Server{
+		ocr:      fakeExtractor{},
+		ocrQuota: fakeLimiter{err: &inbox.QuotaError{Scope: "daily", RetryAfter: 90 * time.Second}},
+	}
+	img := base64.StdEncoding.EncodeToString([]byte("x"))
+	w := httptest.NewRecorder()
+	s.handleInboxOCR(w, ocrRequestWithPrincipal(`{"image_base64":"`+img+`"}`))
+
+	if w.Code != http.StatusTooManyRequests {
+		t.Fatalf("status: got %d want 429 (%s)", w.Code, w.Body.String())
+	}
+	if w.Header().Get("Retry-After") != "90" || !strings.Contains(w.Body.String(), `"scope":"daily"`) {
+		t.Fatalf("headers/body wrong: %v %s", w.Header(), w.Body.String())
 	}
 }

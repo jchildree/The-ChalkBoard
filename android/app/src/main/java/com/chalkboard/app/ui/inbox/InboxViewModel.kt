@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.chalkboard.app.ChalkboardApp
+import com.chalkboard.app.data.auth.AuthRepository
+import com.chalkboard.app.data.inbox.ocr.ScanLimitException
 import com.chalkboard.app.data.inbox.PantryDao
 import com.chalkboard.app.data.inbox.PantryItemEntity
 import com.chalkboard.app.data.inbox.PaperDao
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -40,14 +43,21 @@ class InboxViewModel(
     private val requestDao: RequestDao,
     private val syncRepository: SyncRepository,
     private val pricingRepository: PricingRepository,
+    private val authRepository: AuthRepository,
     private val now: () -> Long = { System.currentTimeMillis() },
 ) : ViewModel() {
 
     private val _priceLabels = MutableStateFlow<Map<String, String>>(emptyMap())
     val priceLabels: StateFlow<Map<String, String>> = _priceLabels.asStateFlow()
 
+    // Unknown role hides Approve/Decline; the server also rejects kid decisions.
+    val canDecide: StateFlow<Boolean> = authRepository.role
+        .map { it == "adult" || it == "admin" }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     init {
         viewModelScope.launch { _priceLabels.value = pricingRepository.typical() }
+        viewModelScope.launch { authRepository.refreshRole() }
     }
 
     val uiState: StateFlow<InboxUiState> = combine(
@@ -71,11 +81,19 @@ class InboxViewModel(
     private val _scanError = MutableStateFlow(false)
     val scanError: StateFlow<Boolean> = _scanError.asStateFlow()
 
+    private val _scanLimitMessage = MutableStateFlow<String?>(null)
+    val scanLimitMessage: StateFlow<String?> = _scanLimitMessage.asStateFlow()
+
+    fun clearScanLimit() {
+        _scanLimitMessage.value = null
+    }
+
     fun scanReceipt(imageBytes: ByteArray, mediaType: String) {
         if (_scanning.value) return
         viewModelScope.launch {
             _scanning.value = true
             _scanError.value = false
+            _scanLimitMessage.value = null
             try {
                 val result = syncRepository.scanReceipt(imageBytes, mediaType)
                 if (result == null) {
@@ -83,6 +101,8 @@ class InboxViewModel(
                 } else {
                     _scanDraft.value = result
                 }
+            } catch (e: ScanLimitException) {
+                _scanLimitMessage.value = e.userMessage
             } finally {
                 _scanning.value = false
             }
@@ -183,7 +203,7 @@ class InboxViewModel(
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as ChalkboardApp
                 val db = app.database
-                InboxViewModel(db.pantryDao(), db.paperDao(), db.requestDao(), app.syncRepository, app.pricingRepository)
+                InboxViewModel(db.pantryDao(), db.paperDao(), db.requestDao(), app.syncRepository, app.pricingRepository, app.authRepository)
             }
         }
     }

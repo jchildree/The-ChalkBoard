@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"time"
 )
 
@@ -19,6 +20,9 @@ type Config struct {
 	GooglePollInterval time.Duration
 
 	AnthropicApiKey string
+
+	OCRDailyLimit  int
+	OCRWeeklyLimit int
 }
 
 func Load() (Config, error) {
@@ -45,6 +49,13 @@ func Load() (Config, error) {
 	}
 	c.GooglePollInterval = interval
 
+	if c.OCRDailyLimit, err = getenvInt("OCR_DAILY_LIMIT", 5); err != nil {
+		return Config{}, err
+	}
+	if c.OCRWeeklyLimit, err = getenvInt("OCR_WEEKLY_LIMIT", 15); err != nil {
+		return Config{}, err
+	}
+
 	return c, nil
 }
 
@@ -59,6 +70,18 @@ func (c Config) GoogleEnabled() bool {
 // When false the /v1/chalky/chat route stays unregistered.
 func (c Config) ChalkyEnabled() bool {
 	return c.AnthropicApiKey != ""
+}
+
+func getenvInt(key string, fallback int) (int, error) {
+	v := os.Getenv(key)
+	if v == "" {
+		return fallback, nil
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 1 {
+		return 0, fmt.Errorf("invalid %s: must be a positive integer", key)
+	}
+	return n, nil
 }
 
 func getenv(key, fallback string) string {

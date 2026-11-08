@@ -15,6 +15,7 @@ private object Keys {
     val TOKEN = stringPreferencesKey("token")
     val USER_ID = stringPreferencesKey("user_id")
     val HOUSEHOLD_ID = stringPreferencesKey("household_id")
+    val ROLE = stringPreferencesKey("role")
 }
 
 class TokenStore(private val context: Context) {
@@ -25,6 +26,8 @@ class TokenStore(private val context: Context) {
 
     val householdId: Flow<String?> = context.dataStore.data.map { it[Keys.HOUSEHOLD_ID] }
 
+    val role: Flow<String?> = context.dataStore.data.map { it[Keys.ROLE] }
+
     val isLoggedIn: Flow<Boolean> = token.map { it != null }
 
     suspend fun saveSession(token: String, userId: String, householdId: String) {
@@ -33,6 +36,10 @@ class TokenStore(private val context: Context) {
             prefs[Keys.USER_ID] = userId
             prefs[Keys.HOUSEHOLD_ID] = householdId
         }
+    }
+
+    suspend fun saveRole(role: String) {
+        context.dataStore.edit { it[Keys.ROLE] = role }
     }
 
     suspend fun clear() {

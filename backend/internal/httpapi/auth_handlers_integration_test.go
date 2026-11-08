@@ -10,12 +10,19 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/chalkboard/api/internal/auth"
 	"github.com/chalkboard/api/internal/db"
 	"github.com/chalkboard/api/internal/syncengine"
 )
 
 func integrationServer(t *testing.T) http.Handler {
+	t.Helper()
+	return integrationServerWith(t, func(s *Server, _ *pgxpool.Pool) *Server { return s })
+}
+
+func integrationServerWith(t *testing.T, configure func(*Server, *pgxpool.Pool) *Server) http.Handler {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
@@ -29,7 +36,7 @@ func integrationServer(t *testing.T) http.Handler {
 		t.Fatalf("NewPool: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	return NewServer(pool, auth.NewStore(pool), syncengine.NewStore(pool)).Router()
+	return configure(NewServer(pool, auth.NewStore(pool), syncengine.NewStore(pool)), pool).Router()
 }
 
 func uniqueEmail(prefix string) string {

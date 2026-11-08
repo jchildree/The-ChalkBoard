@@ -15,6 +15,7 @@ class RecipeImportRepositoryImpl(private val api: ChalkboardApi) : RecipeImportR
 
     override suspend fun importFromUrl(url: String): ImportRecipeResponse {
         val resp = api.importRecipe(ImportUrlRequest(url = url))
+        if (resp.code() == 403) throw ForbiddenException()
         if (!resp.isSuccessful) throw Exception("import failed: ${resp.code()}")
         return resp.body() ?: throw Exception("empty import response")
     }

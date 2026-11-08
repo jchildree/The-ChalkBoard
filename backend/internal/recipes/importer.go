@@ -2,6 +2,7 @@ package recipes
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -21,6 +22,9 @@ type ImportedRecipe struct {
 type ChalkyClient interface {
 	Prompt(ctx context.Context, prompt string) (string, error)
 }
+
+// ErrNoStructuredData means the page had no recipe data and no AI fallback ran.
+var ErrNoStructuredData = errors.New("no structured recipe data found")
 
 var importHTTPClient = &http.Client{Timeout: 10 * time.Second}
 
@@ -56,7 +60,7 @@ func ImportFromURL(ctx context.Context, rawURL string, claudeClient ChalkyClient
 	}
 
 	if claudeClient == nil {
-		return nil, fmt.Errorf("no structured recipe data found and no Claude client configured")
+		return nil, ErrNoStructuredData
 	}
 
 	prompt := buildImportPrompt(rawURL, html)

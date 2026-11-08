@@ -72,6 +72,7 @@ func run() error {
 	if cfg.ChalkyEnabled() {
 		apiServer.WithChalky(chalky.NewClient(cfg.AnthropicApiKey))
 		apiServer.WithInboxOCR(inbox.NewExtractor(cfg.AnthropicApiKey))
+		apiServer.WithOCRQuota(inbox.NewQuota(pool, cfg.OCRDailyLimit, cfg.OCRWeeklyLimit))
 		log.Printf("chalky assistant + inbox OCR enabled")
 	}
 

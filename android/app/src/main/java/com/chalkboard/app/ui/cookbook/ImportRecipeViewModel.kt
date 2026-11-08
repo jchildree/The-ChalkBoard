@@ -131,6 +131,10 @@ class ImportRecipeViewModel(
                 } else {
                     ImportRecipeState.DedupCheck(resp.duplicates, resp.recipe)
                 }
+            } catch (e: ForbiddenException) {
+                _state.value = ImportRecipeState.Error(
+                    "This site has no standard recipe data. Importing it needs ChalkBoard Plus.",
+                )
             } catch (e: Exception) {
                 _state.value = ImportRecipeState.Error(e.message ?: "Unknown error")
             }

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.chalkboard.app.ChalkboardApp
+import com.chalkboard.app.data.billing.EntitlementRepository
 import com.chalkboard.app.data.calendar.CalendarEventDao
 import com.chalkboard.app.data.chalky.ChalkyChatRequest
 import com.chalkboard.app.data.chalky.ChalkyMessageDto
@@ -48,7 +49,19 @@ class ChalkyViewModel(
     private val projectDao: ProjectDao,
     private val projectStepDao: ProjectStepDao,
     private val projectSupplyItemDao: ProjectSupplyItemDao,
+    private val entitlementRepository: EntitlementRepository,
 ) : ViewModel() {
+
+    // null while loading, false on Free (locked), true on Plus.
+    private val _isPlus = MutableStateFlow<Boolean?>(null)
+    val isPlus: StateFlow<Boolean?> = _isPlus.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val ent = entitlementRepository.get()
+            _isPlus.value = ent.plan == "plus" && ent.status == "active"
+        }
+    }
 
     private val _uiState = MutableStateFlow(ChalkyUiState())
     val uiState: StateFlow<ChalkyUiState> = _uiState.asStateFlow()
@@ -83,7 +96,9 @@ class ChalkyViewModel(
                 }
                 val response = api.chalkyChat(ChalkyChatRequest(context = context, messages = history))
                 val body = response.body()
-                if (response.isSuccessful && body != null) {
+                if (response.code() == 403) {
+                    _isPlus.value = false
+                } else if (response.isSuccessful && body != null) {
                     appendChalky(body.reply)
                 } else {
                     _uiState.value = _uiState.value.copy(error = "Couldn't reach server.")
@@ -125,6 +140,7 @@ class ChalkyViewModel(
                     projectDao = app.database.projectDao(),
                     projectStepDao = app.database.projectStepDao(),
                     projectSupplyItemDao = app.database.projectSupplyItemDao(),
+                    entitlementRepository = app.entitlementRepository,
                 )
             }
         }

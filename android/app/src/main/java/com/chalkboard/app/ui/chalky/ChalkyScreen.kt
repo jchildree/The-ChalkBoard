@@ -45,12 +45,18 @@ import com.chalkboard.app.ui.theme.MinTapTarget
 fun ChalkyScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val viewModel: ChalkyViewModel = viewModel(factory = ChalkyViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
+    val isPlus by viewModel.isPlus.collectAsState()
     val listState = rememberLazyListState()
 
     LaunchedEffect(state.messages.size) {
         if (state.messages.isNotEmpty()) {
             listState.animateScrollToItem(state.messages.size - 1)
         }
+    }
+
+    if (isPlus == false) {
+        ChalkyLocked(onBack = onBack, modifier = modifier)
+        return
     }
 
     Column(
@@ -179,6 +185,41 @@ private fun InputRow(sending: Boolean, onSend: (String) -> Unit) {
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                 color = if (canSend) Color.White else ChalkPurpleText,
             )
+        }
+    }
+}
+
+@Composable
+private fun ChalkyLocked(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+    ) {
+        Text(
+            text = "< Back",
+            style = MaterialTheme.typography.labelLarge,
+            color = ChalkPurple,
+            modifier = Modifier
+                .heightIn(min = MinTapTarget)
+                .clickable(onClick = onBack)
+                .padding(vertical = 12.dp),
+        )
+        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Chalky is part of ChalkBoard Plus",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = ChalkInk,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = "Ask your household assistant about meals, tasks, and the calendar once your family upgrades.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ChalkPurpleText,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
