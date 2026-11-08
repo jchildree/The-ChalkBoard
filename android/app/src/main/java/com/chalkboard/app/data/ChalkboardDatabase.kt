@@ -104,7 +104,7 @@ import com.chalkboard.app.data.tasks.TaskEntity
         ShoppingListItem::class,
         ShoppingListSyncState::class,
     ],
-    version = 18,
+    version = 19,
     exportSchema = false,
 )
 @TypeConverters(InboxConverters::class, CookbookConverters::class)
@@ -151,6 +151,12 @@ abstract class ChalkboardDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_18_19 = object : androidx.room.migration.Migration(18, 19) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `projects` ADD COLUMN `status` TEXT NOT NULL DEFAULT 'active'")
+            }
+        }
+
         @Volatile
         private var instance: ChalkboardDatabase? = null
 
@@ -161,7 +167,7 @@ abstract class ChalkboardDatabase : RoomDatabase() {
                     ChalkboardDatabase::class.java,
                     "chalkboard.db",
                 )
-                    .addMigrations(MIGRATION_17_18)
+                    .addMigrations(MIGRATION_17_18, MIGRATION_18_19)
                     // Pre-release app: no migration path maintained yet. Drop and
                     // recreate on schema bump; local data is disposable pre-launch.
                     .fallbackToDestructiveMigration()

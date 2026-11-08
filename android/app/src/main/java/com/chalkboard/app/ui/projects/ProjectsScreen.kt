@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import com.chalkboard.app.ui.components.ChalkChipButton
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -56,6 +59,7 @@ fun ProjectsScreen(
     val viewModel: ProjectsViewModel = viewModel(factory = ProjectsViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
     var showNewForm by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -95,6 +99,13 @@ fun ProjectsScreen(
             })
         }
 
+        if (state.archivedCount > 0 || state.showArchived) {
+            ChalkChipButton(
+                text = if (state.showArchived) "Back to projects" else "Archived (" + state.archivedCount + ")",
+                onClick = viewModel::toggleArchivedView,
+            )
+        }
+
         if (state.projects.size > 1) {
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -113,7 +124,7 @@ fun ProjectsScreen(
         val project = state.project
         if (project == null) {
             Text(
-                text = "No project yet.",
+                text = if (state.showArchived) "Nothing archived." else "No project yet.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = ChalkPurpleText,
             )
@@ -123,7 +134,12 @@ fun ProjectsScreen(
         val isVacation = project.kind == "vacation"
 
         Header(
-            eyebrow = if (isVacation) "FAMILY VACATION" else "FAMILY PROJECT",
+            eyebrow = when {
+                project.status == ProjectsViewModel.STATUS_COMPLETED -> "COMPLETED"
+                project.status == ProjectsViewModel.STATUS_ARCHIVED -> "ARCHIVED"
+                isVacation -> "FAMILY VACATION"
+                else -> "FAMILY PROJECT"
+            },
             name = project.name,
             dateRange = if (isVacation) dateRange(project.startDate, project.endDate) else null,
             budgetLabel = if (isVacation) "trip budget" else "budget",
@@ -133,6 +149,36 @@ fun ProjectsScreen(
             budgetSpentCents = project.budgetSpentCents,
             budgetTotalCents = project.budgetTotalCents,
         )
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            when (project.status) {
+                ProjectsViewModel.STATUS_ARCHIVED ->
+                    ChalkChipButton(text = "Restore", onClick = { viewModel.setStatus(project, ProjectsViewModel.STATUS_ACTIVE) })
+                ProjectsViewModel.STATUS_COMPLETED -> {
+                    ChalkChipButton(text = "Reopen", onClick = { viewModel.setStatus(project, ProjectsViewModel.STATUS_ACTIVE) })
+                    ChalkChipButton(text = "Archive", onClick = { viewModel.setStatus(project, ProjectsViewModel.STATUS_ARCHIVED) })
+                }
+                else -> {
+                    ChalkChipButton(text = "Mark complete", onClick = { viewModel.setStatus(project, ProjectsViewModel.STATUS_COMPLETED) })
+                    ChalkChipButton(text = "Archive", onClick = { viewModel.setStatus(project, ProjectsViewModel.STATUS_ARCHIVED) })
+                }
+            }
+            ChalkChipButton(text = "Delete", onClick = { confirmDelete = true })
+        }
+        if (confirmDelete) {
+            AlertDialog(
+                onDismissRequest = { confirmDelete = false },
+                title = { Text("Delete " + project.name + "?") },
+                text = { Text("This removes the project and its steps and supplies. Archive it instead to keep it out of the way.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmDelete = false
+                        viewModel.deleteProject(project)
+                    }) { Text("Delete") }
+                },
+                dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+            )
+        }
 
         SectionLabel(if (isVacation) "ITINERARY" else "STEPS")
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

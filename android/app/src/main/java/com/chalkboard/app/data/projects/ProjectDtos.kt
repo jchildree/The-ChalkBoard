@@ -12,6 +12,7 @@ data class ProjectDto(
     @SerialName("kind") val kind: String = "project",
     @SerialName("start_date") val startDate: String? = null,
     @SerialName("end_date") val endDate: String? = null,
+    @SerialName("status") val status: String = "active",
     @SerialName("updated_ts") val updatedTs: Long,
     @SerialName("deleted") val deleted: Boolean,
     @SerialName("row_version") val rowVersion: Long,

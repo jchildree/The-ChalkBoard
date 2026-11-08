@@ -17,6 +17,7 @@ data class Project(
     val kind: String = "project",
     val startDate: String? = null,
     val endDate: String? = null,
+    val status: String = "active",
     val updatedTs: Long,
     val deleted: Boolean,
     val rowVersion: Long,
