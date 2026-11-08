@@ -23,6 +23,8 @@ data class ProjectsUiState(
     val project: Project? = null,
     val steps: List<ProjectStep> = emptyList(),
     val supplies: List<ProjectSupplyItem> = emptyList(),
+    val showArchived: Boolean = false,
+    val archivedCount: Int = 0,
 ) {
     val doneSteps: Int get() = steps.count { it.done }
     val totalSteps: Int get() = steps.size
@@ -34,16 +36,21 @@ class ProjectsViewModel(
 ) : ViewModel() {
 
     private val selectedId = MutableStateFlow<String?>(null)
+    private val showArchived = MutableStateFlow(false)
 
     val uiState: StateFlow<ProjectsUiState> = combine(
         syncRepository.projects,
         syncRepository.projectSteps,
         syncRepository.projectSupplyItems,
         selectedId,
-    ) { projects, steps, supplies, selId ->
+        showArchived,
+    ) { all, steps, supplies, selId, archived ->
+        val projects = all.filter { (it.status == STATUS_ARCHIVED) == archived }
         val project = projects.firstOrNull { it.id == selId } ?: projects.firstOrNull()
         ProjectsUiState(
             projects = projects,
+            showArchived = archived,
+            archivedCount = all.count { it.status == STATUS_ARCHIVED },
             project = project,
             steps = if (project == null) emptyList() else steps.filter { it.projectId == project.id },
             supplies = if (project == null) emptyList() else supplies.filter { it.projectId == project.id },
@@ -85,6 +92,25 @@ class ProjectsViewModel(
             syncRepository.createProjectSupplyItem(vacationId, "Sunscreen", quantity = 2)
             syncRepository.createProjectSupplyItem(vacationId, "Hiking boots", quantity = 4)
             syncRepository.createProjectSupplyItem(vacationId, "Trail snacks", quantity = 12)
+        }
+    }
+
+    fun toggleArchivedView() {
+        showArchived.value = !showArchived.value
+        selectedId.value = null
+    }
+
+    fun setStatus(project: Project, status: String) {
+        viewModelScope.launch {
+            syncRepository.updateProject(project.copy(status = status))
+            selectedId.value = null
+        }
+    }
+
+    fun deleteProject(project: Project) {
+        viewModelScope.launch {
+            syncRepository.deleteProject(project.id)
+            selectedId.value = null
         }
     }
 
@@ -149,6 +175,10 @@ class ProjectsViewModel(
     }
 
     companion object {
+        const val STATUS_ACTIVE = "active"
+        const val STATUS_COMPLETED = "completed"
+        const val STATUS_ARCHIVED = "archived"
+
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as ChalkboardApp

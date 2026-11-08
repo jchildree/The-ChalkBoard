@@ -170,3 +170,25 @@ func TestIntegrationProjectsIsolation(t *testing.T) {
 		t.Fatal("household B saw household A's project; RLS leak")
 	}
 }
+
+func TestIntegrationProjectsSyncStatus(t *testing.T) {
+	h := integrationServer(t)
+	token := signupToken(t, h, "Status House")
+	id := newUUID(t)
+
+	resp := postProjectsSync(t, h, token, projectsSyncRequest{
+		Projects: []projects.Project{{ID: id, Name: "Shed", UpdatedTs: 100}},
+	})
+	got, ok := findProject(resp.Projects, id)
+	if !ok || got.Status != "active" {
+		t.Fatalf("blank status should default to active: %+v", got)
+	}
+
+	resp = postProjectsSync(t, h, token, projectsSyncRequest{
+		Projects: []projects.Project{{ID: id, Name: "Shed", Status: "completed", UpdatedTs: 200}},
+	})
+	got, _ = findProject(resp.Projects, id)
+	if got.Status != "completed" {
+		t.Fatalf("status = %q, want completed", got.Status)
+	}
+}
