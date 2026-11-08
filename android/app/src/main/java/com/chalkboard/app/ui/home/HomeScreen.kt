@@ -101,7 +101,8 @@ fun HomeScreen(
     val tipsEnabled by viewModel.tipsEnabled.collectAsState()
     var remindersExpanded by remember { mutableStateOf(false) }
     var tipDismissed by remember { mutableStateOf(false) }
-    val greeting = remember { greetingFor(LocalTime.now().hour) }
+    val name by viewModel.greetingName.collectAsState()
+    val greeting = remember(name) { greetingFor(LocalTime.now().hour, name) }
 
     Column(
         modifier = modifier
@@ -415,8 +416,8 @@ private fun ChalkyTip(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-fun greetingFor(hour: Int): String = when (hour) {
-    in 0..11 -> "Good morning, mama"
-    in 12..16 -> "Good afternoon, mama"
-    else -> "Good evening, mama"
+fun greetingFor(hour: Int, name: String): String = when (hour) {
+    in 0..11 -> "Good morning, $name"
+    in 12..16 -> "Good afternoon, $name"
+    else -> "Good evening, $name"
 }

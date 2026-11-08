@@ -2,6 +2,7 @@ package com.chalkboard.app.ui.settings
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.foundation.horizontalScroll
 import com.chalkboard.app.ui.components.ChalkChipButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -45,6 +46,8 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val entitlement by viewModel.entitlement.collectAsState()
     val subscribing by viewModel.subscribing.collectAsState()
     val tipsEnabled by viewModel.tipsEnabled.collectAsState()
+    val greetingChoice by viewModel.greetingChoice.collectAsState()
+    val greetingCustom by viewModel.greetingCustom.collectAsState()
 
     Column(
         modifier = modifier
@@ -113,6 +116,48 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     )
                 }
                 Switch(checked = tipsEnabled, onCheckedChange = viewModel::setTipsEnabled)
+            }
+        }
+
+        Card {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Home greeting",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                )
+                Text(
+                    text = "What Chalkboard calls you at the top of Home.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurpleText,
+                )
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(
+                        com.chalkboard.app.data.settings.GREETING_NAME to "My name",
+                        com.chalkboard.app.data.settings.GREETING_MAMA to "Mama",
+                        com.chalkboard.app.data.settings.GREETING_DAD to "Dad",
+                        com.chalkboard.app.data.settings.GREETING_CUSTOM to "Custom",
+                    ).forEach { (value, label) ->
+                        ChalkChipButton(
+                            text = label,
+                            onClick = { viewModel.setGreetingChoice(value) },
+                            selected = greetingChoice == value,
+                            compact = true,
+                        )
+                    }
+                }
+                if (greetingChoice == com.chalkboard.app.data.settings.GREETING_CUSTOM) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = greetingCustom,
+                        onValueChange = viewModel::setGreetingCustom,
+                        label = { Text("Name or nickname") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
 

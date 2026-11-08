@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.home
 
+import com.chalkboard.app.data.settings.greetingName
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -7,19 +8,29 @@ class HomeGreetingTest {
 
     @Test
     fun morningBoundaries() {
-        assertEquals("Good morning, mama", greetingFor(0))
-        assertEquals("Good morning, mama", greetingFor(11))
+        assertEquals("Good morning, Joe", greetingFor(0, "Joe"))
+        assertEquals("Good morning, Joe", greetingFor(11, "Joe"))
     }
 
     @Test
     fun afternoonBoundaries() {
-        assertEquals("Good afternoon, mama", greetingFor(12))
-        assertEquals("Good afternoon, mama", greetingFor(16))
+        assertEquals("Good afternoon, Joe", greetingFor(12, "Joe"))
+        assertEquals("Good afternoon, Joe", greetingFor(16, "Joe"))
     }
 
     @Test
     fun eveningBoundaries() {
-        assertEquals("Good evening, mama", greetingFor(17))
-        assertEquals("Good evening, mama", greetingFor(23))
+        assertEquals("Good evening, Joe", greetingFor(17, "Joe"))
+        assertEquals("Good evening, Joe", greetingFor(23, "Joe"))
+    }
+
+    @Test
+    fun nameChoicesFollowTheSetting() {
+        assertEquals("Joe", greetingName("name", "", "Joe Childree"))
+        assertEquals("there", greetingName("name", "", null))
+        assertEquals("Mama", greetingName("mama", "", "Joe"))
+        assertEquals("Dad", greetingName("dad", "", "Joe"))
+        assertEquals("Pops", greetingName("custom", " Pops ", "Joe"))
+        assertEquals("Joe", greetingName("custom", "", "Joe"))
     }
 }

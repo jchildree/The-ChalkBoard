@@ -34,7 +34,18 @@ class HomeViewModel(
     dinnerPinDao: DinnerPinDao,
     requestDao: RequestDao,
     settingsPrefs: SettingsPrefs,
+    displayName: kotlinx.coroutines.flow.Flow<String?>,
 ) : ViewModel() {
+
+    val greetingName: StateFlow<String> = combine(
+        settingsPrefs.greetingChoice,
+        settingsPrefs.greetingCustom,
+        displayName,
+    ) { choice, custom, name -> com.chalkboard.app.data.settings.greetingName(choice, custom, name) }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = "there",
+    )
 
     val tipsEnabled: StateFlow<Boolean> = settingsPrefs.tipsEnabled.stateIn(
         scope = viewModelScope,
@@ -79,6 +90,7 @@ class HomeViewModel(
                     dinnerPinDao = app.database.dinnerPinDao(),
                     requestDao = app.database.requestDao(),
                     settingsPrefs = app.settingsPrefs,
+                    displayName = app.authRepository.displayName,
                 )
             }
         }

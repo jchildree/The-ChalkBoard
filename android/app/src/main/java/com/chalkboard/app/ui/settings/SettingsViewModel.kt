@@ -51,6 +51,26 @@ class SettingsViewModel(
         }
     }
 
+    val greetingChoice: StateFlow<String> = settingsPrefs.greetingChoice.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = com.chalkboard.app.data.settings.GREETING_NAME,
+    )
+
+    val greetingCustom: StateFlow<String> = settingsPrefs.greetingCustom.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = "",
+    )
+
+    fun setGreetingChoice(choice: String) {
+        viewModelScope.launch { settingsPrefs.setGreetingChoice(choice) }
+    }
+
+    fun setGreetingCustom(name: String) {
+        viewModelScope.launch { settingsPrefs.setGreetingCustom(name) }
+    }
+
     fun setTipsEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsPrefs.setTipsEnabled(enabled) }
     }

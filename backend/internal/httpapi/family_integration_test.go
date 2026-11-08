@@ -182,3 +182,11 @@ func TestIntegrationPromoteDemoteRemove(t *testing.T) {
 		t.Errorf("removed member /me = %d, want 401", c)
 	}
 }
+
+func TestIntegrationMeIncludesDisplayName(t *testing.T) {
+	h := integrationServer(t)
+	admin := signupToken(t, h, "Name House")
+	if code, body, _ := do(t, h, http.MethodGet, "/v1/me", admin, nil); code != http.StatusOK || body["display_name"] != "Syncer" {
+		t.Fatalf("/me = %d %v, want display_name Syncer", code, body)
+	}
+}
