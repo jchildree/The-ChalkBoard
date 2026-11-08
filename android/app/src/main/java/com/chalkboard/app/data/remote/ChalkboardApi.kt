@@ -116,6 +116,24 @@ interface ChalkboardApi {
     @POST("v1/invites")
     suspend fun createInvite(@Body request: CreateInviteRequest): Response<InviteResponse>
 
+    @GET("v1/invites")
+    suspend fun listInvites(): Response<com.chalkboard.app.data.family.InvitesResponse>
+
+    @retrofit2.http.DELETE("v1/invites/{id}")
+    suspend fun revokeInvite(@retrofit2.http.Path("id") id: String): Response<Unit>
+
+    @GET("v1/household/members")
+    suspend fun listMembers(): Response<com.chalkboard.app.data.family.MembersResponse>
+
+    @retrofit2.http.PATCH("v1/household/members/{id}")
+    suspend fun setMemberRole(
+        @retrofit2.http.Path("id") id: String,
+        @Body request: com.chalkboard.app.data.family.SetRoleRequest,
+    ): Response<Unit>
+
+    @retrofit2.http.DELETE("v1/household/members/{id}")
+    suspend fun removeMember(@retrofit2.http.Path("id") id: String): Response<Unit>
+
     @POST("v1/invites/accept")
     suspend fun acceptInvite(@Body request: AcceptInviteRequest): Response<AuthResponse>
 

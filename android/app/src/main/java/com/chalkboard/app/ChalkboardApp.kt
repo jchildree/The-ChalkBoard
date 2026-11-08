@@ -33,6 +33,7 @@ class ChalkboardApp : Application() {
     val api: ChalkboardApi by lazy { buildApi(tokenStore, lazyCleaner) }
     val authRepository: AuthRepository by lazy { AuthRepository(api, tokenStore, lazyCleaner) }
     val pricingRepository: PricingRepository by lazy { PricingRepository(api) }
+    val familyRepository: com.chalkboard.app.data.family.FamilyRepository by lazy { com.chalkboard.app.data.family.FamilyRepository(api) }
     val entitlementRepository: EntitlementRepository by lazy { EntitlementRepository(api) }
     val settingsPrefs: SettingsPrefs by lazy { SettingsPrefs(this) }
     val mealPlanRepository: MealPlanRepository by lazy {

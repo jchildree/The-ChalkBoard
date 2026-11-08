@@ -63,8 +63,8 @@ fun AcceptInviteScreen(
         ChalkTextField(
             value = email,
             onValueChange = { email = it; validationError = null },
-            label = "Email",
-            keyboardType = KeyboardType.Email,
+            label = "Email (kids: pick a username)",
+            keyboardType = KeyboardType.Text,
             imeAction = ImeAction.Next,
         )
 
@@ -99,7 +99,7 @@ fun AcceptInviteScreen(
                 when {
                     code.isBlank() -> validationError = "Invite code is required"
                     displayName.isBlank() -> validationError = "Your name is required"
-                    email.isBlank() -> validationError = "Email is required"
+                    email.isBlank() -> validationError = "Email or username is required"
                     password.length < 8 -> validationError = "Password must be at least 8 characters"
                     else -> onAccept(code.trim(), email.trim(), displayName.trim(), password)
                 }

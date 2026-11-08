@@ -42,8 +42,8 @@ fun LoginScreen(
         ChalkTextField(
             value = email,
             onValueChange = { email = it; validationError = null },
-            label = "Email",
-            keyboardType = KeyboardType.Email,
+            label = "Email or username",
+            keyboardType = KeyboardType.Text,
             imeAction = ImeAction.Next,
         )
 

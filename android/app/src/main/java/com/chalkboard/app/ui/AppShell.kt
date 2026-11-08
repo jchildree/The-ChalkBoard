@@ -73,12 +73,20 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
 
 private val barTabs = Tab.entries.toList()
 
+// Kids get home, calendar, health and more; the server enforces the same limits.
+private val kidTabs = setOf(Tab.HOME, Tab.CALENDAR, Tab.HEALTH, Tab.MORE)
+
 // Screens reached from the More tab keep More highlighted.
-private val moreRoutes = setOf("more", "shopping", "projects", "settings")
+private val moreRoutes = setOf("more", "shopping", "projects", "settings", "family")
 
 @Composable
 fun AppShell(onLogout: () -> Unit) {
     val navController = rememberNavController()
+    val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as com.chalkboard.app.ChalkboardApp
+    val role by app.authRepository.role.collectAsState(initial = null)
+    androidx.compose.runtime.LaunchedEffect(Unit) { app.authRepository.refreshRole() }
+    val isKid = role == "kid"
+    val isAdmin = role == "admin"
 
     fun selectTab(route: String) {
         val currentRoute = navController.currentBackStackEntry?.destination?.route
@@ -110,7 +118,7 @@ fun AppShell(onLogout: () -> Unit) {
                 containerColor = Color.Transparent,
                 modifier = Modifier.background(ChalkMetalBrush),
             ) {
-                barTabs.forEach { tab ->
+                barTabs.filter { !isKid || it in kidTabs }.forEach { tab ->
                     val selected = currentRoute?.any {
                         it.route == tab.route || (tab == Tab.MORE && it.route in moreRoutes)
                     } == true
@@ -155,8 +163,13 @@ fun AppShell(onLogout: () -> Unit) {
                     onOpenLists = { navController.navigate("shopping") },
                     onOpenProjects = { navController.navigate("projects") },
                     onOpenSettings = settingsNav,
+                    onOpenFamily = { navController.navigate("family") },
                     onLogout = onLogout,
+                    isKid = isKid,
                 )
+            }
+            composable("family") {
+                com.chalkboard.app.ui.family.FamilyScreen(isAdmin = isAdmin, onBack = { navController.popBackStack() })
             }
             composable("settings") {
                 SettingsScreen(onBack = { navController.popBackStack() })
