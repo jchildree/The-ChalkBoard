@@ -165,8 +165,83 @@ class MealPlanViewModelTest {
         collector.cancel()
     }
 
+    private fun planned(id: String, date: String, meal: String) = MealPlanEntry(
+        id = id, recipeId = "seed-carrots", plannedDate = date, mealType = meal,
+        servings = 2, updatedTs = 0L, deleted = false, rowVersion = 5L,
+    )
+
     @Test
-    fun weekNavigationChangesWeekStart() = runTest(dispatcher) {
+    fun clearWeekSoftDeletesOnlyThatWeek() = runTest(dispatcher) {
+        entriesFlow.value = listOf(
+            planned("a", "2026-08-25", "dinner"),
+            planned("b", "2026-08-30", "lunch"),
+            planned("c", "2026-09-02", "lunch"),
+        )
+
+        vm.clearWeek(LocalDate.of(2026, 8, 24))
+        advanceUntilIdle()
+
+        val cleared = capturedUpserts.filter { it.deleted }.map { it.id }.toSet()
+        assertEquals(setOf("a", "b"), cleared)
+        assertTrue(capturedUpserts.filter { it.deleted }.all { it.rowVersion == 0L })
+    }
+
+    @Test
+    fun pickingIntoFilledSlotReplacesTheOldMeal() = runTest(dispatcher) {
+        entriesFlow.value = listOf(planned("old", "2026-08-25", "dinner"))
+
+        vm.addEntry("seed-carrots", LocalDate.of(2026, 8, 25), "dinner")
+        advanceUntilIdle()
+
+        assertTrue(capturedUpserts.any { it.id == "old" && it.deleted })
+        assertTrue(capturedUpserts.any { it.id != "old" && !it.deleted && it.mealType == "dinner" })
+    }
+
+    @Test
+    fun spinDinnersFillsOnlyEmptyDays() = runTest(dispatcher) {
+        entriesFlow.value = listOf(planned("keep", "2026-08-25", "dinner"))
+
+        vm.spinDinners(LocalDate.of(2026, 8, 24))
+        advanceUntilIdle()
+
+        val added = capturedUpserts.filter { !it.deleted && it.mealType == "dinner" }
+        assertEquals(6, added.size)
+        assertTrue(added.none { it.plannedDate == "2026-08-25" })
+        assertTrue(capturedUpserts.none { it.id == "keep" })
+    }
+
+    @Test
+    fun spinSlotAddsOneEntry() = runTest(dispatcher) {
+        vm.spinSlot(LocalDate.of(2026, 8, 26), "lunch")
+        advanceUntilIdle()
+
+        assertEquals(1, capturedUpserts.size)
+        assertEquals("lunch", capturedUpserts[0].mealType)
+        assertEquals("2026-08-26", capturedUpserts[0].plannedDate)
+    }
+
+    @Test
+    fun pickSpinSkipsAvoidedAllergensAndUsedRecipes() {
+        fun r(id: String, allergens: List<String>) = RecipeEntity(
+            id = id, title = id, description = "", minutes = 5,
+            ingredients = emptyList(), steps = emptyList(), allergens = allergens,
+            cuisine = "", protein = "", cookSource = "",
+            updatedTs = 0L, deleted = false, rowVersion = 0L,
+        )
+        val recipes = listOf(r("nut", listOf("peanut")), r("a", emptyList()), r("b", emptyList()))
+        val rnd = kotlin.random.Random(1)
+
+        repeat(20) {
+            val pick = com.chalkboard.app.data.mealplan.pickSpin(recipes, setOf("peanut"), setOf("a"), rnd)
+            assertEquals("b", pick!!.id)
+        }
+        val all = com.chalkboard.app.data.mealplan.pickSpin(recipes, setOf("peanut"), setOf("a", "b"), rnd)
+        assertTrue(all!!.id == "a" || all.id == "b")
+        assertEquals(null, com.chalkboard.app.data.mealplan.pickSpin(listOf(recipes[0]), setOf("peanut"), emptySet(), rnd))
+    }
+
+    @Test
+    fun weekNavigationChangesWeekStart()= runTest(dispatcher) {
         val collector = launch { vm.uiState.collect {} }
         advanceUntilIdle()
 

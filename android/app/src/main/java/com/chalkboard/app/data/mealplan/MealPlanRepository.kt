@@ -16,7 +16,12 @@ class MealPlanRepository(
 ) {
     fun observeAll(): Flow<List<MealPlanEntry>> = entryDao.observeAll()
 
+    // Puts a meal in a slot, replacing whatever the slot held so entries never
+    // stack up behind the one the grid shows.
     suspend fun upsertLocal(entry: MealPlanEntry) {
+        entryDao.getRange(entry.plannedDate, entry.plannedDate)
+            .filter { it.mealType == entry.mealType && it.id != entry.id }
+            .forEach { tombstone(it) }
         entryDao.upsert(entry)
         onLocalMutation()
     }
@@ -25,10 +30,21 @@ class MealPlanRepository(
     // come back on the next pull.
     suspend fun deleteLocal(id: String) {
         val entry = entryDao.getAll().firstOrNull { it.id == id } ?: return
+        tombstone(entry)
+        onLocalMutation()
+    }
+
+    suspend fun clearRange(startDate: String, endDate: String) {
+        val entries = entryDao.getRange(startDate, endDate)
+        if (entries.isEmpty()) return
+        entries.forEach { tombstone(it) }
+        onLocalMutation()
+    }
+
+    private suspend fun tombstone(entry: MealPlanEntry) {
         entryDao.upsert(
             entry.copy(deleted = true, updatedTs = System.currentTimeMillis(), rowVersion = 0L),
         )
-        onLocalMutation()
     }
 
     suspend fun sync() {

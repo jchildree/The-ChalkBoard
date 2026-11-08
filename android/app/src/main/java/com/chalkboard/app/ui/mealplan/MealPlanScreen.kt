@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.mealplan
 
+import com.chalkboard.app.ui.components.ChalkChipButton
 import com.chalkboard.app.ui.components.ChalkRoundIconButton
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -26,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -69,6 +71,7 @@ fun MealPlanScreen(
     val state by vm.uiState.collectAsState()
 
     var pickerTarget by remember { mutableStateOf<Pair<LocalDate, String>?>(null) }
+    var confirmClear by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -129,6 +132,28 @@ fun MealPlanScreen(
             }
         }
 
+        val weekHasMeals = state.entries.any {
+            it.plannedDate >= state.weekStart.format(DATE_FMT) &&
+                it.plannedDate <= state.weekStart.plusDays(6).format(DATE_FMT)
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+        ) {
+            ChalkChipButton(
+                text = "Spin dinners",
+                onClick = { vm.spinDinners(state.weekStart) },
+                icon = Icons.Filled.Casino,
+            )
+            ChalkChipButton(
+                text = "Clear week",
+                onClick = { confirmClear = true },
+                enabled = weekHasMeals,
+            )
+        }
         Button(
             onClick = { vm.addToShoppingList(state.weekStart) },
             enabled = !state.loading,
@@ -140,6 +165,15 @@ fun MealPlanScreen(
             Text("Add to Shopping List")
         }
 
+        state.note?.let { msg ->
+            Text(
+                text = msg,
+                style = MaterialTheme.typography.bodySmall,
+                color = ChalkPurple,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+
         state.error?.let { msg ->
             Text(
                 text = msg,
@@ -148,6 +182,24 @@ fun MealPlanScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
+    }
+
+    if (confirmClear) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text("Clear this week?") },
+            text = { Text("This removes every planned meal from this week. Your recipes are not affected.") },
+            confirmButton = {
+                ChalkChipButton(
+                    text = "Clear week",
+                    onClick = {
+                        vm.clearWeek(state.weekStart)
+                        confirmClear = false
+                    },
+                )
+            },
+            dismissButton = { ChalkChipButton(text = "Cancel", onClick = { confirmClear = false }) },
+        )
     }
 
     state.shoppingResult?.let { result ->
@@ -190,11 +242,24 @@ fun MealPlanScreen(
             sheetState = sheetState,
             dragHandle = { BottomSheetDefaults.DragHandle() },
         ) {
+            val (slotDate, slotMeal) = pickerTarget!!
+            val slotEntry = state.entries.firstOrNull {
+                it.plannedDate == slotDate.format(DATE_FMT) && it.mealType == slotMeal
+            }
             RecipePickerSheet(
                 recipes = state.recipes,
+                onSpin = {
+                    vm.spinSlot(slotDate, slotMeal)
+                    pickerTarget = null
+                },
+                onRemove = slotEntry?.let { e ->
+                    {
+                        vm.removeEntry(e.id)
+                        pickerTarget = null
+                    }
+                },
                 onPick = { recipeId ->
-                    val (date, mealType) = pickerTarget!!
-                    vm.addEntry(recipeId, date, mealType)
+                    vm.addEntry(recipeId, slotDate, slotMeal)
                     pickerTarget = null
                 },
             )
@@ -260,6 +325,8 @@ private fun WeekHeader(
 @Composable
 private fun RecipePickerSheet(
     recipes: List<com.chalkboard.app.data.cookbook.RecipeEntity>,
+    onSpin: () -> Unit,
+    onRemove: (() -> Unit)?,
     onPick: (String) -> Unit,
 ) {
     Column(
@@ -273,6 +340,15 @@ private fun RecipePickerSheet(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        ) {
+            ChalkChipButton(text = "Spin for me", onClick = onSpin, icon = Icons.Filled.Casino)
+            if (onRemove != null) {
+                ChalkChipButton(text = "Remove meal", onClick = onRemove)
+            }
+        }
         recipes.forEach { recipe ->
             Text(
                 text = recipe.title,
