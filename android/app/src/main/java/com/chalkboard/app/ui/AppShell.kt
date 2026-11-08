@@ -156,6 +156,7 @@ fun AppShell(onLogout: () -> Unit) {
                     onAddTask = { selectTab(Tab.CALENDAR.route) },
                     onPlanMeal = { selectTab(Tab.CALENDAR.route) },
                     onAddEvent = { selectTab(Tab.CALENDAR.route) },
+                    isKid = isKid,
                 )
             }
             composable(Tab.MORE.route) {

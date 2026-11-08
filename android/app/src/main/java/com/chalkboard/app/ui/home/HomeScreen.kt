@@ -76,16 +76,25 @@ fun HomeScreen(
     onAddTask: () -> Unit,
     onPlanMeal: () -> Unit,
     onAddEvent: () -> Unit,
+    isKid: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val quickActions = listOf(
-        QuickAction("Scan receipt", Icons.Outlined.PhotoCamera, onScanReceipt),
-        QuickAction("Add doc", Icons.Outlined.Description, onAddDoc),
-        QuickAction("Add task", Icons.Outlined.Checklist, onAddTask),
-        QuickAction("Plan meal", Icons.Outlined.Restaurant, onPlanMeal),
-        QuickAction("Add event", Icons.Outlined.CalendarMonth, onAddEvent),
-        QuickAction("Ask Chalky", Icons.Outlined.SmartToy, onOpenChalky),
-    )
+    // Kids only have tasks and the calendar; receipts, docs, meals and Chalky are adult features.
+    val quickActions = if (isKid) {
+        listOf(
+            QuickAction("Add task", Icons.Outlined.Checklist, onAddTask),
+            QuickAction("Add event", Icons.Outlined.CalendarMonth, onAddEvent),
+        )
+    } else {
+        listOf(
+            QuickAction("Scan receipt", Icons.Outlined.PhotoCamera, onScanReceipt),
+            QuickAction("Add doc", Icons.Outlined.Description, onAddDoc),
+            QuickAction("Add task", Icons.Outlined.Checklist, onAddTask),
+            QuickAction("Plan meal", Icons.Outlined.Restaurant, onPlanMeal),
+            QuickAction("Add event", Icons.Outlined.CalendarMonth, onAddEvent),
+            QuickAction("Ask Chalky", Icons.Outlined.SmartToy, onOpenChalky),
+        )
+    }
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
     val tonight by viewModel.tonight.collectAsState()
     val reminders by viewModel.reminders.collectAsState()
@@ -113,9 +122,11 @@ fun HomeScreen(
             color = ChalkPurpleText,
         )
 
-        DinnerSpinnerCard(onClick = onOpenRandomizer)
+        if (!isKid) {
+            DinnerSpinnerCard(onClick = onOpenRandomizer)
 
-        TonightCard(dinner = tonight, onViewRecipe = { id -> onViewRecipe(id) }, onSwap = onOpenRandomizer)
+            TonightCard(dinner = tonight, onViewRecipe = { id -> onViewRecipe(id) }, onSwap = onOpenRandomizer)
+        }
 
         SectionLabel("KEEP AN EYE ON")
         if (reminders.isEmpty()) {
@@ -136,7 +147,7 @@ fun HomeScreen(
         SectionLabel("QUICK ACTIONS")
         QuickActionGrid(actions = quickActions)
 
-        if (tipsEnabled && !tipDismissed) {
+        if (!isKid && tipsEnabled && !tipDismissed) {
             ChalkyTip(onDismiss = { tipDismissed = true })
         }
     }
