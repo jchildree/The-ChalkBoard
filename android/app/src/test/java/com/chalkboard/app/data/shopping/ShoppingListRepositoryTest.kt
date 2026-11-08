@@ -63,6 +63,12 @@ class ShoppingListRepositoryTest {
     }
 
     @Test
+    fun zeroQuantityLeavesQuantityBlank() = runBlocking {
+        repo.addAll(listOf(LineItemDto("salt", 0.0, "")))
+        assertEquals("", dao.getLive().single().quantity)
+    }
+
+    @Test
     fun checkRemoveAndClear() = runBlocking {
         repo.add("a")
         repo.add("b")

@@ -139,7 +139,17 @@ class ShoppingViewModel(
                     )
                     return@launch
                 }
-                val result = repository.aggregate(ids, state.scale)
+                val sourcesById = recipes.value.associate { it.id to it.cookSource }
+                val sources = ids.mapNotNull { sourcesById[it] }.filter { it.isNotBlank() }
+                if (sources.isEmpty()) {
+                    _uiState.value = state.copy(
+                        loading = false,
+                        error = "Those recipes have no ingredients to add.",
+                        calendarNote = note,
+                    )
+                    return@launch
+                }
+                val result = repository.aggregate(sources, state.scale)
                 val pantry = repository.pantryNames()
                 val allNames = result.aisles.flatMap { it.items }.map { it.name } +
                     result.ungrouped.map { it.name }

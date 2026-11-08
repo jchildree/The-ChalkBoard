@@ -360,6 +360,7 @@ internal fun formatQuantity(quantity: Double): String =
     else quantity.toString()
 
 internal fun formatLine(line: LineItemDto): String {
+    if (line.quantity <= 0.0) return line.name
     val qty = formatQuantity(line.quantity)
     val unit = line.unit.trim()
     return if (unit.isEmpty()) "$qty ${line.name}" else "$qty $unit ${line.name}"

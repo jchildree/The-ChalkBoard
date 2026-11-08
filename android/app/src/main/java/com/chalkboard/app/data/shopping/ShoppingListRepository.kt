@@ -81,6 +81,7 @@ class ShoppingListRepository(
 
 internal fun formatQuantity(line: LineItemDto): String {
     val q = line.quantity
+    if (q <= 0.0) return line.unit.trim()
     val qty = if (q == q.toLong().toDouble()) q.toLong().toString() else q.toString()
     val unit = line.unit.trim()
     return if (unit.isEmpty()) qty else "$qty $unit"
