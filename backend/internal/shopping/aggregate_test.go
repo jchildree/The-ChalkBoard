@@ -83,7 +83,7 @@ func TestAggregateUnknownFallsBackToPantry(t *testing.T) {
 	}
 }
 
-func TestAggregateUnquantifiedStaysZeroAndOnce(t *testing.T) {
+func TestAggregateUnquantifiedCountsOnePerRecipe(t *testing.T) {
 	aisles := ParseAisleConf("[Pantry]\nsalt\n")
 	sources := []Source{
 		{CookSource: "@salt{}", Scale: 2},
@@ -94,8 +94,8 @@ func TestAggregateUnquantifiedStaysZeroAndOnce(t *testing.T) {
 	if len(pantry.Items) != 1 {
 		t.Fatalf("salt should appear once, got %+v", pantry.Items)
 	}
-	if pantry.Items[0].Quantity != 0 {
-		t.Fatalf("unquantified salt = %v, want 0", pantry.Items[0].Quantity)
+	if pantry.Items[0].Quantity != 2 {
+		t.Fatalf("unquantified salt = %v, want 2", pantry.Items[0].Quantity)
 	}
 }
 
@@ -103,5 +103,19 @@ func TestAggregateEmptyArraysNotNil(t *testing.T) {
 	r := Aggregate(nil, 1, nil)
 	if r.Aisles == nil || r.Ungrouped == nil {
 		t.Fatalf("output arrays must be non-nil: %+v", r)
+	}
+}
+
+func TestAggregateMergesPluralNames(t *testing.T) {
+	r := Aggregate([]Source{
+		{CookSource: "@tomato{2}", Scale: 1},
+		{CookSource: "@tomatoes{3}", Scale: 1},
+	}, 1, nil)
+	n := 0
+	for _, a := range r.Aisles {
+		n += len(a.Items)
+	}
+	if n != 1 {
+		t.Fatalf("tomato/tomatoes should merge, got %+v", r.Aisles)
 	}
 }

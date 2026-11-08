@@ -43,6 +43,12 @@ class ShoppingListRepository(
         runCatching { api.learnAisle(LearnAisleRequest(name = item.name, aisle = aisle.trim())) }
     }
 
+    suspend fun setQuantity(id: String, quantity: String) {
+        val item = dao.get(id) ?: return
+        dao.upsert(item.copy(quantity = quantity.trim(), updatedTs = System.currentTimeMillis(), rowVersion = 0))
+        onLocalMutation()
+    }
+
     suspend fun remove(id: String) {
         val item = dao.get(id) ?: return
         dao.upsert(item.copy(deleted = true, updatedTs = System.currentTimeMillis(), rowVersion = 0))

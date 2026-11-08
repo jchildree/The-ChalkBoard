@@ -93,6 +93,10 @@ class ShoppingViewModel(
         viewModelScope.launch { listRepository.setAisle(id, aisle) }
     }
 
+    fun setQuantity(id: String, quantity: String) {
+        viewModelScope.launch { listRepository.setQuantity(id, quantity) }
+    }
+
     fun removeItem(id: String) {
         viewModelScope.launch { listRepository.remove(id) }
     }
