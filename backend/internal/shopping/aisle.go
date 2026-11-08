@@ -87,14 +87,6 @@ func CategoryFor(name string, aisles map[string]string) string {
 	if c, ok := aisles[strings.ToLower(strings.TrimSpace(name))]; ok {
 		return c
 	}
-	words := tokenize(name)
-	mine, mineLen := matchLongest(words, confPhrases(aisles))
-	builtin, builtinLen := matchLongest(words, builtinAisles)
-	if mineLen > 0 && mineLen >= builtinLen {
-		return mine
-	}
-	if builtinLen > 0 {
-		return builtin
-	}
-	return fallbackAisle
+	c, _ := classify(name, aisles)
+	return c
 }

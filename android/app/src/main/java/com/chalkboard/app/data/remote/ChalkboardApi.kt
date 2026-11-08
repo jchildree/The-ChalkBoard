@@ -24,6 +24,7 @@ import com.chalkboard.app.data.projects.ProjectSyncResponse
 import com.chalkboard.app.data.shopping.AggregateRequest
 import com.chalkboard.app.data.shopping.AggregateResponse
 import com.chalkboard.app.data.shopping.AislesConf
+import com.chalkboard.app.data.shopping.LearnAisleRequest
 import com.chalkboard.app.data.cookbook.CommunityListResponse
 import com.chalkboard.app.data.cookbook.CommunityRecipeDto
 import com.chalkboard.app.data.cookbook.DedupCheckRequest
@@ -123,6 +124,9 @@ interface ChalkboardApi {
 
     @GET("v1/shopping/aisles")
     suspend fun getAisles(): Response<AislesConf>
+
+    @POST("v1/shopping/aisles/learn")
+    suspend fun learnAisle(@Body request: LearnAisleRequest): Response<Unit>
 
     @PUT("v1/shopping/aisles")
     suspend fun putAisles(@Body request: AislesConf): Response<AislesConf>

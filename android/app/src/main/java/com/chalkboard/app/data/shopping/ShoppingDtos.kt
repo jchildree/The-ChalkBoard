@@ -17,6 +17,12 @@ data class InlineSource(
 )
 
 @Serializable
+data class LearnAisleRequest(
+    @SerialName("name") val name: String,
+    @SerialName("aisle") val aisle: String,
+)
+
+@Serializable
 data class LineItemDto(
     @SerialName("name") val name: String,
     @SerialName("quantity") val quantity: Double,

@@ -40,6 +40,22 @@ func (s *Store) GetAisleConf(ctx context.Context, householdID string) (string, e
 	return conf, nil
 }
 
+// LearnAisle files name under aisle in the household's stored aisle map. It starts
+// from the stored map only (not the default), so defaults stay overridable.
+func (s *Store) LearnAisle(ctx context.Context, householdID, name, aisle string) error {
+	return db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
+		var stored string
+		err := tx.QueryRow(ctx, `SELECT conf FROM household_aisles WHERE household_id = $1 FOR UPDATE`, householdID).Scan(&stored)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		_, err = tx.Exec(ctx, `
+INSERT INTO household_aisles (household_id, conf) VALUES ($1, $2)
+ON CONFLICT (household_id) DO UPDATE SET conf = EXCLUDED.conf`, householdID, AssignAisle(stored, name, aisle))
+		return err
+	})
+}
+
 func (s *Store) SetAisleConf(ctx context.Context, householdID, conf string) error {
 	return db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `

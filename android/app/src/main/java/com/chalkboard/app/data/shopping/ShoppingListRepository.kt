@@ -34,10 +34,13 @@ class ShoppingListRepository(
         onLocalMutation()
     }
 
+    // Moves the item, then tells the server so future items with this name land in
+    // the same aisle. Learning is best effort: the move itself works offline.
     suspend fun setAisle(id: String, aisle: String) {
         val item = dao.get(id) ?: return
         dao.upsert(item.copy(aisle = aisle.trim(), updatedTs = System.currentTimeMillis(), rowVersion = 0))
         onLocalMutation()
+        runCatching { api.learnAisle(LearnAisleRequest(name = item.name, aisle = aisle.trim())) }
     }
 
     suspend fun remove(id: String) {

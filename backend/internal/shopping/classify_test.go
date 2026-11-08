@@ -56,3 +56,33 @@ func TestCategoryForHouseholdOverrideWins(t *testing.T) {
 		t.Errorf("household phrase inside name = %q, want Cold", got)
 	}
 }
+
+func TestCategoryForGeneralGroceries(t *testing.T) {
+	cases := map[string]string{
+		"frozen spinach":       "Frozen",
+		"canned chickpeas":     "Pantry",
+		"orange juice":         "Beverages",
+		"lemon juice":          "Produce",
+		"pasta sauce":          "Pantry",
+		"tortilla chips":       "Snacks",
+		"ground ginger":        "Spices",
+		"cream of tartar":      "Spices",
+		"almond milk":          "Dairy",
+		"paper towels":         "Household",
+		"brussels sprouts":     "Produce",
+		"strawberries":         "Produce",
+		"cottage cheese":       "Dairy",
+		"oyster sauce":         "Condiments",
+		"salted butter":        "Dairy",
+		"green beans":          "Produce",
+		"kidney beans":         "Pantry",
+		"white wine":           "Beverages",
+		"all purpose flour":    "Pantry",
+		"boneless chicken":     "Meat",
+	}
+	for name, want := range cases {
+		if got := CategoryFor(name, nil); got != want {
+			t.Errorf("CategoryFor(%q) = %q, want %q", name, got, want)
+		}
+	}
+}

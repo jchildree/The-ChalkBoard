@@ -3,6 +3,7 @@ package httpapi
 import (
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/chalkboard/api/internal/shopping"
 )
@@ -80,6 +81,35 @@ func (s *Server) handleGetAisles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, aislesResponse{Conf: conf})
+}
+
+type learnAisleRequest struct {
+	Name  string `json:"name"`
+	Aisle string `json:"aisle"`
+}
+
+func (s *Server) handleLearnAisle(w http.ResponseWriter, r *http.Request) {
+	principal, ok := PrincipalFrom(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+	var req learnAisleRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	name, aisle := strings.TrimSpace(req.Name), strings.TrimSpace(req.Aisle)
+	if name == "" || aisle == "" || len(name) > 100 || len(aisle) > 40 ||
+		strings.ContainsAny(name+aisle, "[]\n\r#") {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid name or aisle"})
+		return
+	}
+	if err := s.shopping.LearnAisle(r.Context(), principal.HouseholdID, name, aisle); err != nil {
+		log.Printf("learn aisle: %v", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
 func (s *Server) handlePutAisles(w http.ResponseWriter, r *http.Request) {

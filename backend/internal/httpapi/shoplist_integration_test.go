@@ -117,3 +117,33 @@ func TestIntegrationMealPlanSyncAcceptsSeedRecipeID(t *testing.T) {
 		t.Fatalf("entries = %+v", resp.Entries)
 	}
 }
+
+func TestIntegrationLearnAisle(t *testing.T) {
+	h := integrationServer(t)
+	token := signupToken(t, h, "Learn House")
+
+	code, _, raw := do(t, h, http.MethodPost, "/v1/shopping/aisles/learn", token,
+		learnAisleRequest{Name: "Sour Cream", Aisle: "Snacks"})
+	if code != http.StatusOK {
+		t.Fatalf("learn status = %d; body=%s", code, raw)
+	}
+
+	// The next unsorted item with that name follows the learned aisle.
+	got := syncShopList(t, h, token, shopListSyncRequest{
+		Mutations: []shoplist.Item{{ID: newUUID(t), Name: "sour cream", UpdatedTs: 1}},
+	})
+	if len(got.Items) != 1 || got.Items[0].Aisle != "Snacks" {
+		t.Fatalf("learned aisle not applied: %+v", got.Items)
+	}
+
+	for _, bad := range []learnAisleRequest{
+		{Name: "", Aisle: "Snacks"},
+		{Name: "x", Aisle: ""},
+		{Name: "a\nb", Aisle: "Snacks"},
+		{Name: "x", Aisle: "[Evil]"},
+	} {
+		if code, _, _ := do(t, h, http.MethodPost, "/v1/shopping/aisles/learn", token, bad); code != http.StatusBadRequest {
+			t.Fatalf("%+v: status = %d, want 400", bad, code)
+		}
+	}
+}

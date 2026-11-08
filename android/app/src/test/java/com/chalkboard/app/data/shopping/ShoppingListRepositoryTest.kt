@@ -69,6 +69,16 @@ class ShoppingListRepositoryTest {
     }
 
     @Test
+    fun moveChangesAisleEvenWhenLearningFails() = runBlocking {
+        repo.add("yogurt", aisle = "Dairy")
+        val id = dao.getLive().single().id
+        repo.setAisle(id, " Snacks ")
+        val moved = dao.get(id)!!
+        assertEquals("Snacks", moved.aisle)
+        assertEquals(0L, moved.rowVersion)
+    }
+
+    @Test
     fun checkRemoveAndClear() = runBlocking {
         repo.add("a")
         repo.add("b")
