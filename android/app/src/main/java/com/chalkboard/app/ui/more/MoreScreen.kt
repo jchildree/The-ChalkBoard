@@ -15,10 +15,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountTree
-import androidx.compose.material.icons.outlined.Casino
-import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Logout
-import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,10 +35,8 @@ import com.chalkboard.app.ui.theme.MinTapTarget
 
 @Composable
 fun MoreScreen(
-    onOpenCookbook: () -> Unit,
-    onOpenHealth: () -> Unit,
+    onOpenLists: () -> Unit,
     onOpenProjects: () -> Unit,
-    onOpenRandomizer: () -> Unit,
     onOpenSettings: () -> Unit,
     onLogout: () -> Unit,
     modifier: Modifier = Modifier,
@@ -53,10 +49,8 @@ fun MoreScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(text = "More", style = MaterialTheme.typography.headlineMedium, color = ChalkInk)
-        MoreRow("Cookbook", Icons.Outlined.MenuBook, onOpenCookbook)
-        MoreRow("Health", Icons.Outlined.Favorite, onOpenHealth)
+        MoreRow("Lists", Icons.Outlined.Checklist, onOpenLists)
         MoreRow("Family projects", Icons.Outlined.AccountTree, onOpenProjects)
-        MoreRow("Dinner spinner", Icons.Outlined.Casino, onOpenRandomizer)
         MoreRow("Settings", Icons.Outlined.Settings, onOpenSettings)
         MoreRow("Log out", Icons.Outlined.Logout, onLogout)
     }

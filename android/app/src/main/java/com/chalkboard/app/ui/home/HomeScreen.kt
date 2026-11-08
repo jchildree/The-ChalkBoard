@@ -1,5 +1,8 @@
 package com.chalkboard.app.ui.home
 
+import androidx.compose.foundation.border
+import com.chalkboard.app.ui.components.ChalkChipButton
+import com.chalkboard.app.ui.components.ChalkCloseButton
 import androidx.compose.foundation.Image
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Checklist
@@ -123,15 +126,9 @@ fun HomeScreen(
                 shown.forEach { AlertRow(Alert(it.text, "")) }
             }
             if (reminders.size > 3) {
-                Text(
+                ChalkChipButton(
                     text = if (remindersExpanded) "Show less" else "Show ${reminders.size - 3} more",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ChalkPurple,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable { remindersExpanded = !remindersExpanded }
-                        .heightIn(min = MinTapTarget)
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                    onClick = { remindersExpanded = !remindersExpanded },
                 )
             }
         }
@@ -210,7 +207,7 @@ private fun PillButton(
         .heightIn(min = MinTapTarget)
         .clip(shape)
         .clickable(onClick = onClick)
-    val box = if (filled) base.background(Color.White) else base
+    val box = if (filled) base.background(Color.White) else base.border(1.5.dp, Color.White, shape).background(Color.White.copy(alpha = 0.16f))
     Box(
         modifier = box.padding(horizontal = 18.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
@@ -402,16 +399,7 @@ private fun ChalkyTip(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
                     color = ChalkInk,
                 )
             }
-            Text(
-                text = "x",
-                color = ChalkPurpleText,
-                fontSize = 16.sp,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .clickable(onClick = onDismiss)
-                    .size(MinTapTarget)
-                    .padding(12.dp),
-            )
+            ChalkCloseButton(onClick = onDismiss)
         }
     }
 }

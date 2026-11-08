@@ -1,5 +1,9 @@
 package com.chalkboard.app.ui.cookbook
 
+import androidx.compose.material.icons.outlined.Casino
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.FileDownload
+import com.chalkboard.app.ui.components.ChalkChipButton
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -72,6 +76,7 @@ import com.chalkboard.app.ui.theme.MinTapTarget
 fun CookbookScreen(
     onNavigateImport: () -> Unit = {},
     onNavigateShopping: () -> Unit = {},
+    onOpenRandomizer: () -> Unit = {},
     onOpenChalky: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onLogout: () -> Unit = {},
@@ -246,25 +251,14 @@ fun CookbookScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = ChalkPurpleText,
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "Shopping list >",
-                style = MaterialTheme.typography.labelLarge,
-                color = ChalkPurple,
-                modifier = Modifier
-                    .heightIn(min = MinTapTarget)
-                    .clickable(onClick = onNavigateShopping)
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
-            )
-            Text(
-                text = "Import",
-                style = MaterialTheme.typography.labelLarge,
-                color = ChalkPurple,
-                modifier = Modifier
-                    .heightIn(min = MinTapTarget)
-                    .clickable(onClick = onNavigateImport)
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
-            )
+        ChalkChipButton(text = "Shopping list", onClick = onNavigateShopping, icon = Icons.Outlined.Checklist)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ChalkChipButton(text = "Import", onClick = onNavigateImport, icon = Icons.Outlined.FileDownload)
+            ChalkChipButton(text = "Dinner spinner", onClick = onOpenRandomizer, icon = Icons.Outlined.Casino)
+            Box(modifier = Modifier.weight(1f))
             Box {
                 IconButton(onClick = { showMenu = true }) {
                     Icon(
@@ -1089,15 +1083,7 @@ private fun StepTimerSection(
 
         val showReset = state.activeIndex >= 0 || state.finished
         if (showReset) {
-            Text(
-                text = "Reset timers",
-                style = MaterialTheme.typography.labelMedium,
-                color = ChalkPurple,
-                modifier = Modifier
-                    .heightIn(min = MinTapTarget)
-                    .clickable(onClick = onReset)
-                    .padding(vertical = 12.dp),
-            )
+            ChalkChipButton(text = "Reset timers", onClick = onReset)
         }
     }
 }

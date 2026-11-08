@@ -1,10 +1,11 @@
 package com.chalkboard.app.ui.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.chalkboard.app.ui.theme.ChalkInk
-import com.chalkboard.app.ui.theme.ChalkPurple
 import com.chalkboard.app.ui.theme.MinTapTarget
 
 // Chalky, settings and log out now live in the shell's ChalkBrandBar and the
@@ -34,14 +34,11 @@ fun ChalkTopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
-            Text(
-                text = "< Back",
-                style = MaterialTheme.typography.labelLarge,
-                color = ChalkPurple,
-                modifier = Modifier
-                    .heightIn(min = MinTapTarget)
-                    .clickable(onClick = onBack)
-                    .padding(end = 8.dp),
+            ChalkChipButton(
+                text = "Back",
+                onClick = onBack,
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                modifier = Modifier.padding(end = 10.dp),
             )
         }
         Text(

@@ -6,10 +6,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.chalkboard.app.data.cookbook.RecipeEntity
 import com.chalkboard.app.ui.cookbook.CookModeSheet
 import com.chalkboard.app.ui.cookbook.effectiveSteps
@@ -64,18 +64,17 @@ import com.chalkboard.app.ui.theme.NavLabelStyle
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     HOME("home", "Home", Icons.Outlined.Home),
-    INBOX("inbox", "Inbox", Icons.Outlined.Inbox),
-    CALENDAR("calendar", "Calendar", Icons.Outlined.CalendarMonth),
-    LISTS("shopping", "Lists", Icons.Outlined.Checklist),
-    MORE("more", "More", Icons.Outlined.MoreHoriz),
+    INBOX("inbox", "Family", Icons.Outlined.Email),
     COOKBOOK("cookbook", "Cookbook", Icons.Outlined.MenuBook),
+    CALENDAR("calendar", "Calendar", Icons.Outlined.CalendarMonth),
     HEALTH("health", "Health", Icons.Outlined.Favorite),
+    MORE("more", "More", Icons.Outlined.MoreHoriz),
 }
 
-private val barTabs = listOf(Tab.HOME, Tab.INBOX, Tab.CALENDAR, Tab.LISTS, Tab.MORE)
+private val barTabs = Tab.entries.toList()
 
 // Screens reached from the More tab keep More highlighted.
-private val moreRoutes = setOf("more", "cookbook", "health", "projects", "randomizer", "settings", "import-recipe", "view-recipe/{recipeId}")
+private val moreRoutes = setOf("more", "shopping", "projects", "settings")
 
 @Composable
 fun AppShell(onLogout: () -> Unit) {
@@ -119,7 +118,7 @@ fun AppShell(onLogout: () -> Unit) {
                         selected = selected,
                         onClick = { selectTab(tab.route) },
                         icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label, style = NavLabelStyle) },
+                        label = { Text(tab.label, style = NavLabelStyle.copy(fontSize = 11.sp), maxLines = 1, softWrap = false) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = ChalkOnMetal,
                             selectedTextColor = ChalkOnMetal,
@@ -153,10 +152,8 @@ fun AppShell(onLogout: () -> Unit) {
             }
             composable(Tab.MORE.route) {
                 MoreScreen(
-                    onOpenCookbook = { navController.navigate(Tab.COOKBOOK.route) },
-                    onOpenHealth = { navController.navigate(Tab.HEALTH.route) },
+                    onOpenLists = { navController.navigate("shopping") },
                     onOpenProjects = { navController.navigate("projects") },
-                    onOpenRandomizer = { navController.navigate("randomizer") },
                     onOpenSettings = settingsNav,
                     onLogout = onLogout,
                 )
@@ -203,6 +200,7 @@ fun AppShell(onLogout: () -> Unit) {
                 CookbookScreen(
                     onNavigateImport = { navController.navigate("import-recipe") },
                     onNavigateShopping = { navController.navigate("shopping") },
+                    onOpenRandomizer = { navController.navigate("randomizer") },
                     onOpenChalky = chalkyNav,
                     onOpenSettings = settingsNav,
                     onLogout = onLogout,

@@ -1,5 +1,8 @@
 package com.chalkboard.app.ui.settings
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.chalkboard.app.ui.components.ChalkChipButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,15 +53,10 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(
-            text = "< Back",
-            style = MaterialTheme.typography.labelMedium,
-            color = ChalkPurple,
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .clickable(onClick = onBack)
-                .heightIn(min = MinTapTarget)
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+        ChalkChipButton(
+            text = "Back",
+            onClick = onBack,
+            icon = Icons.AutoMirrored.Filled.ArrowBack,
         )
 
         Text(

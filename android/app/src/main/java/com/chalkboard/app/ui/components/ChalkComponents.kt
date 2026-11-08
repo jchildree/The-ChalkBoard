@@ -16,10 +16,14 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -32,6 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -82,6 +88,73 @@ fun PrimaryButton(
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onPrimary,
             )
+        }
+    }
+}
+
+// Compact pill that reads as a button: white fill, purple outline, soft shadow.
+@Composable
+fun ChalkChipButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    onDark: Boolean = false,
+    enabled: Boolean = true,
+) {
+    val content = if (onDark) Color.White else ChalkPurple
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(22.dp),
+        color = if (onDark) Color.White.copy(alpha = 0.16f) else Color.White,
+        border = BorderStroke(1.5.dp, if (onDark) Color.White else ChalkPurple),
+        shadowElevation = if (onDark) 0.dp else 2.dp,
+        modifier = modifier.heightIn(min = MinTapTarget),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        ) {
+            if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                color = content,
+            )
+        }
+    }
+}
+
+@Composable
+fun ChalkRoundIconButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = Color.White,
+        border = BorderStroke(1.5.dp, ChalkPurple),
+        shadowElevation = 2.dp,
+        modifier = modifier.size(MinTapTarget),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = description, tint = ChalkPurple, modifier = Modifier.size(22.dp))
+        }
+    }
+}
+
+@Composable
+fun ChalkCloseButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = Color.White,
+        border = BorderStroke(1.5.dp, ChalkPurple),
+        shadowElevation = 2.dp,
+        modifier = modifier.size(MinTapTarget),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Close, contentDescription = "Dismiss", tint = ChalkPurple, modifier = Modifier.size(20.dp))
         }
     }
 }

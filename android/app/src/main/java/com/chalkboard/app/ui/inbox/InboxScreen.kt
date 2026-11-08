@@ -1,5 +1,15 @@
 package com.chalkboard.app.ui.inbox
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.chalkboard.app.R
+import com.chalkboard.app.ui.components.ChalkChipButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -176,9 +186,7 @@ fun InboxScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             SectionLabel("PANTRY - ${state.pantry.size} ITEMS")
-            TextButton(onClick = { showAddPantry = true }) {
-                Text("+ Add", color = ChalkPurple)
-            }
+            ChalkChipButton(text = "Add", onClick = { showAddPantry = true }, icon = Icons.Outlined.Add)
         }
         if (state.pantry.isEmpty()) {
             EmptyLane("Nothing tracked yet. Add a pantry item to start the replenish loop.")
@@ -188,22 +196,12 @@ fun InboxScreen(
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            SectionLabel("PAPER PILE - ${state.drafts.size} DRAFTS TO CONFIRM")
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (scanning) {
-                    CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp))
-                }
-                TextButton(enabled = !scanning, onClick = { pickImage.launch("image/*") }) {
-                    Text("Scan", color = ChalkPurple)
-                }
-                TextButton(onClick = { showAddPaper = true }) {
-                    Text("+ Add", color = ChalkPurple)
-                }
+        SectionLabel("PAPER PILE - ${state.drafts.size} DRAFTS TO CONFIRM")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChalkChipButton(text = "Scan", enabled = !scanning, onClick = { pickImage.launch("image/*") }, icon = Icons.Outlined.PhotoCamera)
+            ChalkChipButton(text = "Add", onClick = { showAddPaper = true }, icon = Icons.Outlined.Add)
+            if (scanning) {
+                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
             }
         }
         if (state.drafts.isEmpty()) {
@@ -222,9 +220,7 @@ fun InboxScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             SectionLabel("KID REQUESTS - ${state.requests.size} WAITING")
-            TextButton(onClick = { showAddRequest = true }) {
-                Text("+ Ask", color = ChalkPurple)
-            }
+            ChalkChipButton(text = "Ask", onClick = { showAddRequest = true }, icon = Icons.Outlined.Add)
         }
         if (state.requests.isEmpty()) {
             EmptyLane("No requests yet. Kids add here; an adult approves to the grocery list.")
@@ -293,15 +289,12 @@ private fun ChalkyCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(ChalkPurple),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(text = "C", color = Color.White, fontWeight = FontWeight.ExtraBold)
-            }
+            Image(
+                painter = painterResource(R.drawable.chalky_avatar),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(50)),
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "ASK CHALKY",
