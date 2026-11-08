@@ -78,7 +78,7 @@
       "Add vegetables and stir fry 3 minutes.",
       "Add soy sauce, garlic, and ginger. Toss and serve over rice."
     ],
-    "allergens": ["soy", "sesame"],
+    "allergens": ["soy", "sesame", "wheat"],
     "cuisine": "Asian",
     "protein": "chicken",
     "cookSource": ">> servings: 4\n>> time: 25 minutes\n\nSlice @chicken breast{500%g} into thin strips.\nMix @soy sauce{3%tbsp}, @sesame oil{1%tbsp}, @garlic{2%cloves} minced, and @ginger{1%tsp} in a small bowl.\nHeat a #wok{} over high heat until smoking. Add @neutral oil{1%tbsp}.\nStir fry chicken strips ~{5%min} until cooked through. Remove and set aside.\nAdd @broccoli{2%cups} and @bell pepper{1} sliced. Stir fry ~{3%min}.\nReturn chicken, pour sauce over everything, toss ~{1%min} to coat. Serve over @rice{}.",
@@ -322,7 +322,7 @@
       "Add rice and stir fry until crispy.",
       "Add soy sauce, eggs, and green onions."
     ],
-    "allergens": ["egg", "soy", "sesame"],
+    "allergens": ["egg", "soy", "sesame", "wheat"],
     "cuisine": "Asian",
     "protein": "egg",
     "cookSource": ">> servings: 4\n>> time: 20 minutes\n\nBeat @eggs{2} with a pinch of @salt{}.\nHeat @sesame oil{2%tbsp} in a #wok{} over high heat until smoking.\nScramble eggs ~{1%min} until just set, then push to one side.\nAdd minced @garlic{2%cloves} and @frozen peas and carrots{1%cup}. Stir fry ~{2%min}.\nAdd @day-old cooked rice{3%cups} and press flat against the wok. Stir fry ~{3%min} until crispy.\nAdd @soy sauce{3%tbsp} and sliced @green onions{2}. Toss everything together and serve.",
@@ -671,7 +671,7 @@
       "Add tofu and wakame.",
       "Serve garnished with green onion."
     ],
-    "allergens": ["soy"],
+    "allergens": ["fish", "soy"],
     "cuisine": "Japanese",
     "protein": "none",
     "cookSource": ">> servings: 4\n>> time: 10 minutes\n\nBring @dashi{1%l} to a gentle simmer in a #saucepan{}. Do not boil.\nSoak @dried wakame{1%tbsp} in cold water ~{5%min} until rehydrated. Drain.\nScoop @white miso paste{3%tbsp} into a ladle. Dissolve by dipping ladle into hot dashi and whisking. Stir dissolved miso back into pot.\nAdd cubed @silken tofu{100%g} and wakame. Warm ~{1%min} without simmering.\nServe topped with sliced @green onions{2}.",
@@ -740,7 +740,7 @@
       "Chop romaine and toss with dressing.",
       "Top with parmesan and croutons."
     ],
-    "allergens": ["egg", "milk", "wheat"],
+    "allergens": ["egg", "fish", "milk", "wheat"],
     "cuisine": "American",
     "protein": "none",
     "cookSource": ">> servings: 4\n>> time: 15 minutes\n\nWhisk together @mayonnaise{2%tbsp}, @Worcestershire sauce{2%tsp}, @Dijon mustard{1%tsp}, juice of @lemon{1}, and 1 minced @garlic clove{} in a #bowl{}.\nSeason dressing generously with @salt{} and @pepper{}.\nTear @romaine lettuce{2%heads} into bite-sized pieces. Toss with dressing until well coated.\nTop with shaved @parmesan{50%g} and @croutons{1%cup}. Serve immediately.",
@@ -805,7 +805,7 @@
       "Combine with lentils. Add garam masala and salt.",
       "Finish with cilantro."
     ],
-    "allergens": [],
+    "allergens": ["milk"],
     "cuisine": "Indian",
     "protein": "none",
     "cookSource": ">> servings: 4\n>> time: 30 minutes\n\nRinse @red lentils{2%cups} and simmer in 700ml water with @turmeric{1%tsp} in a #pot{} ~{15%min} until completely soft. Stir occasionally.\nHeat @ghee{2%tbsp} in a #skillet{} over medium-high heat. Add @cumin seeds{1%tsp} and fry ~{30%sec} until they pop.\nAdd diced @onion{1} and cook ~{6%min} until golden. Add minced @garlic{4%cloves} and @ginger{1%tsp}. Cook ~{2%min}.\nAdd @diced tomatoes{1%can} and cook ~{5%min} until pulpy.\nPour the onion-tomato mixture into the cooked lentils. Stir in @garam masala{1%tsp} and @salt{to taste}.\nSimmer together ~{5%min}. Garnish with @cilantro{} and serve.",
@@ -899,7 +899,7 @@
       "Flip, pour glaze over, cook 3 minutes until lacquered.",
       "Serve over rice with sesame seeds and green onion."
     ],
-    "allergens": ["fish", "soy", "sesame"],
+    "allergens": ["fish", "soy", "sesame", "wheat"],
     "cuisine": "Japanese",
     "protein": "salmon",
     "cookSource": ">> servings: 4\n>> time: 20 minutes\n\nWhisk together @soy sauce{3%tbsp}, @mirin{2%tbsp}, @honey{1%tbsp}, @sesame oil{1%tsp}, and minced @garlic{1%clove} in a #bowl{} to make the glaze.\nPlace @salmon fillets{4} in the glaze and marinate ~{10%min}.\nHeat a #oven-safe skillet{} over high heat. Sear salmon skin-side up ~{3%min} until golden. Flip fillets.\nPour glaze over salmon. Cook ~{3%min}, spooning glaze over fish, until lacquered and just cooked through.\nServe over @rice{} garnished with @sesame seeds{} and sliced @green onion{}.",

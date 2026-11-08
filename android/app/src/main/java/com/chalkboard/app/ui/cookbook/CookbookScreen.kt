@@ -420,7 +420,7 @@ private fun RecipeCard(row: RecipeRow, onClick: () -> Unit) {
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = ChalkInk,
                 )
-                val servings = recipe.parsed?.servings ?: 0
+                val servings = recipeServings(recipe)
                 Text(
                     text = if (servings > 0) "${recipe.minutes} min - $servings servings" else "${recipe.minutes} min",
                     style = MaterialTheme.typography.labelMedium,

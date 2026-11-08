@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.chalkboard.app.data.cookbook.RecipeEntity
 
 // ponytail: visuals are derived from title/id, not stored, so no schema or
 // sync change. Add an imageUrl field when real photos exist.
@@ -59,6 +60,14 @@ internal fun recipeEmoji(title: String): String {
 }
 
 internal fun recipeGradientIndex(id: String): Int = Math.floorMod(id.hashCode(), GRADIENTS.size)
+
+private val SERVINGS_META = Regex(">>\\s*servings:\\s*(\\d+)")
+
+// Seeded rows carry servings only in the Cooklang header, parsed is null.
+internal fun recipeServings(r: RecipeEntity): Int =
+    r.parsed?.servings?.takeIf { it > 0 }
+        ?: SERVINGS_META.find(r.cookSource)?.groupValues?.get(1)?.toIntOrNull()
+        ?: 0
 
 @Composable
 internal fun RecipeTile(id: String, title: String, size: Dp = 56.dp) {
