@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountTree
 import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
@@ -38,7 +39,9 @@ fun MoreScreen(
     onOpenLists: () -> Unit,
     onOpenProjects: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenFamily: () -> Unit,
     onLogout: () -> Unit,
+    isKid: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -49,8 +52,9 @@ fun MoreScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(text = "More", style = MaterialTheme.typography.headlineMedium, color = ChalkInk)
-        MoreRow("Lists", Icons.Outlined.Checklist, onOpenLists)
+        if (!isKid) MoreRow("Lists", Icons.Outlined.Checklist, onOpenLists)
         MoreRow("Family projects", Icons.Outlined.AccountTree, onOpenProjects)
+        if (!isKid) MoreRow("Family members", Icons.Outlined.Group, onOpenFamily)
         MoreRow("Settings", Icons.Outlined.Settings, onOpenSettings)
         MoreRow("Log out", Icons.Outlined.Logout, onLogout)
     }
