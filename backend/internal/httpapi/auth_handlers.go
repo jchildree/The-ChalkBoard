@@ -66,49 +66,60 @@ func (s *Server) mountV1(r chi.Router) {
 		r.Group(func(r chi.Router) {
 			r.Use(s.requireAuth)
 			r.Post("/auth/logout", s.handleLogout)
-			r.With(s.requireRole("adult")).Post("/invites", s.handleCreateInvite)
+			r.With(s.requireRole("admin")).Post("/invites", s.handleCreateInvite)
+			r.With(s.requireRole("admin")).Get("/invites", s.handleListInvites)
+			r.With(s.requireRole("admin")).Delete("/invites/{id}", s.handleRevokeInvite)
+			r.With(s.requireRole("adult")).Get("/household/members", s.handleListMembers)
+			r.With(s.requireRole("admin")).Patch("/household/members/{id}", s.handleSetMemberRole)
+			r.With(s.requireRole("admin")).Delete("/household/members/{id}", s.handleRemoveMember)
+
+			// Kids keep: sync, calendar, projects, requests, health, me, entitlement.
 			r.Post("/sync", s.handleSync)
 			r.Post("/calendar/sync", s.handleCalendarSync)
 			r.Post("/projects/sync", s.handleProjectsSync)
-			r.Post("/recipes/sync", s.handleRecipesSync)
-			r.Post("/recipes/dedup-check", s.handleDedupCheck)
-			r.Post("/recipes/import", s.handleImportRecipe)
-			r.Get("/recipes/community", s.handleListCommunity)
-			r.Post("/recipes/community", s.handlePublishCommunity)
-			r.Post("/recipes/community/{id}/flag", s.handleFlagCommunity)
-			r.Post("/recipes/community/{id}/clone", s.handleCloneRecipe)
-			r.Get("/recipes/export.pdf", s.handleExportPDF)
-			r.Post("/shopping/aggregate", s.handleShoppingAggregate)
-			r.Get("/shopping/aisles", s.handleGetAisles)
-			r.Put("/shopping/aisles", s.handlePutAisles)
-			r.Post("/shopping/aisles/learn", s.handleLearnAisle)
 			r.Post("/requests/sync", s.handleRequestsSync)
-			r.Post("/household/allergens/sync", s.handleAllergensSync)
 			r.Post("/health/logs/sync", s.handleHealthLogsSync)
 			r.Post("/health/steps", s.handleHealthStepsUpsert)
 			r.Get("/health/steps", s.handleHealthStepsList)
 			r.Get("/me", s.handleMe)
 			r.Get("/entitlement", s.handleEntitlementGet)
 			r.With(s.requireRole("admin")).Post("/entitlement/verify", s.handleEntitlementVerify)
-			r.Post("/prices", s.handlePricesRecord)
-			r.Get("/prices", s.handlePricesList)
-			r.Get("/meal-plan/sync", s.handleMealPlanSyncGet)
-			r.Post("/meal-plan/sync", s.handleMealPlanSyncPost)
-			r.Post("/meal-plan/shopping-list", s.handleMealPlanShoppingList)
-			r.Post("/shopping/list/sync", s.handleShopListSync)
 
-			if s.googleEnabled() {
-				r.Get("/google/connect-url", s.handleGoogleConnectURL)
-				r.Get("/google/status", s.handleGoogleStatus)
-			}
+			r.Group(func(r chi.Router) {
+				r.Use(s.requireRole("adult"))
+				r.Post("/recipes/sync", s.handleRecipesSync)
+				r.Post("/recipes/dedup-check", s.handleDedupCheck)
+				r.Post("/recipes/import", s.handleImportRecipe)
+				r.Get("/recipes/community", s.handleListCommunity)
+				r.Post("/recipes/community", s.handlePublishCommunity)
+				r.Post("/recipes/community/{id}/flag", s.handleFlagCommunity)
+				r.Post("/recipes/community/{id}/clone", s.handleCloneRecipe)
+				r.Get("/recipes/export.pdf", s.handleExportPDF)
+				r.Post("/shopping/aggregate", s.handleShoppingAggregate)
+				r.Get("/shopping/aisles", s.handleGetAisles)
+				r.Put("/shopping/aisles", s.handlePutAisles)
+				r.Post("/shopping/aisles/learn", s.handleLearnAisle)
+				r.Post("/household/allergens/sync", s.handleAllergensSync)
+				r.Post("/prices", s.handlePricesRecord)
+				r.Get("/prices", s.handlePricesList)
+				r.Get("/meal-plan/sync", s.handleMealPlanSyncGet)
+				r.Post("/meal-plan/sync", s.handleMealPlanSyncPost)
+				r.Post("/meal-plan/shopping-list", s.handleMealPlanShoppingList)
+				r.Post("/shopping/list/sync", s.handleShopListSync)
 
-			if s.chalkyEnabled() {
-				r.Post("/chalky/chat", s.handleChalkyChat)
-			}
+				if s.googleEnabled() {
+					r.Get("/google/connect-url", s.handleGoogleConnectURL)
+					r.Get("/google/status", s.handleGoogleStatus)
+				}
 
-			if s.ocrEnabled() {
-				r.Post("/inbox/ocr", s.handleInboxOCR)
-			}
+				if s.chalkyEnabled() {
+					r.Post("/chalky/chat", s.handleChalkyChat)
+				}
+
+				if s.ocrEnabled() {
+					r.Post("/inbox/ocr", s.handleInboxOCR)
+				}
+			})
 		})
 
 		if s.googleEnabled() {
@@ -158,6 +169,10 @@ func (s *Server) handleSignup(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "password too short"})
 		return
 	}
+	if !strings.Contains(email, "@") || strings.HasSuffix(strings.ToLower(email), auth.KidSuffix) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "a valid email is required"})
+		return
+	}
 
 	sess, err := s.store.Signup(r.Context(), householdName, email, displayName, password)
 	if err != nil {
@@ -183,9 +198,9 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	email := strings.TrimSpace(req.Email)
+	email, idOK := auth.Identifier(req.Email)
 	password := req.Password
-	if email == "" || password == "" {
+	if !idOK || email == "" || password == "" {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid credentials"})
 		return
 	}
@@ -268,10 +283,14 @@ func (s *Server) handleAcceptInvite(w http.ResponseWriter, r *http.Request) {
 	}
 
 	code := strings.TrimSpace(req.Code)
-	email := strings.TrimSpace(req.Email)
+	email, idOK := auth.Identifier(req.Email)
 	displayName := strings.TrimSpace(req.DisplayName)
 	password := req.Password
 
+	if !idOK {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "use an email, or a 3-32 character username (letters, numbers, . _ -)"})
+		return
+	}
 	if code == "" || email == "" || displayName == "" || password == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "all fields are required"})
 		return
