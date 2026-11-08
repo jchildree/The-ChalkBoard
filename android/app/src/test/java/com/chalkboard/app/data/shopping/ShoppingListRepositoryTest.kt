@@ -63,6 +63,16 @@ class ShoppingListRepositoryTest {
     }
 
     @Test
+    fun setQuantityEditsAndMarksPending() = runBlocking {
+        repo.add("salt", "1")
+        val id = dao.getLive().single().id
+        repo.setQuantity(id, " 3 tsp ")
+        val item = dao.getLive().single()
+        assertEquals("3 tsp", item.quantity)
+        assertEquals(0L, item.rowVersion)
+    }
+
+    @Test
     fun zeroQuantityLeavesQuantityBlank() = runBlocking {
         repo.addAll(listOf(LineItemDto("salt", 0.0, "")))
         assertEquals("", dao.getLive().single().quantity)

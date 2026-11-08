@@ -60,11 +60,16 @@ func Aggregate(sources []Source, globalScale float64, aisles map[string]string) 
 			continue
 		}
 		for _, ing := range parsed.Ingredients {
-			key := itemKey{name: strings.ToLower(strings.TrimSpace(ing.Name)), unit: ing.Unit}
+			key := itemKey{name: strings.Join(tokenize(ing.Name), " "), unit: strings.ToLower(strings.TrimSpace(ing.Unit))}
 			a, ok := sums[key]
 			if !ok {
 				a = &agg{display: strings.TrimSpace(ing.Name), unit: ing.Unit}
 				sums[key] = a
+			}
+			if ing.Quantity <= 0 {
+				// No amount listed counts as one per recipe, unscaled; the user can edit it on the list.
+				a.quantity++
+				continue
 			}
 			a.quantity += ing.Quantity * factor
 		}
