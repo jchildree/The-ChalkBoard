@@ -30,10 +30,15 @@ class AuthRepository(
 
     val role: Flow<String?> = tokenStore.role
 
+    val displayName: Flow<String?> = tokenStore.displayName
+
     /** Caches the signed-in user's role; offline failures keep the last known role. */
     suspend fun refreshRole() {
         try {
-            api.me().body()?.let { tokenStore.saveRole(it.role) }
+            api.me().body()?.let {
+                tokenStore.saveRole(it.role)
+                tokenStore.saveDisplayName(it.displayName)
+            }
         } catch (_: Exception) {
         }
     }
