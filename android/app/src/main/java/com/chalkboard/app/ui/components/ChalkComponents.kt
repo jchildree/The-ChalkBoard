@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -101,13 +102,14 @@ fun ChalkChipButton(
     icon: ImageVector? = null,
     onDark: Boolean = false,
     enabled: Boolean = true,
+    selected: Boolean = false,
 ) {
-    val content = if (onDark) Color.White else ChalkPurple
+    val content = if (onDark || selected) Color.White else ChalkPurple
     Surface(
         onClick = onClick,
         enabled = enabled,
         shape = RoundedCornerShape(22.dp),
-        color = if (onDark) Color.White.copy(alpha = 0.16f) else Color.White,
+        color = if (selected) ChalkPurple else if (onDark) Color.White.copy(alpha = 0.16f) else Color.White,
         border = BorderStroke(1.5.dp, if (onDark) Color.White else ChalkPurple),
         shadowElevation = if (onDark) 0.dp else 2.dp,
         modifier = modifier.heightIn(min = MinTapTarget),
@@ -124,6 +126,35 @@ fun ChalkChipButton(
                 color = content,
             )
         }
+    }
+}
+
+// Drop-in for TextButton: same call shape, drawn as an outlined pill.
+@Composable
+fun ChalkTextButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(22.dp),
+        color = Color.White,
+        contentColor = ChalkPurple,
+        border = BorderStroke(1.5.dp, ChalkPurple),
+        shadowElevation = 2.dp,
+        modifier = modifier
+            .heightIn(min = MinTapTarget)
+            .then(if (enabled) Modifier else Modifier.alpha(0.5f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            content = content,
+        )
     }
 }
 

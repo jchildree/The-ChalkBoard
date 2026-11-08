@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.mealplan
 
+import com.chalkboard.app.ui.components.ChalkRoundIconButton
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -212,17 +213,13 @@ private fun WeekHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        IconButton(onClick = onPrev) {
-            Icon(Icons.Filled.ArrowBack, contentDescription = "Previous week")
-        }
+        ChalkRoundIconButton(Icons.Filled.ArrowBack, "Previous week", onPrev)
         Text(
             text = "${weekStart.format(DateTimeFormatter.ofPattern("MMM d"))} - " +
                 "${weekStart.plusDays(6).format(DateTimeFormatter.ofPattern("MMM d, yyyy"))}",
             style = MaterialTheme.typography.titleSmall,
         )
-        IconButton(onClick = onNext) {
-            Icon(Icons.Filled.ArrowForward, contentDescription = "Next week")
-        }
+        ChalkRoundIconButton(Icons.Filled.ArrowForward, "Next week", onNext)
     }
 }
 

@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.auth
 
+import com.chalkboard.app.ui.components.ChalkTextButton
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -107,7 +108,7 @@ fun AcceptInviteScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        TextButton(
+        ChalkTextButton(
             onClick = onGoToLogin,
             modifier = Modifier.heightIn(min = MinTapTarget),
         ) {
