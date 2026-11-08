@@ -179,9 +179,9 @@ private fun MealCell(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)
+            .border(1.dp, if (title != null) ChalkPurple.copy(alpha = 0.4f) else ChalkPurple, MaterialTheme.shapes.small)
             .background(
-                if (title != null) ChalkPurple.copy(alpha = 0.08f) else Color.Transparent,
+                if (title != null) Color.White.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.5f),
                 MaterialTheme.shapes.small,
             )
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
@@ -189,11 +189,11 @@ private fun MealCell(
     ) {
         Text(
             text = title ?: "+",
-            style = MaterialTheme.typography.labelSmall,
+            style = if (title != null) MaterialTheme.typography.labelSmall else MaterialTheme.typography.titleMedium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
-            color = if (title != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
+            color = if (title != null) MaterialTheme.colorScheme.onSurface else ChalkPurple,
             modifier = Modifier.padding(2.dp),
         )
     }
