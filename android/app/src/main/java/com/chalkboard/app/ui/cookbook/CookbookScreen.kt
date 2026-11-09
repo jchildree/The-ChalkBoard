@@ -165,9 +165,9 @@ fun CookbookScreen(
         RecipeEditor(
             existing = editTarget,
             prefill = prefill,
-            onSave = { title, description, minutes, cuisine, protein, ingredients, steps, allergens, cookSource ->
+            onSave = { title, description, minutes, cuisine, protein, ingredients, steps, allergens, cookSource, imageUrl ->
                 if (editTarget == null) {
-                    viewModel.addRecipe(title, description, minutes, cuisine, protein, ingredients, steps, allergens, cookSource)
+                    viewModel.addRecipe(title, description, minutes, cuisine, protein, ingredients, steps, allergens, cookSource, imageUrl)
                 } else {
                     viewModel.editRecipe(
                         editTarget.copy(
@@ -180,6 +180,7 @@ fun CookbookScreen(
                             steps = steps,
                             allergens = allergens,
                             cookSource = cookSource,
+                            imageUrl = imageUrl,
                         ),
                     )
                 }
@@ -403,7 +404,7 @@ private fun RecipeCard(row: RecipeRow, onClick: () -> Unit) {
             modifier = Modifier.padding(14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            RecipeTile(id = recipe.id, title = recipe.title, size = 64.dp)
+            RecipeTile(id = recipe.id, title = recipe.title, size = 64.dp, imageUrl = recipe.imageUrl)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -486,7 +487,7 @@ internal fun RecipeDetail(
             onLogout = onLogout,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            RecipeTile(id = recipe.id, title = recipe.title, size = 72.dp)
+            RecipeTile(id = recipe.id, title = recipe.title, size = 72.dp, imageUrl = recipe.imageUrl)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = recipe.title,
@@ -499,6 +500,17 @@ internal fun RecipeDetail(
                     color = ChalkPurple,
                 )
             }
+        }
+        recipeSourceUrl(recipe.cookSource)?.let { src ->
+            val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+            Text(
+                text = "Source: " + src.substringAfter("://").substringBefore("/"),
+                style = MaterialTheme.typography.labelMedium,
+                color = ChalkPurple,
+                modifier = Modifier
+                    .heightIn(min = 44.dp)
+                    .clickable { uriHandler.openUri(src) },
+            )
         }
         if (row.warnings.isNotEmpty()) {
             Surface(
@@ -727,6 +739,7 @@ private fun RecipeEditor(
         steps: List<String>,
         allergens: List<String>,
         cookSource: String,
+        imageUrl: String,
     ) -> Unit,
     onCancel: () -> Unit,
     onOpenChalky: () -> Unit = {},
@@ -745,6 +758,7 @@ private fun RecipeEditor(
     var steps by remember { mutableStateOf(existing?.steps?.joinToString("\n") ?: "") }
     var allergens by remember { mutableStateOf(existing?.allergens?.joinToString("\n") ?: "") }
     var cookSource by remember { mutableStateOf(existing?.cookSource ?: prefill?.cookSource ?: "") }
+    var imageUrl by remember { mutableStateOf(existing?.imageUrl ?: "") }
 
     Column(
         modifier = modifier
@@ -761,6 +775,7 @@ private fun RecipeEditor(
             onLogout = onLogout,
         )
 
+        PhotoField(id = existing?.id ?: "new", title = title, imageUrl = imageUrl, onChange = { imageUrl = it })
         OutlinedTextField(
             value = title,
             onValueChange = { title = it },
@@ -846,6 +861,7 @@ private fun RecipeEditor(
                         splitStepLines(steps),
                         splitLines(allergens),
                         cookSource.trim(),
+                        imageUrl,
                     )
                 }
                 .padding(vertical = 12.dp),

@@ -47,6 +47,7 @@ data class RecipeDto(
     @SerialName("cook_source") val cookSource: String = "",
     @SerialName("parsed") val parsed: ParsedRecipeDto? = null,
     @SerialName("is_community") val isCommunity: Boolean = false,
+    @SerialName("image_url") val imageUrl: String = "",
     @SerialName("updated_ts") val updatedTs: Long,
     @SerialName("deleted") val deleted: Boolean,
     @SerialName("row_version") val rowVersion: Long,
@@ -130,4 +131,5 @@ data class CommunityRecipeDto(
     @SerialName("allergens") val allergens: String = "",
     @SerialName("cook_source") val cookSource: String = "",
     @SerialName("is_community") val isCommunity: Boolean = false,
+    @SerialName("image_url") val imageUrl: String = "",
 )

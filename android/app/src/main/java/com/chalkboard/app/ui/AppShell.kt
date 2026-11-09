@@ -232,6 +232,10 @@ fun AppShell(onLogout: () -> Unit) {
                             restoreState = true
                         }
                     },
+                    onAdded = {
+                        cookbookViewModel.refresh()
+                        navController.popBackStack()
+                    },
                     onViewExisting = { navController.popBackStack() },
                     onOpenChalky = chalkyNav,
                     onOpenSettings = settingsNav,

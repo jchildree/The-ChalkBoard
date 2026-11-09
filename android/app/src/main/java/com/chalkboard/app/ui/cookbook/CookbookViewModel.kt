@@ -217,6 +217,7 @@ class CookbookViewModel(
         steps: List<String>,
         allergens: List<String>,
         cookSource: String = "",
+        imageUrl: String = "",
     ) {
         // ponytail: server parses cook_source; the edited recipe shows raw
         // source until the next sync returns parsed. Add a Kotlin parser only if
@@ -232,8 +233,13 @@ class CookbookViewModel(
                 cuisine = cuisine,
                 protein = protein,
                 cookSource = cookSource,
+                imageUrl = imageUrl,
             )
         }
+    }
+
+    fun refresh() {
+        viewModelScope.launch { syncRepository.syncRecipes() }
     }
 
     fun editRecipe(recipe: RecipeEntity) {

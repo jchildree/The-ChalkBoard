@@ -2,6 +2,7 @@ package com.chalkboard.app.ui.cookbook
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -70,7 +71,7 @@ internal fun recipeServings(r: RecipeEntity): Int =
         ?: 0
 
 @Composable
-internal fun RecipeTile(id: String, title: String, size: Dp = 56.dp) {
+internal fun RecipeTile(id: String, title: String, size: Dp = 56.dp, imageUrl: String = "") {
     val (a, b) = GRADIENTS[recipeGradientIndex(id)]
     Box(
         modifier = Modifier
@@ -82,5 +83,6 @@ internal fun RecipeTile(id: String, title: String, size: Dp = 56.dp) {
         contentAlignment = Alignment.Center,
     ) {
         Text(text = recipeEmoji(title), fontSize = (size.value * 0.5f).sp)
+        if (imageUrl.isNotEmpty()) RecipePhoto(imageUrl, Modifier.fillMaxSize())
     }
 }

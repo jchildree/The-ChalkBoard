@@ -5,6 +5,7 @@ import com.chalkboard.app.data.cookbook.CommunityListResponse
 import com.chalkboard.app.data.cookbook.CommunityRecipeDto
 import com.chalkboard.app.data.cookbook.DedupCandidate
 import com.chalkboard.app.data.cookbook.DedupResponse
+import com.chalkboard.app.data.cookbook.DuplicateRecipeException
 import com.chalkboard.app.data.cookbook.FlagResponse
 import com.chalkboard.app.data.cookbook.ForbiddenException
 import com.chalkboard.app.data.cookbook.ImportRecipeResponse
@@ -77,7 +78,25 @@ class ImportRecipeViewModelTest {
     }
 
     @Test
-    fun cloneCommunitySuccessEmitsReady() = runBlocking {
+    fun cloneOfAnExistingRecipeAsksBeforeAddingAgain() = runBlocking {
+        val repo = object : RecipeImportRepository by fakeRepo() {
+            override suspend fun cloneCommunityRecipe(id: String, force: Boolean): CommunityRecipeDto {
+                if (!force) throw DuplicateRecipeException("Community Pasta")
+                return CommunityRecipeDto(id = id, title = "Community Pasta")
+            }
+        }
+        val vm = makeVm(repo)
+
+        vm.cloneCommunity("c1")
+        val dup = vm.state.first { it is ImportRecipeState.Duplicate } as ImportRecipeState.Duplicate
+        assertEquals("Community Pasta", dup.title)
+
+        vm.cloneCommunity(dup.id, force = true)
+        assertTrue(vm.state.first { it is ImportRecipeState.Added } is ImportRecipeState.Added)
+    }
+
+    @Test
+    fun cloneCommunitySuccessEmitsAdded() = runBlocking {
         val cloned = CommunityRecipeDto(
             id = "c1",
             title = "Community Pasta",
@@ -89,8 +108,8 @@ class ImportRecipeViewModelTest {
         vm.cloneCommunity("c1")
 
         val state = vm.state.first { it !is ImportRecipeState.Loading && it !is ImportRecipeState.Idle }
-        assertTrue("expected Ready, got $state", state is ImportRecipeState.Ready)
-        assertEquals("Community Pasta", (state as ImportRecipeState.Ready).imported.title)
+        assertTrue("expected Added, got $state", state is ImportRecipeState.Added)
+        assertEquals("Community Pasta", (state as ImportRecipeState.Added).title)
     }
 
     @Test
@@ -204,7 +223,7 @@ private fun fakeRepo(
         return DedupResponse(emptyList())
     }
 
-    override suspend fun cloneCommunityRecipe(id: String): CommunityRecipeDto {
+    override suspend fun cloneCommunityRecipe(id: String, force: Boolean): CommunityRecipeDto {
         if (shouldThrow) throw Exception("network error")
         return cloneResult
     }
