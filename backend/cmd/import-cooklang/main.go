@@ -37,7 +37,9 @@ type entry struct {
 
 var nonSlug = regexp.MustCompile(`\s+`)
 
-func slug(title string) string { return nonSlug.ReplaceAllString(strings.ToLower(strings.TrimSpace(title)), "-") }
+func slug(title string) string {
+	return nonSlug.ReplaceAllString(strings.ToLower(strings.TrimSpace(title)), "-")
+}
 
 // imageIndex maps slug -> file name for every website image.
 func imageIndex(path string) map[string]string {
