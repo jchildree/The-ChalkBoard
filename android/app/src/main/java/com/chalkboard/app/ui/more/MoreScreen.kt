@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountTree
 import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Kitchen
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.Settings
@@ -37,6 +38,7 @@ import com.chalkboard.app.ui.theme.MinTapTarget
 @Composable
 fun MoreScreen(
     onOpenLists: () -> Unit,
+    onOpenPantry: () -> Unit,
     onOpenProjects: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenFamily: () -> Unit,
@@ -53,6 +55,7 @@ fun MoreScreen(
     ) {
         Text(text = "More", style = MaterialTheme.typography.headlineMedium, color = ChalkInk)
         if (!isKid) MoreRow("Lists", Icons.Outlined.Checklist, onOpenLists)
+        if (!isKid) MoreRow("Pantry", Icons.Outlined.Kitchen, onOpenPantry)
         MoreRow("Family projects", Icons.Outlined.AccountTree, onOpenProjects)
         if (!isKid) MoreRow("Family members", Icons.Outlined.Group, onOpenFamily)
         MoreRow("Settings", Icons.Outlined.Settings, onOpenSettings)

@@ -70,6 +70,7 @@ import com.chalkboard.app.ui.theme.MinTapTarget
 @Composable
 fun InboxScreen(
     onOpenProjects: () -> Unit,
+    onOpenShopping: () -> Unit,
     onOpenChalky: () -> Unit,
     onOpenSettings: () -> Unit,
     onLogout: () -> Unit,
@@ -79,7 +80,6 @@ fun InboxScreen(
     val state by viewModel.uiState.collectAsState()
     val scanDraft by viewModel.scanDraft.collectAsState()
     val scanning by viewModel.scanning.collectAsState()
-    val priceLabels by viewModel.priceLabels.collectAsState()
     val scanError by viewModel.scanError.collectAsState()
     val scanLimitMessage by viewModel.scanLimitMessage.collectAsState()
     val canDecide by viewModel.canDecide.collectAsState()
@@ -91,19 +91,8 @@ fun InboxScreen(
             if (bytes != null) viewModel.scanReceipt(bytes, mediaType)
         }
     }
-    var showAddPantry by remember { mutableStateOf(false) }
     var showAddPaper by remember { mutableStateOf(false) }
     var showAddRequest by remember { mutableStateOf(false) }
-
-    if (showAddPantry) {
-        AddPantryDialog(
-            onDismiss = { showAddPantry = false },
-            onAdd = { name, category, quantity ->
-                viewModel.addPantryItem(name, category, quantity)
-                showAddPantry = false
-            },
-        )
-    }
 
     if (showAddPaper) {
         AddPaperDialog(
@@ -181,21 +170,7 @@ fun InboxScreen(
 
         ChalkyCard(onClick = onOpenChalky)
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            SectionLabel("PANTRY - ${state.pantry.size} ITEMS")
-            ChalkChipButton(text = "Add", onClick = { showAddPantry = true }, icon = Icons.Outlined.Add)
-        }
-        if (state.pantry.isEmpty()) {
-            EmptyLane("Nothing tracked yet. Add a pantry item to start the replenish loop.")
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.pantry.forEach { PantryRow(it, priceLabels[it.name.trim().lowercase()]) }
-            }
-        }
+        ShoppingCard(onClick = onOpenShopping)
 
         SectionLabel("PAPER PILE - ${state.drafts.size} DRAFTS TO CONFIRM")
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -236,6 +211,40 @@ fun InboxScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ShoppingCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = ChalkPurpleWash,
+        border = BorderStroke(1.dp, ChalkBorder),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier
+                .heightIn(min = MinTapTarget)
+                .clickable(onClick = onClick)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = "SHOPPING LIST",
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
+                color = ChalkPurpleText,
+            )
+            Text(
+                text = "What the house needs",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = ChalkInk,
+            )
+            Text(
+                text = "Tap to open the list",
+                style = MaterialTheme.typography.labelSmall,
+                color = ChalkPurpleText,
+            )
         }
     }
 }
@@ -376,12 +385,6 @@ private fun LaneRow(title: String, subtitle: String, trailing: String) {
             Text(text = trailing, color = ChalkPurple, style = MaterialTheme.typography.labelSmall)
         }
     }
-}
-
-@Composable
-private fun PantryRow(item: PantryItemEntity, priceLabel: String?) {
-    val subtitle = if (priceLabel.isNullOrEmpty()) item.category else "${item.category} - $priceLabel"
-    LaneRow(item.name, subtitle, "x${item.quantity}")
 }
 
 @Composable
@@ -568,53 +571,6 @@ private fun OcrConfirmDialog(
         },
         dismissButton = {
             ChalkTextButton(onClick = onDismiss) { Text("Cancel", color = ChalkPurpleText) }
-        },
-    )
-}
-
-@Composable
-private fun AddPantryDialog(
-    onDismiss: () -> Unit,
-    onAdd: (name: String, category: String, quantity: Int) -> Unit,
-) {
-    var name by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("") }
-    var quantity by remember { mutableStateOf("1") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Add pantry item") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Name") },
-                    singleLine = true,
-                )
-                OutlinedTextField(
-                    value = category,
-                    onValueChange = { category = it },
-                    label = { Text("Category") },
-                    singleLine = true,
-                )
-                OutlinedTextField(
-                    value = quantity,
-                    onValueChange = { input -> quantity = input.filter { it.isDigit() } },
-                    label = { Text("Quantity") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                )
-            }
-        },
-        confirmButton = {
-            ChalkTextButton(
-                onClick = { onAdd(name, category, quantity.toIntOrNull() ?: 1) },
-                enabled = name.isNotBlank(),
-            ) { Text("Add") }
-        },
-        dismissButton = {
-            ChalkTextButton(onClick = onDismiss) { Text("Cancel") }
         },
     )
 }

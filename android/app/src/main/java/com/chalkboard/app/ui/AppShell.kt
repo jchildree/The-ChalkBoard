@@ -89,6 +89,9 @@ private val kidTabs = setOf(Tab.HOME, Tab.CALENDAR, Tab.HEALTH, Tab.MORE)
 // Screens reached from the More tab keep More highlighted.
 private val moreRoutes = setOf("more", "shopping", "projects", "settings", "family")
 
+// Screens reached from the Cookbook tab keep Cookbook highlighted.
+private val cookbookRoutes = setOf("pantry")
+
 @Composable
 fun AppShell(onLogout: () -> Unit) {
     val navController = rememberNavController()
@@ -144,7 +147,8 @@ fun AppShell(onLogout: () -> Unit) {
             ) {
                 barTabs.filter { !isKid || it in kidTabs }.forEach { tab ->
                     val selected = currentRoute?.any {
-                        it.route == tab.route || (tab == Tab.MORE && it.route in moreRoutes)
+                        it.route == tab.route || (tab == Tab.MORE && it.route in moreRoutes) ||
+                            (tab == Tab.COOKBOOK && it.route in cookbookRoutes)
                     } == true
                     NavigationBarItem(
                         selected = selected,
@@ -188,6 +192,7 @@ fun AppShell(onLogout: () -> Unit) {
             composable(Tab.MORE.route) {
                 MoreScreen(
                     onOpenLists = { navController.navigate("shopping") },
+                    onOpenPantry = { navController.navigate("pantry") { launchSingleTop = true } },
                     onOpenProjects = { navController.navigate("projects") },
                     onOpenSettings = settingsNav,
                     onOpenFamily = { navController.navigate("family") },
@@ -231,6 +236,7 @@ fun AppShell(onLogout: () -> Unit) {
             composable(Tab.INBOX.route) {
                 InboxScreen(
                     onOpenProjects = { navController.navigate("projects") },
+                    onOpenShopping = { navController.navigate("shopping") },
                     onOpenChalky = chalkyNav,
                     onOpenSettings = settingsNav,
                     onLogout = onLogout,
@@ -239,8 +245,23 @@ fun AppShell(onLogout: () -> Unit) {
             composable(Tab.COOKBOOK.route) {
                 CookbookScreen(
                     onNavigateImport = { navController.navigate("import-recipe") },
-                    onNavigateShopping = { navController.navigate("shopping") },
+                    onShowPantry = { navController.navigate("pantry") { launchSingleTop = true } },
                     onOpenRandomizer = { navController.navigate("randomizer") },
+                    onOpenChalky = chalkyNav,
+                    onOpenSettings = settingsNav,
+                    onLogout = onLogout,
+                )
+            }
+            composable("pantry") {
+                com.chalkboard.app.ui.pantry.PantryScreen(
+                    onShowRecipes = {
+                        if (!navController.popBackStack(Tab.COOKBOOK.route, false)) {
+                            navController.navigate(Tab.COOKBOOK.route) {
+                                popUpTo("pantry") { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                    },
                     onOpenChalky = chalkyNav,
                     onOpenSettings = settingsNav,
                     onLogout = onLogout,

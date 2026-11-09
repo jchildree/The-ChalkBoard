@@ -81,7 +81,7 @@ import com.chalkboard.app.ui.theme.MinTapTarget
 @Composable
 fun CookbookScreen(
     onNavigateImport: () -> Unit = {},
-    onNavigateShopping: () -> Unit = {},
+    onShowPantry: () -> Unit = {},
     onOpenRandomizer: () -> Unit = {},
     onOpenChalky: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
@@ -274,13 +274,13 @@ fun CookbookScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = ChalkPurpleText,
         )
+        com.chalkboard.app.ui.pantry.CookbookTabs(pantrySelected = false, onRecipes = {}, onPantry = onShowPantry)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            ChalkChipButton(text = "Shopping list", onClick = onNavigateShopping, compact = true, modifier = Modifier.weight(1.15f))
-            ChalkChipButton(text = "Import", onClick = onNavigateImport, compact = true, modifier = Modifier.weight(0.85f))
-            ChalkChipButton(text = "Dinner spinner", onClick = onOpenRandomizer, compact = true, modifier = Modifier.weight(1.3f))
+            ChalkChipButton(text = "Import", onClick = onNavigateImport, compact = true, modifier = Modifier.weight(1f))
+            ChalkChipButton(text = "Dinner spinner", onClick = onOpenRandomizer, compact = true, modifier = Modifier.weight(1.5f))
             Box {
                 IconButton(onClick = { showMenu = true }) {
                     Icon(
