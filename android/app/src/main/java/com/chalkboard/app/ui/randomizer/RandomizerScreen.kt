@@ -285,7 +285,7 @@ private fun Reel(
 ) {
     var display by remember { mutableStateOf(lockTo ?: faces.first()) }
 
-    LaunchedEffect(spinKey, spinning) {
+    LaunchedEffect(spinKey, spinning, lockTo) {
         if (spinning) {
             repeat(REEL_CYCLES) {
                 display = faces[Random.nextInt(faces.size)]

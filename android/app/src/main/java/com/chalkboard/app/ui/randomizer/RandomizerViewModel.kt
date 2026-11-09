@@ -98,8 +98,8 @@ class RandomizerViewModel(
     val options: StateFlow<SpinOptions> = recipes.map { all ->
         val r = all.map { SpinRecipe(it.id, it.cuisine, it.protein, it.minutes) }
         SpinOptions(
-            presentCuisines(r).filter { it.isNotBlank() },
-            presentProteins(r).filter { it.isNotBlank() },
+            presentCuisines(r).filter { it.isNotBlank() }.sorted(),
+            presentProteins(r).filter { it.isNotBlank() }.sorted(),
             presentCooktimes(r).sorted(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SpinOptions())
