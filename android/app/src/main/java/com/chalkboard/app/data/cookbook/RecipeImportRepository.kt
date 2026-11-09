@@ -48,6 +48,7 @@ class RecipeImportRepositoryImpl(private val api: ChalkboardApi) : RecipeImportR
 
     override suspend fun publishToCommunity(recipeId: String): RecipeDto {
         val resp = api.publishToCommunity(PublishCommunityRequest(recipeId = recipeId))
+        if (resp.code() == 409) throw Exception("Edit this recipe before sharing it with the community")
         if (!resp.isSuccessful) throw Exception("publish failed: ${resp.code()}")
         return resp.body() ?: throw Exception("empty publish response")
     }

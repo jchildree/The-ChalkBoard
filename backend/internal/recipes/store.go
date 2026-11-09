@@ -316,6 +316,17 @@ FROM recipes WHERE id = $1 AND deleted = false FOR UPDATE`
 const publishCommunitySQL = `
 UPDATE recipes SET is_community = true WHERE id = $1`
 
+const identicalBuiltinSQL = `
+SELECT 1 FROM recipes
+WHERE household_id IS NULL AND is_community = true AND deleted = false
+  AND title = $1 AND description = $2 AND minutes = $3 AND cuisine = $4
+  AND protein = $5 AND ingredients = $6 AND steps = $7 AND allergens = $8
+  AND cook_source = $9 AND image_url = $10
+LIMIT 1`
+
+// ErrUnchangedBuiltin means the recipe is still identical to a built-in one.
+var ErrUnchangedBuiltin = errors.New("recipe is unchanged from a built-in recipe")
+
 // PublishCommunity marks a household-owned recipe as a community recipe.
 // Returns an error when the recipe is not found, not owned by the household,
 // already community, or has no ingredients.
@@ -332,11 +343,21 @@ func (s *Store) PublishCommunity(ctx context.Context, householdID, recipeID stri
 		if rc.IsCommunity {
 			return errors.New("already community")
 		}
-		if rc.Ingredients == "" {
+		if rc.Ingredients == "" && rc.CookSource == "" {
 			return errors.New("recipe must have at least one ingredient")
 		}
 		if rc.Title == "" {
 			return errors.New("recipe must have a title")
+		}
+		var one int
+		err = tx.QueryRow(ctx, identicalBuiltinSQL, rc.Title, rc.Description, rc.Minutes,
+			rc.Cuisine, rc.Protein, rc.Ingredients, rc.Steps, rc.Allergens,
+			rc.CookSource, rc.ImageURL).Scan(&one)
+		if err == nil {
+			return ErrUnchangedBuiltin
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return err
 		}
 		if _, err := tx.Exec(ctx, publishCommunitySQL, recipeID); err != nil {
 			return err

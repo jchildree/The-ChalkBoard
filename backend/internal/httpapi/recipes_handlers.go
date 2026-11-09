@@ -234,6 +234,10 @@ func (s *Server) handlePublishCommunity(w http.ResponseWriter, r *http.Request) 
 	}
 
 	rc, err := s.recipes.PublishCommunity(r.Context(), principal.HouseholdID, req.RecipeID)
+	if errors.Is(err, recipes.ErrUnchangedBuiltin) {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+		return
+	}
 	if err != nil {
 		msg := err.Error()
 		switch msg {
