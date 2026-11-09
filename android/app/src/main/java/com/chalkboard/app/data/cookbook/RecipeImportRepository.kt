@@ -5,11 +5,13 @@ import com.chalkboard.app.data.remote.ChalkboardApi
 interface RecipeImportRepository {
     suspend fun importFromUrl(url: String): ImportRecipeResponse
     suspend fun checkDuplicates(title: String, ingredients: List<String>): DedupResponse
-    suspend fun cloneCommunityRecipe(id: String): CommunityRecipeDto
+    suspend fun cloneCommunityRecipe(id: String, force: Boolean = false): CommunityRecipeDto
     suspend fun listCommunity(search: String, cuisine: String, protein: String, dietary: String, cursor: String): CommunityListResponse
     suspend fun publishToCommunity(recipeId: String): RecipeDto
     suspend fun flagRecipe(id: String): FlagResponse
 }
+
+class DuplicateRecipeException(val title: String) : Exception("already in your cookbook")
 
 class RecipeImportRepositoryImpl(private val api: ChalkboardApi) : RecipeImportRepository {
 
@@ -26,8 +28,13 @@ class RecipeImportRepositoryImpl(private val api: ChalkboardApi) : RecipeImportR
         return resp.body() ?: throw Exception("empty dedup response")
     }
 
-    override suspend fun cloneCommunityRecipe(id: String): CommunityRecipeDto {
-        val resp = api.cloneCommunityRecipe(id)
+    override suspend fun cloneCommunityRecipe(id: String, force: Boolean): CommunityRecipeDto {
+        val resp = api.cloneCommunityRecipe(id, force)
+        if (resp.code() == 409) {
+            val body = resp.errorBody()?.string().orEmpty()
+            val title = Regex("\"title\"\\s*:\\s*\"([^\"]*)\"").find(body)?.groupValues?.get(1).orEmpty()
+            throw DuplicateRecipeException(title)
+        }
         if (!resp.isSuccessful) throw Exception("clone failed: ${resp.code()}")
         return resp.body() ?: throw Exception("empty clone response")
     }
@@ -41,6 +48,7 @@ class RecipeImportRepositoryImpl(private val api: ChalkboardApi) : RecipeImportR
 
     override suspend fun publishToCommunity(recipeId: String): RecipeDto {
         val resp = api.publishToCommunity(PublishCommunityRequest(recipeId = recipeId))
+        if (resp.code() == 409) throw Exception("Edit this recipe before sharing it with the community")
         if (!resp.isSuccessful) throw Exception("publish failed: ${resp.code()}")
         return resp.body() ?: throw Exception("empty publish response")
     }

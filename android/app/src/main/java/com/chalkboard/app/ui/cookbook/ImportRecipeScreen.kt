@@ -61,6 +61,7 @@ import com.chalkboard.app.ui.theme.MinTapTarget
 fun ImportRecipeScreen(
     onBack: () -> Unit,
     onReady: (ImportedRecipeDto) -> Unit,
+    onAdded: () -> Unit = {},
     onViewExisting: (String) -> Unit,
     onOpenSettings: () -> Unit = {},
     onOpenChalky: () -> Unit = {},
@@ -75,6 +76,10 @@ fun ImportRecipeScreen(
     when (val s = importState) {
         is ImportRecipeState.Ready -> {
             onReady(s.imported)
+            viewModel.resetToIdle()
+        }
+        is ImportRecipeState.Added -> {
+            onAdded()
             viewModel.resetToIdle()
         }
         else -> Unit
@@ -121,6 +126,26 @@ fun ImportRecipeScreen(
                         color = ChalkError,
                         modifier = Modifier.padding(14.dp),
                     )
+                }
+            }
+            is ImportRecipeState.Duplicate -> {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, ChalkError),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = if (s.title.isBlank()) "You already have this recipe." else "You already have \"${s.title}\".",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ChalkInk,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            com.chalkboard.app.ui.components.ChalkChipButton(text = "Add anyway", onClick = { viewModel.cloneCommunity(s.id, force = true) })
+                            com.chalkboard.app.ui.components.ChalkChipButton(text = "Dismiss", onClick = { viewModel.resetToIdle() })
+                        }
+                    }
                 }
             }
             is ImportRecipeState.DedupCheck -> {
@@ -179,7 +204,17 @@ private fun CommunityTab(
         return
     }
 
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = "Library recipes and photos from nicholaswilde.io/recipes (Apache-2.0). Tap to visit.",
+            style = MaterialTheme.typography.labelMedium,
+            color = ChalkPurple,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = MinTapTarget)
+                .clickable { uriHandler.openUri("https://nicholaswilde.io/recipes/") },
+        )
         OutlinedTextField(
             value = search,
             onValueChange = {
@@ -336,11 +371,15 @@ private fun CommunityRecipeCard(
                 modifier = Modifier.padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = recipe.title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = ChalkInk,
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RecipeTile(id = recipe.id, title = recipe.title, size = 56.dp, imageUrl = recipe.imageUrl)
+                    Text(
+                        text = recipe.title,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = ChalkInk,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 if (recipe.description.isNotBlank()) {
                     Text(
                         text = recipe.description,

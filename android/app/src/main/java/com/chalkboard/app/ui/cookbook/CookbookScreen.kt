@@ -29,6 +29,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.key
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -91,6 +97,7 @@ fun CookbookScreen(
     var importedPrefill by remember { mutableStateOf<com.chalkboard.app.data.cookbook.ImportedRecipeDto?>(null) }
     var cooking by remember { mutableStateOf<RecipeEntity?>(null) }
     var stepIndex by remember { mutableStateOf(0) }
+    var pendingDelete by remember { mutableStateOf<RecipeEntity?>(null) }
 
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
@@ -130,6 +137,24 @@ fun CookbookScreen(
 
     val selected = state.rows.firstOrNull { it.recipe.id == selectedId }
 
+    pendingDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Delete recipe?") },
+            text = { Text("\"${target.title}\" will be removed from your cookbook.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteRecipe(target.id)
+                    if (selectedId == target.id) selectedId = null
+                    pendingDelete = null
+                }) { Text("Delete", color = ChalkError) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
+            },
+        )
+    }
+
     val cookingRecipe = cooking
     if (cookingRecipe != null) {
         val cookSteps = effectiveSteps(cookingRecipe)
@@ -165,9 +190,9 @@ fun CookbookScreen(
         RecipeEditor(
             existing = editTarget,
             prefill = prefill,
-            onSave = { title, description, minutes, cuisine, protein, ingredients, steps, allergens, cookSource ->
+            onSave = { title, description, minutes, cuisine, protein, ingredients, steps, allergens, cookSource, imageUrl ->
                 if (editTarget == null) {
-                    viewModel.addRecipe(title, description, minutes, cuisine, protein, ingredients, steps, allergens, cookSource)
+                    viewModel.addRecipe(title, description, minutes, cuisine, protein, ingredients, steps, allergens, cookSource, imageUrl)
                 } else {
                     viewModel.editRecipe(
                         editTarget.copy(
@@ -180,6 +205,7 @@ fun CookbookScreen(
                             steps = steps,
                             allergens = allergens,
                             cookSource = cookSource,
+                            imageUrl = imageUrl,
                         ),
                     )
                 }
@@ -210,10 +236,7 @@ fun CookbookScreen(
                 editingNew = false
                 editing = true
             },
-            onDelete = {
-                viewModel.deleteRecipe(selected.recipe.id)
-                selectedId = null
-            },
+            onDelete = { pendingDelete = selected.recipe },
             onStartCooking = {
                 cooking = selected.recipe
                 stepIndex = 0
@@ -357,7 +380,32 @@ fun CookbookScreen(
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 visible.forEach { row ->
-                    RecipeCard(row = row, onClick = { selectedId = row.recipe.id })
+                    key(row.recipe.id) {
+                        val dismissState = rememberSwipeToDismissBoxState(
+                            confirmValueChange = {
+                                if (it == SwipeToDismissBoxValue.EndToStart) pendingDelete = row.recipe
+                                false
+                            },
+                        )
+                        SwipeToDismissBox(
+                            state = dismissState,
+                            enableDismissFromStartToEnd = false,
+                            backgroundContent = {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(ChalkErrorWash)
+                                        .padding(horizontal = 20.dp),
+                                    contentAlignment = Alignment.CenterEnd,
+                                ) {
+                                    Text("Delete", color = ChalkError, fontWeight = FontWeight.Bold)
+                                }
+                            },
+                        ) {
+                            RecipeCard(row = row, onClick = { selectedId = row.recipe.id })
+                        }
+                    }
                 }
             }
         }
@@ -403,7 +451,7 @@ private fun RecipeCard(row: RecipeRow, onClick: () -> Unit) {
             modifier = Modifier.padding(14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            RecipeTile(id = recipe.id, title = recipe.title, size = 64.dp)
+            RecipeTile(id = recipe.id, title = recipe.title, size = 64.dp, imageUrl = recipe.imageUrl)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -479,14 +527,14 @@ internal fun RecipeDetail(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         ChalkTopBar(
-            title = recipe.title,
+            title = "Recipe",
             onBack = onBack,
             onOpenChalky = onOpenChalky,
             onOpenSettings = onOpenSettings,
             onLogout = onLogout,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            RecipeTile(id = recipe.id, title = recipe.title, size = 72.dp)
+            RecipeTile(id = recipe.id, title = recipe.title, size = 72.dp, imageUrl = recipe.imageUrl)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = recipe.title,
@@ -499,6 +547,17 @@ internal fun RecipeDetail(
                     color = ChalkPurple,
                 )
             }
+        }
+        recipeSourceUrl(recipe.cookSource)?.let { src ->
+            val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+            Text(
+                text = "Source: " + src.substringAfter("://").substringBefore("/"),
+                style = MaterialTheme.typography.labelMedium,
+                color = ChalkPurple,
+                modifier = Modifier
+                    .heightIn(min = 44.dp)
+                    .clickable { uriHandler.openUri(src) },
+            )
         }
         if (row.warnings.isNotEmpty()) {
             Surface(
@@ -727,6 +786,7 @@ private fun RecipeEditor(
         steps: List<String>,
         allergens: List<String>,
         cookSource: String,
+        imageUrl: String,
     ) -> Unit,
     onCancel: () -> Unit,
     onOpenChalky: () -> Unit = {},
@@ -745,6 +805,7 @@ private fun RecipeEditor(
     var steps by remember { mutableStateOf(existing?.steps?.joinToString("\n") ?: "") }
     var allergens by remember { mutableStateOf(existing?.allergens?.joinToString("\n") ?: "") }
     var cookSource by remember { mutableStateOf(existing?.cookSource ?: prefill?.cookSource ?: "") }
+    var imageUrl by remember { mutableStateOf(existing?.imageUrl ?: "") }
 
     Column(
         modifier = modifier
@@ -761,6 +822,7 @@ private fun RecipeEditor(
             onLogout = onLogout,
         )
 
+        PhotoField(id = existing?.id ?: "new", title = title, imageUrl = imageUrl, onChange = { imageUrl = it })
         OutlinedTextField(
             value = title,
             onValueChange = { title = it },
@@ -846,6 +908,7 @@ private fun RecipeEditor(
                         splitStepLines(steps),
                         splitLines(allergens),
                         cookSource.trim(),
+                        imageUrl,
                     )
                 }
                 .padding(vertical = 12.dp),

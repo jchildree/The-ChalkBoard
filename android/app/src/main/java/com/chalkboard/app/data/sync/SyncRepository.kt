@@ -530,6 +530,7 @@ class SyncRepository(
         cuisine: String = "",
         protein: String = "",
         cookSource: String = "",
+        imageUrl: String = "",
         id: String = UUID.randomUUID().toString(),
     ): String {
         val recipe = RecipeEntity(
@@ -543,6 +544,7 @@ class SyncRepository(
             cuisine = cuisine,
             protein = protein,
             cookSource = cookSource,
+            imageUrl = imageUrl,
             parsed = null,
             updatedTs = now(),
             deleted = false,
@@ -1001,6 +1003,7 @@ private fun RecipeDto.toEntity() = RecipeEntity(
     cookSource = cookSource,
     parsed = parsed,
     isCommunity = isCommunity,
+    imageUrl = imageUrl,
     updatedTs = updatedTs,
     deleted = deleted,
     rowVersion = rowVersion,
@@ -1017,6 +1020,7 @@ private fun RecipeEntity.toDto() = RecipeDto(
     steps = steps.joinToString("\n"),
     allergens = allergens.joinToString("\n"),
     cookSource = cookSource,
+    imageUrl = imageUrl,
     updatedTs = updatedTs,
     deleted = deleted,
     rowVersion = 0,

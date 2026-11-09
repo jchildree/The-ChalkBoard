@@ -172,7 +172,10 @@ interface ChalkboardApi {
     suspend fun flagCommunityRecipe(@Path("id") id: String): Response<FlagResponse>
 
     @POST("v1/recipes/community/{id}/clone")
-    suspend fun cloneCommunityRecipe(@Path("id") id: String): Response<CommunityRecipeDto>
+    suspend fun cloneCommunityRecipe(
+        @Path("id") id: String,
+        @Query("force") force: Boolean = false,
+    ): Response<CommunityRecipeDto>
 
     @Streaming
     @GET("v1/recipes/export.pdf")

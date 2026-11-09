@@ -234,6 +234,10 @@ func (s *Server) handlePublishCommunity(w http.ResponseWriter, r *http.Request) 
 	}
 
 	rc, err := s.recipes.PublishCommunity(r.Context(), principal.HouseholdID, req.RecipeID)
+	if errors.Is(err, recipes.ErrUnchangedBuiltin) {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+		return
+	}
 	if err != nil {
 		msg := err.Error()
 		switch msg {
@@ -301,6 +305,25 @@ func (s *Server) handleCloneRecipe(w http.ResponseWriter, r *http.Request) {
 	if !found {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
 		return
+	}
+
+	// Block adding the same dish twice unless the caller insists with ?force=true.
+	if r.URL.Query().Get("force") != "true" {
+		mine, err := s.recipes.ListHousehold(r.Context(), principal.HouseholdID)
+		if err != nil {
+			log.Printf("clone recipe dedup: %v", err)
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+			return
+		}
+		parsed, _ := recipes.Parse(src.CookSource)
+		names := make([]string, len(parsed.Ingredients))
+		for i, ing := range parsed.Ingredients {
+			names[i] = ing.Name
+		}
+		if dup, ok := recipes.FindStrictDuplicate(src.Title, names, mine); ok {
+			writeJSON(w, http.StatusConflict, map[string]any{"error": "already in your cookbook", "duplicate": dup})
+			return
+		}
 	}
 
 	newID := uuid.New().String()

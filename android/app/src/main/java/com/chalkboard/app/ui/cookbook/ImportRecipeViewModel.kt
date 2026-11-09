@@ -9,6 +9,7 @@ import com.chalkboard.app.ChalkboardApp
 import com.chalkboard.app.data.billing.EntitlementDto
 import com.chalkboard.app.data.billing.EntitlementRepository
 import com.chalkboard.app.data.cookbook.CommunityRecipeDto
+import com.chalkboard.app.data.cookbook.DuplicateRecipeException
 import com.chalkboard.app.data.cookbook.DedupCandidate
 import com.chalkboard.app.data.cookbook.ForbiddenException
 import com.chalkboard.app.data.cookbook.ImportRecipeResponse
@@ -27,6 +28,8 @@ sealed interface ImportRecipeState {
         val imported: ImportedRecipeDto,
     ) : ImportRecipeState
     data class Ready(val imported: ImportedRecipeDto) : ImportRecipeState
+    data class Added(val title: String) : ImportRecipeState
+    data class Duplicate(val id: String, val title: String) : ImportRecipeState
     data class Error(val message: String) : ImportRecipeState
 }
 
@@ -145,18 +148,15 @@ class ImportRecipeViewModel(
         _state.value = ImportRecipeState.Ready(imported)
     }
 
-    fun cloneCommunity(id: String) {
+    // The server already files the copy in the household; the app only needs to sync.
+    fun cloneCommunity(id: String, force: Boolean = false) {
         viewModelScope.launch {
             _state.value = ImportRecipeState.Loading
             try {
-                val cloned = repository.cloneCommunityRecipe(id)
-                _state.value = ImportRecipeState.Ready(
-                    ImportedRecipeDto(
-                        cookSource = cloned.cookSource,
-                        title = cloned.title,
-                        ingredients = cloned.ingredients.split("\n").filter { it.isNotBlank() },
-                    )
-                )
+                val cloned = repository.cloneCommunityRecipe(id, force)
+                _state.value = ImportRecipeState.Added(cloned.title)
+            } catch (e: DuplicateRecipeException) {
+                _state.value = ImportRecipeState.Duplicate(id, e.title)
             } catch (e: Exception) {
                 _state.value = ImportRecipeState.Error(e.message ?: "Unknown error")
             }

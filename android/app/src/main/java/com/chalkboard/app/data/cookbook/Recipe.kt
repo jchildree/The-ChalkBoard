@@ -22,6 +22,7 @@ data class RecipeEntity(
     val cookSource: String = "",
     val parsed: ParsedRecipeDto? = null,
     val isCommunity: Boolean = false,
+    val imageUrl: String = "",
     val updatedTs: Long,
     val deleted: Boolean,
     val rowVersion: Long,
