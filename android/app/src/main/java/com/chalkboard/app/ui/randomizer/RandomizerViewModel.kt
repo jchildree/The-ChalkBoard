@@ -11,12 +11,18 @@ import com.chalkboard.app.data.cookbook.DinnerPinDao
 import com.chalkboard.app.data.cookbook.RecipeEntity
 import com.chalkboard.app.data.cookbook.SpinRecipe
 import com.chalkboard.app.data.cookbook.SpinResult
+import com.chalkboard.app.data.cookbook.Cooktime
+import com.chalkboard.app.data.cookbook.cooktimeOf
+import com.chalkboard.app.data.cookbook.presentCooktimes
+import com.chalkboard.app.data.cookbook.presentCuisines
+import com.chalkboard.app.data.cookbook.presentProteins
 import com.chalkboard.app.data.cookbook.spin
 import com.chalkboard.app.data.sync.SyncRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -36,6 +42,25 @@ data class RandomizerUiState(
     val result: SpinResult? = null,
     val winner: WinningRecipe? = null,
 )
+
+// Manual field choices; null means "any". Choosing a field flips to pick mode.
+data class SpinFilters(
+    val pickMode: Boolean = false,
+    val cuisine: String? = null,
+    val protein: String? = null,
+    val cooktime: Cooktime? = null,
+)
+
+data class SpinOptions(
+    val cuisines: List<String> = emptyList(),
+    val proteins: List<String> = emptyList(),
+    val cooktimes: List<Cooktime> = emptyList(),
+)
+
+private fun RecipeEntity.matches(f: SpinFilters) =
+    (f.cuisine == null || cuisine == f.cuisine) &&
+        (f.protein == null || protein == f.protein) &&
+        (f.cooktime == null || cooktimeOf(minutes) == f.cooktime)
 
 class RandomizerViewModel(
     private val syncRepository: SyncRepository,
@@ -67,8 +92,42 @@ class RandomizerViewModel(
             initialValue = false,
         )
 
+    private val _filters = MutableStateFlow(SpinFilters())
+    val filters: StateFlow<SpinFilters> = _filters.asStateFlow()
+
+    val options: StateFlow<SpinOptions> = recipes.map { all ->
+        val r = all.map { SpinRecipe(it.id, it.cuisine, it.protein, it.minutes) }
+        SpinOptions(
+            presentCuisines(r).filter { it.isNotBlank() },
+            presentProteins(r).filter { it.isNotBlank() },
+            presentCooktimes(r).sorted(),
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SpinOptions())
+
+    val matches: StateFlow<List<WinningRecipe>> = combine(recipes, _filters) { all, f ->
+        all.filter { it.matches(f) }.sortedBy { it.title.lowercase() }.map {
+            WinningRecipe(it.id, it.title, it.minutes, it.cuisine, it.protein)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun setPickMode(pick: Boolean) {
+        _filters.value = _filters.value.copy(pickMode = pick)
+    }
+
+    // Selecting any field (or "Any") turns the spin toggle off.
+    fun selectCuisine(v: String?) { _filters.value = _filters.value.copy(cuisine = v, pickMode = true) }
+
+    fun selectProtein(v: String?) { _filters.value = _filters.value.copy(protein = v, pickMode = true) }
+
+    fun selectCooktime(v: Cooktime?) { _filters.value = _filters.value.copy(cooktime = v, pickMode = true) }
+
+    fun pinRecipe(id: String) {
+        viewModelScope.launch { dinnerPinDao.set(DinnerPin(recipeId = id)) }
+    }
+
     fun spinNow() {
-        val pool = recipes.value
+        val f = _filters.value
+        val pool = recipes.value.filter { it.matches(f) }
         if (pool.isEmpty() || _uiState.value.spinning) return
 
         val spinRecipes = pool.map { SpinRecipe(it.id, it.cuisine, it.protein, it.minutes) }
