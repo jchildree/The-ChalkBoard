@@ -21,6 +21,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import com.chalkboard.app.ui.components.ChalkChipButton
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -69,7 +74,7 @@ fun RandomizerScreen(
     val hasRecipes by viewModel.hasRecipes.collectAsState()
     val pinnedId by viewModel.pinnedId.collectAsState()
 
-    ShakeToSpin(enabled = hasRecipes && !state.spinning) { viewModel.spinNow() }
+    ShakeToSpin(enabled = hasRecipes && !state.spinning && !viewModel.filters.value.pickMode) { viewModel.spinNow() }
 
     Column(
         modifier = modifier
@@ -95,48 +100,100 @@ fun RandomizerScreen(
             return@Column
         }
 
+        val filters by viewModel.filters.collectAsState()
+        val options by viewModel.options.collectAsState()
+        val matches by viewModel.matches.collectAsState()
+        val pick = filters.pickMode
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChalkChipButton(text = if (pick) "Spin" else "Spin (on)", onClick = { viewModel.setPickMode(false) })
+            ChalkChipButton(text = if (pick) "Pick (on)" else "Pick", onClick = { viewModel.setPickMode(true) })
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Reel(
+            SelectReel(
                 label = "CUISINE",
                 faces = cuisineFaces,
+                options = options.cuisines,
+                selected = filters.cuisine,
                 lockTo = state.result?.cuisine,
-                spinning = state.spinning,
+                spinning = state.spinning && !pick,
                 spinKey = state.result,
+                pick = pick,
+                onSelect = { viewModel.selectCuisine(it) },
                 modifier = Modifier.weight(1f),
             )
-            Reel(
+            SelectReel(
                 label = "PROTEIN",
                 faces = proteinFaces,
+                options = options.proteins,
+                selected = filters.protein,
                 lockTo = state.result?.protein,
-                spinning = state.spinning,
+                spinning = state.spinning && !pick,
                 spinKey = state.result,
+                pick = pick,
+                onSelect = { viewModel.selectProtein(it) },
                 modifier = Modifier.weight(1f),
             )
-            Reel(
+            SelectReel(
                 label = "TIME",
                 faces = cooktimeFaces,
+                options = options.cooktimes.map { cooktimeLabel(it) },
+                selected = filters.cooktime?.let { cooktimeLabel(it) },
                 lockTo = state.result?.cooktime?.let { cooktimeLabel(it) },
-                spinning = state.spinning,
+                spinning = state.spinning && !pick,
                 spinKey = state.result,
+                pick = pick,
+                onSelect = { l -> viewModel.selectCooktime(Cooktime.entries.firstOrNull { cooktimeLabel(it) == l }) },
                 modifier = Modifier.weight(1f),
             )
         }
 
-        SpinButton(enabled = !state.spinning) { viewModel.spinNow() }
-
-        val winner = state.winner
-        if (!state.spinning && winner != null) {
-            WinnerCard(
-                title = winner.title,
-                minutes = winner.minutes,
-                cuisine = winner.cuisine,
-                protein = winner.protein,
-                pinned = winner.id == pinnedId,
-                onPin = { viewModel.pinWinner() },
+        if (pick) {
+            Text(
+                text = "${matches.size} recipe(s) match. Tap one to make it tonight's dinner.",
+                style = MaterialTheme.typography.labelMedium,
+                color = ChalkPurpleText,
             )
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(matches, key = { it.id }) { m ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = ChalkPurpleWash,
+                        border = BorderStroke(1.dp, ChalkBorder),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = MinTapTarget).clickable { viewModel.pinRecipe(m.id) },
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(m.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = ChalkInk)
+                            Text(
+                                text = "${m.minutes} min - ${m.cuisine} - ${m.protein}" + if (m.id == pinnedId) " - pinned for tonight" else "",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ChalkPurpleText,
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            SpinButton(enabled = !state.spinning) { viewModel.spinNow() }
+
+            val winner = state.winner
+            if (!state.spinning && winner != null) {
+                WinnerCard(
+                    title = winner.title,
+                    minutes = winner.minutes,
+                    cuisine = winner.cuisine,
+                    protein = winner.protein,
+                    pinned = winner.id == pinnedId,
+                    onPin = { viewModel.pinWinner() },
+                )
+            }
         }
     }
 
@@ -186,6 +243,38 @@ private fun ShakeToSpin(enabled: Boolean, onShake: () -> Unit) {
 }
 
 @Composable
+private fun SelectReel(
+    label: String,
+    faces: List<String>,
+    options: List<String>,
+    selected: String?,
+    lockTo: String?,
+    spinning: Boolean,
+    spinKey: Any?,
+    pick: Boolean,
+    onSelect: (String?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier = modifier) {
+        Reel(
+            label = label,
+            faces = faces,
+            lockTo = if (pick) (selected ?: "Any") else (selected ?: lockTo),
+            spinning = spinning,
+            spinKey = if (pick) selected else spinKey,
+            modifier = Modifier.fillMaxWidth().clickable { open = true },
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text("Any") }, onClick = { open = false; onSelect(null) })
+            options.forEach { o ->
+                DropdownMenuItem(text = { Text(o) }, onClick = { open = false; onSelect(o) })
+            }
+        }
+    }
+}
+
+@Composable
 private fun Reel(
     label: String,
     faces: List<String>,
@@ -196,7 +285,7 @@ private fun Reel(
 ) {
     var display by remember { mutableStateOf(lockTo ?: faces.first()) }
 
-    LaunchedEffect(spinKey, spinning) {
+    LaunchedEffect(spinKey, spinning, lockTo) {
         if (spinning) {
             repeat(REEL_CYCLES) {
                 display = faces[Random.nextInt(faces.size)]
