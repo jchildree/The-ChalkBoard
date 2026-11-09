@@ -1,7 +1,17 @@
 package com.chalkboard.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -104,6 +114,20 @@ fun AppShell(onLogout: () -> Unit) {
         }
     }
 
+    var resetTick by remember { mutableIntStateOf(0) }
+    val haptics = LocalHapticFeedback.current
+
+    // Long press or double tap: land on the tab's main menu, not where it was left.
+    fun resetTab(route: String) {
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = false }
+            launchSingleTop = true
+            restoreState = false
+        }
+        resetTick++
+    }
+
     val chalkyNav = { navController.navigate("chalky") }
     val settingsNav = { navController.navigate("settings") }
 
@@ -125,6 +149,7 @@ fun AppShell(onLogout: () -> Unit) {
                     NavigationBarItem(
                         selected = selected,
                         onClick = { selectTab(tab.route) },
+                        modifier = Modifier.resetGestures { resetTab(tab.route) },
                         icon = { Icon(tab.icon, contentDescription = tab.label) },
                         label = { Text(tab.label, style = NavLabelStyle.copy(fontSize = 11.sp), maxLines = 1, softWrap = false) },
                         colors = NavigationBarItemDefaults.colors(
@@ -139,6 +164,7 @@ fun AppShell(onLogout: () -> Unit) {
             }
         },
     ) { innerPadding ->
+        key(resetTick) {
         NavHost(
             navController = navController,
             startDestination = Tab.HOME.route,
@@ -307,6 +333,35 @@ fun AppShell(onLogout: () -> Unit) {
                 )
             }
         }
+        }
     }
+    }
+}
+
+// Runs in the Initial pass so it sees presses before the nav item does, and
+// consumes the gesture it handles so the item does not also treat it as a tap.
+private fun Modifier.resetGestures(onReset: () -> Unit): Modifier = pointerInput(Unit) {
+    var lastTapUp = 0L
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var released = false
+        val up = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+            waitForUpOrCancellation(PointerEventPass.Initial).also { released = true }
+        }
+        if (!released) {
+            onReset()
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                event.changes.forEach { it.consume() }
+            } while (event.changes.any { it.pressed })
+        } else if (up != null) {
+            if (up.uptimeMillis - lastTapUp <= viewConfiguration.doubleTapTimeoutMillis) {
+                up.consume()
+                lastTapUp = 0L
+                onReset()
+            } else {
+                lastTapUp = up.uptimeMillis
+            }
+        }
     }
 }
