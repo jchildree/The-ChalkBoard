@@ -1,4 +1,5 @@
 # The Chalkboard
+<img width="1024" height="559" alt="sypdr_app_image" src="https://github.com/user-attachments/assets/a69b3fb9-de3b-42ee-a869-b2b986b9a727" />
 
 **The Chalkboard** is an active family-organization app for keeping household life in one place. The project includes a native Android app, a Go/PostgreSQL API, a self-hosted Docker Compose deployment, and an iOS client effort.
 
