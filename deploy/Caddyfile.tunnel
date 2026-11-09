@@ -1,0 +1,22 @@
+# Used behind a Cloudflare Tunnel: no ports are published, so only cloudflared
+# can reach this. Cloudflare overwrites Cf-Connecting-Ip, so a client cannot
+# spoof it; the API's per-IP rate limit on /v1/auth/* reads X-Real-IP.
+{
+	auto_https off
+}
+
+:80 {
+	encode gzip
+	reverse_proxy api:8080 {
+		header_up X-Real-IP {header.Cf-Connecting-Ip}
+		header_up -True-Client-IP
+	}
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Content-Security-Policy "default-src 'none'"
+		-Server
+		-X-Powered-By
+	}
+}
