@@ -155,3 +155,44 @@ func FindDuplicates(title string, ingredients []string, existing []Recipe) []Ded
 	}
 	return out
 }
+
+// strictTitleSimilarity is edit-distance similarity on normalized titles with
+// no substring shortcut, so "Dal" never matches "Garlic Chana Dal".
+func strictTitleSimilarity(a, b string) float64 {
+	if a == b {
+		return 1.0
+	}
+	maxLen := maxInt(len(a), len(b))
+	if maxLen == 0 {
+		return 0
+	}
+	return 1.0 - float64(levenshtein(a, b))/float64(maxLen)
+}
+
+// FindStrictDuplicate returns the first existing recipe that is clearly the
+// same dish: near-identical title, or a similar title with mostly the same
+// ingredients. FindDuplicates only suggests candidates; this decides when an
+// add is blocked.
+func FindStrictDuplicate(title string, ingredients []string, existing []Recipe) (DedupCandidate, bool) {
+	normTitle := normalizeTitle(title)
+	inTokens := ingredientTokens(ingredients)
+	for _, r := range existing {
+		if r.Deleted {
+			continue
+		}
+		ts := strictTitleSimilarity(normTitle, normalizeTitle(r.Title))
+		if ts < 0.7 {
+			continue
+		}
+		parsed, _ := Parse(r.CookSource)
+		names := make([]string, len(parsed.Ingredients))
+		for i, ing := range parsed.Ingredients {
+			names[i] = ing.Name
+		}
+		overlap := jaccard(inTokens, ingredientTokens(names))
+		if ts >= 0.9 || overlap >= 0.6 {
+			return DedupCandidate{ID: r.ID, Title: r.Title, TitleSimilarity: ts, IngredientOverlap: overlap}, true
+		}
+	}
+	return DedupCandidate{}, false
+}

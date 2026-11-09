@@ -19,7 +19,9 @@
       "Add tomatoes and simmer 10 minutes.",
       "Toss pasta with sauce and basil."
     ],
-    "allergens": ["wheat"],
+    "allergens": [
+      "wheat"
+    ],
     "cuisine": "Italian",
     "protein": "none",
     "cookSource": ">> servings: 4\n>> time: 20 minutes\n\nCook @spaghetti{400%g} in salted boiling water until al dente, about ~{9%min}. Reserve 120ml pasta water.\nMeanwhile saute @garlic{4%cloves} in @olive oil{2%tbsp} in a #large pan{} over medium heat ~{2%min} until fragrant.\nAdd @crushed tomatoes{2%cans} and simmer ~{10%min}. Season with @salt{} and @pepper{}.\nDrain pasta and toss with sauce. Finish with @fresh basil{} and a splash of pasta water to loosen.",
@@ -46,7 +48,10 @@
       "Melt butter in pan over low heat.",
       "Add egg mixture and stir gently until just set."
     ],
-    "allergens": ["egg", "milk"],
+    "allergens": [
+      "egg",
+      "milk"
+    ],
     "cuisine": "American",
     "protein": "egg",
     "cookSource": ">> servings: 2\n>> time: 10 minutes\n\nWhisk @eggs{4} with @milk{2%tbsp}, @salt{pinch}, and @pepper{pinch} until smooth.\nMelt @butter{2%tbsp} in a #non-stick pan{} over low heat.\nPour in egg mixture. Stir gently with a #spatula{} in slow folds, pulling eggs from the edges, about ~{4%min} until just set.\nRemove from heat while slightly wet; residual heat finishes cooking.",
@@ -78,7 +83,11 @@
       "Add vegetables and stir fry 3 minutes.",
       "Add soy sauce, garlic, and ginger. Toss and serve over rice."
     ],
-    "allergens": ["soy", "sesame", "wheat"],
+    "allergens": [
+      "soy",
+      "sesame",
+      "wheat"
+    ],
     "cuisine": "Asian",
     "protein": "chicken",
     "cookSource": ">> servings: 4\n>> time: 25 minutes\n\nSlice @chicken breast{500%g} into thin strips.\nMix @soy sauce{3%tbsp}, @sesame oil{1%tbsp}, @garlic{2%cloves} minced, and @ginger{1%tsp} in a small bowl.\nHeat a #wok{} over high heat until smoking. Add @neutral oil{1%tbsp}.\nStir fry chicken strips ~{5%min} until cooked through. Remove and set aside.\nAdd @broccoli{2%cups} and @bell pepper{1} sliced. Stir fry ~{3%min}.\nReturn chicken, pour sauce over everything, toss ~{1%min} to coat. Serve over @rice{}.",
@@ -105,7 +114,9 @@
       "Add oats and cook 5 minutes stirring occasionally.",
       "Top with berries and drizzle with honey."
     ],
-    "allergens": ["wheat"],
+    "allergens": [
+      "wheat"
+    ],
     "cuisine": "American",
     "protein": "none",
     "cookSource": ">> servings: 2\n>> time: 10 minutes\n\nBring @water{2%cups} and @salt{pinch} to a boil in a #saucepan{}.\nAdd @rolled oats{1%cup}, reduce heat, and cook ~{5%min} stirring occasionally until thickened.\nSpoon into bowls. Top with @mixed berries{120%g} and drizzle with @honey{1%tbsp}.",
@@ -168,7 +179,9 @@
       "Combine in bowl with olives and feta.",
       "Drizzle with olive oil and vinegar. Season with oregano, salt, and pepper."
     ],
-    "allergens": ["milk"],
+    "allergens": [
+      "milk"
+    ],
     "cuisine": "Greek",
     "protein": "none",
     "cookSource": ">> servings: 4\n>> time: 10 minutes\n\nChop @cucumber{1} into chunks. Quarter @tomatoes{2}. Thinly slice @red onion{half}.\nCombine in a #large bowl{} with @kalamata olives{handful}.\nCrumble @feta cheese{100%g} over top.\nWhisk @olive oil{2%tbsp} with @red wine vinegar{1%tbsp}, @dried oregano{pinch}, @salt{}, and @pepper{}.\nDrizzle dressing over salad and serve immediately.",
@@ -195,7 +208,9 @@
       "Blend until smooth.",
       "Serve immediately."
     ],
-    "allergens": ["milk"],
+    "allergens": [
+      "milk"
+    ],
     "cuisine": "American",
     "protein": "none",
     "cookSource": ">> servings: 2\n>> time: 5 minutes\n\nPeel and break @bananas{2} into chunks.\nAdd to #blender{} with @milk{250%ml}, @yogurt{125%ml}, @honey{1%tbsp}, and @ice{handful}.\nBlend ~{1%min} until completely smooth. Serve immediately.",
@@ -260,7 +275,11 @@
       "Combine wet and dry until just mixed.",
       "Cook on greased skillet over medium heat until bubbles form, then flip."
     ],
-    "allergens": ["egg", "milk", "wheat"],
+    "allergens": [
+      "egg",
+      "milk",
+      "wheat"
+    ],
     "cuisine": "American",
     "protein": "egg",
     "cookSource": ">> servings: 4\n>> time: 20 minutes\n\nWhisk together @flour{2%cups}, @sugar{2%tbsp}, @baking powder{2%tsp}, and @salt{half tsp} in a #large bowl{}.\nIn another bowl whisk @eggs{2}, @milk{375%ml}, and @melted butter{3%tbsp}.\nPour wet into dry and stir until just combined - lumps are fine, do not overmix.\nHeat a lightly greased #skillet{} over medium heat. Pour 60ml batter per pancake.\nCook ~{2%min} until bubbles form on surface, then flip and cook ~{1%min} more.",
@@ -322,7 +341,12 @@
       "Add rice and stir fry until crispy.",
       "Add soy sauce, eggs, and green onions."
     ],
-    "allergens": ["egg", "soy", "sesame", "wheat"],
+    "allergens": [
+      "egg",
+      "soy",
+      "sesame",
+      "wheat"
+    ],
     "cuisine": "Asian",
     "protein": "egg",
     "cookSource": ">> servings: 4\n>> time: 20 minutes\n\nBeat @eggs{2} with a pinch of @salt{}.\nHeat @sesame oil{2%tbsp} in a #wok{} over high heat until smoking.\nScramble eggs ~{1%min} until just set, then push to one side.\nAdd minced @garlic{2%cloves} and @frozen peas and carrots{1%cup}. Stir fry ~{2%min}.\nAdd @day-old cooked rice{3%cups} and press flat against the wok. Stir fry ~{3%min} until crispy.\nAdd @soy sauce{3%tbsp} and sliced @green onions{2}. Toss everything together and serve.",
@@ -358,7 +382,8 @@
     "isCommunity": true,
     "updatedTs": 0,
     "deleted": false,
-    "rowVersion": 0
+    "rowVersion": 0,
+    "imageUrl": "https://nicholaswilde.io/recipes/assets/images/guacamole.jpg"
   },
   {
     "id": "seed-fallback-baked-salmon",
@@ -380,7 +405,9 @@
       "Season with garlic, salt, pepper, and dill.",
       "Bake 15 minutes until flaky. Serve with lemon."
     ],
-    "allergens": ["fish"],
+    "allergens": [
+      "fish"
+    ],
     "cuisine": "American",
     "protein": "salmon",
     "cookSource": ">> servings: 4\n>> time: 25 minutes\n\nPreheat #oven{} to 200C. Line a #baking sheet{} with foil.\nPlace @salmon fillets{4} skin-side down on baking sheet.\nDrizzle with @olive oil{2%tbsp}. Mince @garlic{2%cloves} and spread over fillets.\nSeason with @salt{}, @pepper{}, and @dried dill{1%tsp}.\nBake ~{15%min} until fish flakes easily with a fork. Serve with @lemon{1} cut into wedges.",
@@ -410,7 +437,9 @@
       "Tuck basil leaves between slices.",
       "Drizzle with olive oil and balsamic. Season with salt and pepper."
     ],
-    "allergens": ["milk"],
+    "allergens": [
+      "milk"
+    ],
     "cuisine": "Italian",
     "protein": "none",
     "cookSource": ">> servings: 4\n>> time: 10 minutes\n\nSlice @large tomatoes{3} and @fresh mozzarella{200%g} into rounds of equal thickness.\nAlternate tomato and mozzarella slices on a #serving plate{}.\nTuck @fresh basil{handful} leaves between slices.\nDrizzle with @olive oil{3%tbsp} and @balsamic glaze{2%tbsp}.\nSeason with @salt{} and @pepper{} to finish.",
@@ -443,7 +472,10 @@
       "Remove chicken, shred, and return to pot.",
       "Add noodles and cook until tender. Season with salt and pepper."
     ],
-    "allergens": ["egg", "wheat"],
+    "allergens": [
+      "egg",
+      "wheat"
+    ],
     "cuisine": "American",
     "protein": "chicken",
     "cookSource": ">> servings: 6\n>> time: 45 minutes\n\nPlace @chicken thighs{4} and @water{2%l} in a #large pot{}. Bring to a boil, skim foam.\nAdd chopped @carrots{3}, @celery stalks{3}, @onion{1} quartered, and @garlic{4%cloves}.\nSimmer ~{30%min} until chicken is very tender. Remove chicken and shred meat.\nReturn shredded chicken to pot. Add @egg noodles{2%cups} and cook ~{8%min} until tender.\nSeason with @salt{} and @pepper{}. Garnish with @parsley{} and serve.",
@@ -472,7 +504,9 @@
       "Toss pasta in garlic oil with a splash of pasta water.",
       "Finish with fresh parsley."
     ],
-    "allergens": ["wheat"],
+    "allergens": [
+      "wheat"
+    ],
     "cuisine": "Italian",
     "protein": "none",
     "cookSource": ">> servings: 4\n>> time: 15 minutes\n\nCook @spaghetti{400%g} in well-salted boiling water until al dente, about ~{9%min}. Reserve 180ml pasta water.\nThinly slice @garlic{6%cloves} and toast in @olive oil{80%ml} in a #large pan{} over medium-low heat ~{3%min} until golden.\nAdd @red chili flakes{1%tsp} and toast ~{30%sec}.\nDrain pasta and add to pan. Toss vigorously, adding pasta water a splash at a time until sauce coats every strand.\nFinish with chopped @fresh parsley{} and serve immediately.",
@@ -506,7 +540,9 @@
       "Make wells in sauce and crack in eggs.",
       "Cover and cook until whites are set but yolks are still runny."
     ],
-    "allergens": ["egg"],
+    "allergens": [
+      "egg"
+    ],
     "cuisine": "Mediterranean",
     "protein": "egg",
     "cookSource": ">> servings: 4\n>> time: 25 minutes\n\nSaute diced @onion{1} and @bell pepper{1} in @olive oil{2%tbsp} in a #large skillet{} ~{6%min} until soft.\nAdd minced @garlic{4%cloves}, @cumin{1%tsp}, @paprika{1%tsp}, and @cayenne{half tsp}. Cook ~{1%min} until fragrant.\nAdd @crushed tomatoes{2%cans}. Season with @salt{} and simmer ~{10%min} until sauce thickens slightly.\nMake 6 shallow wells in the sauce. Crack one @egg{} into each well.\nCover the pan and cook ~{6%min} until whites are just set but yolks are still runny.\nScatter @fresh cilantro{} over top and serve directly from pan.",
@@ -514,7 +550,8 @@
     "isCommunity": true,
     "updatedTs": 0,
     "deleted": false,
-    "rowVersion": 0
+    "rowVersion": 0,
+    "imageUrl": "https://nicholaswilde.io/recipes/assets/images/shakshuka.webp"
   },
   {
     "id": "seed-beef-tacos",
@@ -541,7 +578,9 @@
       "Warm tortillas.",
       "Fill with beef and toppings."
     ],
-    "allergens": ["milk"],
+    "allergens": [
+      "milk"
+    ],
     "cuisine": "Mexican",
     "protein": "beef",
     "cookSource": ">> servings: 4\n>> time: 30 minutes\n\nBrown @ground beef{500%g} in a #large skillet{} over high heat ~{5%min}, breaking into crumbles. Drain excess fat.\nAdd diced @onion{1} and minced @garlic{2%cloves}. Cook ~{4%min} until soft.\nSeason with @cumin{1%tsp}, @chili powder{1%tsp}, @paprika{half tsp}, and @salt{}. Stir to coat ~{1%min}.\nWarm @corn tortillas{8} in a dry #skillet{} ~{30%sec} per side.\nFill tortillas with beef, @shredded lettuce{}, @diced tomato{}, and a dollop of @sour cream{}.",
@@ -611,7 +650,9 @@
       "Add broth one ladle at a time, stirring until absorbed.",
       "Finish with butter and parmesan."
     ],
-    "allergens": ["milk"],
+    "allergens": [
+      "milk"
+    ],
     "cuisine": "Italian",
     "protein": "none",
     "cookSource": ">> servings: 4\n>> time: 40 minutes\n\nWarm @vegetable broth{1%l} in a #saucepan{} and keep at a low simmer.\nSaute diced @onion{1} and @garlic{2%cloves} in @butter{1%tbsp} in a #wide pan{} ~{5%min} until soft.\nAdd sliced @mixed mushrooms{300%g} and cook ~{5%min} until golden.\nAdd @arborio rice{300%g} and toast ~{2%min} until edges turn translucent.\nPour in @white wine{150%ml} and stir ~{2%min} until fully absorbed.\nAdd warm broth one ladle at a time, stirring constantly and waiting for each addition to absorb, about ~{20%min} total.\nRemove from heat. Stir in @butter{1%tbsp} and grated @parmesan{50%g}. Season with @salt{} and @pepper{}.",
@@ -619,7 +660,8 @@
     "isCommunity": true,
     "updatedTs": 0,
     "deleted": false,
-    "rowVersion": 0
+    "rowVersion": 0,
+    "imageUrl": "https://nicholaswilde.io/recipes/assets/images/mushroom-risotto.webp"
   },
   {
     "id": "seed-blt-sandwich",
@@ -642,7 +684,10 @@
       "Layer lettuce, tomato, and bacon.",
       "Season and serve."
     ],
-    "allergens": ["wheat", "egg"],
+    "allergens": [
+      "wheat",
+      "egg"
+    ],
     "cuisine": "American",
     "protein": "pork",
     "cookSource": ">> servings: 2\n>> time: 10 minutes\n\nCook @bacon{6%strips} in a #skillet{} over medium heat ~{5%min} until crispy. Drain on paper towels.\nToast @bread{4%slices} in #toaster{} until golden.\nSpread @mayonnaise{2%tbsp} on one side of each slice.\nLayer @romaine lettuce{4%leaves}, sliced @tomatoes{2}, and bacon between two slices.\nSeason with @salt{} and @pepper{}. Slice diagonally and serve.",
@@ -671,7 +716,10 @@
       "Add tofu and wakame.",
       "Serve garnished with green onion."
     ],
-    "allergens": ["fish", "soy"],
+    "allergens": [
+      "fish",
+      "soy"
+    ],
     "cuisine": "Japanese",
     "protein": "none",
     "cookSource": ">> servings: 4\n>> time: 10 minutes\n\nBring @dashi{1%l} to a gentle simmer in a #saucepan{}. Do not boil.\nSoak @dried wakame{1%tbsp} in cold water ~{5%min} until rehydrated. Drain.\nScoop @white miso paste{3%tbsp} into a ladle. Dissolve by dipping ladle into hot dashi and whisking. Stir dissolved miso back into pot.\nAdd cubed @silken tofu{100%g} and wakame. Warm ~{1%min} without simmering.\nServe topped with sliced @green onions{2}.",
@@ -707,7 +755,11 @@
       "Add butter, lemon juice, and shrimp.",
       "Toss with pasta and parsley."
     ],
-    "allergens": ["shellfish", "wheat", "milk"],
+    "allergens": [
+      "shellfish",
+      "wheat",
+      "milk"
+    ],
     "cuisine": "Italian",
     "protein": "shrimp",
     "cookSource": ">> servings: 4\n>> time: 20 minutes\n\nCook @linguine{400%g} in salted boiling water until al dente, about ~{9%min}. Reserve 120ml pasta water.\nHeat @olive oil{2%tbsp} in a #large skillet{} over high heat. Cook @large shrimp{500%g} ~{2%min} per side until pink. Remove and set aside.\nReduce heat to medium. Add minced @garlic{6%cloves} and @red chili flakes{half tsp}. Cook ~{1%min}.\nAdd @white wine{100%ml} and simmer ~{2%min} until reduced by half.\nAdd @butter{60%g} and juice of @lemon{1}. Stir until melted.\nReturn shrimp and add drained pasta. Toss, adding pasta water as needed.\nFinish with chopped @fresh parsley{} and @black pepper{}.",
@@ -740,7 +792,12 @@
       "Chop romaine and toss with dressing.",
       "Top with parmesan and croutons."
     ],
-    "allergens": ["egg", "fish", "milk", "wheat"],
+    "allergens": [
+      "egg",
+      "fish",
+      "milk",
+      "wheat"
+    ],
     "cuisine": "American",
     "protein": "none",
     "cookSource": ">> servings: 4\n>> time: 15 minutes\n\nWhisk together @mayonnaise{2%tbsp}, @Worcestershire sauce{2%tsp}, @Dijon mustard{1%tsp}, juice of @lemon{1}, and 1 minced @garlic clove{} in a #bowl{}.\nSeason dressing generously with @salt{} and @pepper{}.\nTear @romaine lettuce{2%heads} into bite-sized pieces. Toss with dressing until well coated.\nTop with shaved @parmesan{50%g} and @croutons{1%cup}. Serve immediately.",
@@ -769,7 +826,10 @@
       "When just set but still glossy, roll onto plate.",
       "Garnish with chives."
     ],
-    "allergens": ["egg", "milk"],
+    "allergens": [
+      "egg",
+      "milk"
+    ],
     "cuisine": "French",
     "protein": "egg",
     "cookSource": ">> servings: 1\n>> time: 10 minutes\n\nBeat @eggs{3} vigorously with @salt{} and @pepper{} until fully combined and slightly frothy.\nMelt @butter{1%tbsp} in a #non-stick pan{} over medium-high heat until foaming.\nPour in eggs. Immediately stir with a #fork{} in fast circles while shaking pan back and forth ~{45%sec} until eggs are 90% set but still glossy on top.\nTilt pan and use fork to roll omelette onto a #plate{}. It should be pale with no browning.\nGarnish with snipped @fresh chives{}.",
@@ -805,7 +865,9 @@
       "Combine with lentils. Add garam masala and salt.",
       "Finish with cilantro."
     ],
-    "allergens": ["milk"],
+    "allergens": [
+      "milk"
+    ],
     "cuisine": "Indian",
     "protein": "none",
     "cookSource": ">> servings: 4\n>> time: 30 minutes\n\nRinse @red lentils{2%cups} and simmer in 700ml water with @turmeric{1%tsp} in a #pot{} ~{15%min} until completely soft. Stir occasionally.\nHeat @ghee{2%tbsp} in a #skillet{} over medium-high heat. Add @cumin seeds{1%tsp} and fry ~{30%sec} until they pop.\nAdd diced @onion{1} and cook ~{6%min} until golden. Add minced @garlic{4%cloves} and @ginger{1%tsp}. Cook ~{2%min}.\nAdd @diced tomatoes{1%can} and cook ~{5%min} until pulpy.\nPour the onion-tomato mixture into the cooked lentils. Stir in @garam masala{1%tsp} and @salt{to taste}.\nSimmer together ~{5%min}. Garnish with @cilantro{} and serve.",
@@ -837,7 +899,11 @@
       "Pour egg mixture over pasta, tossing rapidly with pasta water.",
       "Serve with extra pecorino and black pepper."
     ],
-    "allergens": ["egg", "milk", "wheat"],
+    "allergens": [
+      "egg",
+      "milk",
+      "wheat"
+    ],
     "cuisine": "Italian",
     "protein": "pork",
     "cookSource": ">> servings: 4\n>> time: 25 minutes\n\nCook @spaghetti{400%g} in well-salted boiling water until al dente, about ~{9%min}. Reserve 240ml pasta water.\nCut @guanciale{150%g} into small cubes and fry in a #cold pan{} over medium heat ~{7%min} until fat renders and edges crisp. Remove from heat.\nWhisk @egg yolks{4} and @whole egg{1} with grated @pecorino romano{60%g} and a generous amount of @black pepper{} in a #bowl{}.\nDrain pasta and add to pan with guanciale. Toss off heat ~{30%sec} to cool slightly.\nPour egg mixture over pasta while tossing vigorously. Add pasta water a splash at a time until sauce is creamy and coats each strand.\nServe immediately with more @pecorino{} and @black pepper{}.",
@@ -866,7 +932,9 @@
       "Smash roughly with a fork.",
       "Squeeze lemon juice over. Season and serve."
     ],
-    "allergens": ["wheat"],
+    "allergens": [
+      "wheat"
+    ],
     "cuisine": "American",
     "protein": "none",
     "cookSource": ">> servings: 2\n>> time: 5 minutes\n\nToast @sourdough bread{2%slices} in #toaster{} until golden and crisp.\nHalve and pit @ripe avocado{1}. Scoop flesh directly onto each toast slice.\nSmash roughly with a fork - leave some texture.\nSqueeze @lemon{half} over top. Sprinkle with @red chili flakes{pinch}, @flaky salt{}, and @pepper{}.",
@@ -899,7 +967,12 @@
       "Flip, pour glaze over, cook 3 minutes until lacquered.",
       "Serve over rice with sesame seeds and green onion."
     ],
-    "allergens": ["fish", "soy", "sesame", "wheat"],
+    "allergens": [
+      "fish",
+      "soy",
+      "sesame",
+      "wheat"
+    ],
     "cuisine": "Japanese",
     "protein": "salmon",
     "cookSource": ">> servings: 4\n>> time: 20 minutes\n\nWhisk together @soy sauce{3%tbsp}, @mirin{2%tbsp}, @honey{1%tbsp}, @sesame oil{1%tsp}, and minced @garlic{1%clove} in a #bowl{} to make the glaze.\nPlace @salmon fillets{4} in the glaze and marinate ~{10%min}.\nHeat a #oven-safe skillet{} over high heat. Sear salmon skin-side up ~{3%min} until golden. Flip fillets.\nPour glaze over salmon. Cook ~{3%min}, spooning glaze over fish, until lacquered and just cooked through.\nServe over @rice{} garnished with @sesame seeds{} and sliced @green onion{}.",
@@ -933,7 +1006,10 @@
       "Pan-fry 4 minutes per side until crispy.",
       "Serve on buns with toppings."
     ],
-    "allergens": ["egg", "wheat"],
+    "allergens": [
+      "egg",
+      "wheat"
+    ],
     "cuisine": "American",
     "protein": "none",
     "cookSource": ">> servings: 4\n>> time: 20 minutes\n\nDrain and rinse @black beans{1%can}. Mash roughly in a #large bowl{} leaving some texture.\nMix in @rolled oats{half cup}, @breadcrumbs{quarter cup}, @egg{1}, @cumin{1%tsp}, @garlic powder{1%tsp}, @salt{}, and @pepper{}.\nForm mixture into 4 equal patties, about 2cm thick.\nHeat @oil{1%tbsp} in a #skillet{} over medium-high heat. Cook patties ~{4%min} per side until a dark crust forms.\nServe on @burger buns{4} with @lettuce{}, @tomato{}, and @onion{}.",
@@ -941,6 +1017,7 @@
     "isCommunity": true,
     "updatedTs": 0,
     "deleted": false,
-    "rowVersion": 0
+    "rowVersion": 0,
+    "imageUrl": "https://nicholaswilde.io/recipes/assets/images/veggie-burgers.webp"
   }
 ]

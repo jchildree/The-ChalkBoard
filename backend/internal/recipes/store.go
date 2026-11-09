@@ -1,6 +1,7 @@
 package recipes
 
 import (
+	"strings"
 	"context"
 	"errors"
 
@@ -37,20 +38,21 @@ type Recipe struct {
 	Deleted     bool   `json:"deleted"`
 	RowVersion  int64  `json:"row_version"`
 	IsCommunity bool   `json:"isCommunity"`
+	ImageURL    string `json:"image_url"`
 
 	// Parsed is computed from CookSource on read and never scanned or stored.
 	Parsed *ParsedRecipe `json:"parsed,omitempty"`
 }
 
-const recipeCols = `id, title, description, minutes, cuisine, protein, ingredients, steps, allergens, cook_source, updated_ts, deleted, row_version, is_community`
+const recipeCols = `id, title, description, minutes, cuisine, protein, ingredients, steps, allergens, cook_source, updated_ts, deleted, row_version, is_community, image_url`
 
 const selectRecipeForUpdate = `
 SELECT ` + recipeCols + `
 FROM recipes WHERE id = $1 FOR UPDATE`
 
 const upsertRecipe = `
-INSERT INTO recipes (id, household_id, title, description, minutes, cuisine, protein, ingredients, steps, allergens, cook_source, updated_ts, deleted, row_version)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, nextval('recipe_row_version_seq'))
+INSERT INTO recipes (id, household_id, title, description, minutes, cuisine, protein, ingredients, steps, allergens, cook_source, updated_ts, deleted, row_version, image_url)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, nextval('recipe_row_version_seq'), $14)
 ON CONFLICT (id) DO UPDATE SET
     title = EXCLUDED.title,
     description = EXCLUDED.description,
@@ -63,11 +65,12 @@ ON CONFLICT (id) DO UPDATE SET
     cook_source = EXCLUDED.cook_source,
     updated_ts = EXCLUDED.updated_ts,
     deleted = EXCLUDED.deleted,
+    image_url = EXCLUDED.image_url,
     row_version = EXCLUDED.row_version`
 
 const selectRecipesSinceSQL = `
 SELECT ` + recipeCols + `
-FROM recipes WHERE row_version > $1 ORDER BY row_version`
+FROM recipes WHERE row_version > $1 AND is_library = false ORDER BY row_version`
 
 // RecipeSyncResult carries every recipe returned by one sync round-trip. Cursor
 // is the max row_version (or since if nothing changed) so an idempotent replay
@@ -116,12 +119,13 @@ func applyRecipeMutations(ctx context.Context, tx pgx.Tx, householdID string, mu
 		if found && m.UpdatedTs <= stored.UpdatedTs {
 			continue
 		}
+		m.ImageURL = cleanImageURL(m.ImageURL, stored.ImageURL)
 		if m.CookSource == "" && (m.Ingredients != "" || m.Steps != "") {
 			m.CookSource = SynthesizeCookSource(m.Ingredients, m.Steps)
 		}
 		if _, err := tx.Exec(ctx, upsertRecipe,
 			m.ID, householdID, m.Title, m.Description, m.Minutes, m.Cuisine,
-			m.Protein, m.Ingredients, m.Steps, m.Allergens, m.CookSource, m.UpdatedTs, m.Deleted,
+			m.Protein, m.Ingredients, m.Steps, m.Allergens, m.CookSource, m.UpdatedTs, m.Deleted, m.ImageURL,
 		); err != nil {
 			return err
 		}
@@ -173,14 +177,14 @@ func scanRecipe(row scanner) (Recipe, error) {
 	err := row.Scan(
 		&rc.ID, &rc.Title, &rc.Description, &rc.Minutes, &rc.Cuisine,
 		&rc.Protein, &rc.Ingredients, &rc.Steps, &rc.Allergens, &rc.CookSource,
-		&rc.UpdatedTs, &rc.Deleted, &rc.RowVersion, &rc.IsCommunity,
+		&rc.UpdatedTs, &rc.Deleted, &rc.RowVersion, &rc.IsCommunity, &rc.ImageURL,
 	)
 	return rc, err
 }
 
 const listHouseholdRecipesSQL = `
 SELECT ` + recipeCols + `
-FROM recipes WHERE deleted = false ORDER BY row_version`
+FROM recipes WHERE deleted = false AND household_id = current_setting('app.household_id')::uuid ORDER BY row_version`
 
 // ListHousehold returns all non-deleted recipes for the household.
 func (s *Store) ListHousehold(ctx context.Context, householdID string) ([]Recipe, error) {
@@ -228,8 +232,8 @@ func (s *Store) GetCommunity(ctx context.Context, householdID, id string) (Recip
 }
 
 const cloneRecipeSQL = `
-INSERT INTO recipes (id, household_id, title, description, minutes, cuisine, protein, ingredients, steps, allergens, cook_source, updated_ts, deleted, row_version)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, false, nextval('recipe_row_version_seq'))
+INSERT INTO recipes (id, household_id, title, description, minutes, cuisine, protein, ingredients, steps, allergens, cook_source, updated_ts, deleted, row_version, image_url)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, false, nextval('recipe_row_version_seq'), $13)
 RETURNING ` + recipeCols
 
 // CloneRecipe inserts src as a new household-owned recipe and returns the stored row.
@@ -239,7 +243,7 @@ func (s *Store) CloneRecipe(ctx context.Context, householdID string, src Recipe,
 		row := tx.QueryRow(ctx, cloneRecipeSQL,
 			newID, householdID, src.Title, src.Description, src.Minutes,
 			src.Cuisine, src.Protein, src.Ingredients, src.Steps, src.Allergens,
-			src.CookSource, nowTs,
+			src.CookSource, nowTs, src.ImageURL,
 		)
 		rc, err := scanRecipe(row)
 		if err != nil {
@@ -433,4 +437,23 @@ WHERE cook_source = '' AND (ingredients <> '' OR steps <> '')`
 		}
 	}
 	return nil
+}
+
+// maxImageURL caps a stored image (a remote https URL or a small data: URI the
+// app downscales before upload).
+const maxImageURL = 400_000
+
+// cleanImageURL keeps an incoming image only when it is empty (cleared), an
+// https URL, or a data:image URI under the size cap; anything else keeps the
+// stored value so a bad client cannot wipe or bloat a row.
+func cleanImageURL(incoming, stored string) string {
+	switch {
+	case incoming == "":
+		return ""
+	case len(incoming) > maxImageURL:
+		return stored
+	case strings.HasPrefix(incoming, "https://"), strings.HasPrefix(incoming, "data:image/"):
+		return incoming
+	}
+	return stored
 }
