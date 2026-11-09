@@ -254,7 +254,14 @@ fun AppShell(onLogout: () -> Unit) {
             }
             composable("pantry") {
                 com.chalkboard.app.ui.pantry.PantryScreen(
-                    onShowRecipes = { selectTab(Tab.COOKBOOK.route) },
+                    onShowRecipes = {
+                        if (!navController.popBackStack(Tab.COOKBOOK.route, false)) {
+                            navController.navigate(Tab.COOKBOOK.route) {
+                                popUpTo("pantry") { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                    },
                     onOpenChalky = chalkyNav,
                     onOpenSettings = settingsNav,
                     onLogout = onLogout,
