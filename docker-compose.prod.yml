@@ -1,0 +1,22 @@
+# Production overlay. Use it WITHOUT the dev override (which publishes :8080):
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Required in .env: POSTGRES_PASSWORD, CHALKBOARD_DOMAIN. See deploy/VPS.md.
+services:
+  db:
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+
+  api:
+    restart: unless-stopped
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URL: ${GOOGLE_REDIRECT_URL:-}
+      GOOGLE_TOKEN_KEY: ${GOOGLE_TOKEN_KEY:-}
+
+  caddy:
+    restart: unless-stopped
+    environment:
+      CHALKBOARD_DOMAIN: ${CHALKBOARD_DOMAIN:?set CHALKBOARD_DOMAIN in .env}
