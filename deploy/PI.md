@@ -1,8 +1,9 @@
-# Running on a Raspberry Pi (Pi 4, 4 GB) behind a Cloudflare Tunnel
+# Running on a Raspberry Pi (Pi 4, 4 GB) with port forwarding
 
-No router ports are opened. A `cloudflared` container dials out to Cloudflare,
-which serves https for `api.<your-domain>` and forwards requests to Caddy and
-the API on the Pi.
+Caddy gets an https certificate from Let's Encrypt and serves
+`api.<your-domain>` straight from your home connection. This needs a real
+public IP address (your router's WAN address must match "what is my IP").
+If you would rather not open ports, see "Alternative: Cloudflare Tunnel" below.
 
 ## 1. Hardware and OS
 
@@ -19,33 +20,30 @@ curl -fsSL https://get.docker.com | sh
 sudo usermod -aG docker $USER   # log out and back in
 ```
 
-- Give the Pi a fixed address on your network (a DHCP reservation in the router).
+- Firewall: allow only SSH, web and TLS.
 
-## 2. Move DNS to Cloudflare
+```bash
+sudo apt install -y ufw
+sudo ufw allow OpenSSH && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp
+sudo ufw enable
+```
 
-Do this carefully: your website and email depend on these records.
+## 2. Network
 
-1. Create a free Cloudflare account and choose Add a site: `<your-domain>`.
-2. Cloudflare imports the existing records. Compare them with the current DNS
-   list in Hostinger one by one. Add anything missing, especially `MX`, `TXT`
-   (SPF, DKIM, DMARC) and the website's `A` or `CNAME` records.
-3. Set mail records and anything non-web to DNS only (grey cloud).
-4. At the domain registrar, replace the nameservers with the two Cloudflare
-   gives you. Propagation takes minutes to a day.
-5. Confirm the website and email still work before continuing.
+1. In the router, add a DHCP reservation so the Pi always gets the same
+   LAN address (for example 192.168.1.50).
+2. Add port forwards to that address: TCP 80 -> 80 and TCP 443 -> 443.
+   Do not forward SSH or anything else.
+3. In Hostinger DNS for `<your-domain>`, add an A record: name `api`, value
+   your public IP. Wait until `nslookup api.<your-domain>` shows it.
+4. Your public IP can change when the router restarts or the ISP renews the
+   lease. Ask the ISP about a static IP, or update the A record when it
+   changes. If the app suddenly cannot connect, check this first.
+5. Home Wi-Fi gotcha: many routers cannot loop a request for their own public
+   address back inside (NAT loopback). If the app works on mobile data but not
+   on your home Wi-Fi, that is why. Test on mobile data.
 
-If the domain is registered at Hostinger, the nameserver setting is in the
-domain's DNS / Nameservers page.
-
-## 3. Create the tunnel
-
-1. In Cloudflare open Zero Trust, then Networks, then Tunnels, then Create a
-   tunnel (Cloudflared).
-2. Name it `chalkboard`. Copy the tunnel token from the install command.
-3. Add a public hostname: subdomain `api`, domain `<your-domain>`, service
-   type HTTP, URL `caddy:80`.
-
-## 4. Code and config on the Pi
+## 3. Code and config on the Pi
 
 ```bash
 git clone https://github.com/jchildree/The-ChalkBoard.git && cd The-ChalkBoard
@@ -56,27 +54,27 @@ Create `.env` in the repo root (never commit it):
 ```text
 POSTGRES_PASSWORD=<long random>
 CHALKBOARD_DOMAIN=api.<your-domain>
-CLOUDFLARE_TUNNEL_TOKEN=<token from step 3>
 ANTHROPIC_API_KEY=<optional, enables Chalky and receipt scan>
 ```
 
-## 5. Start
+## 4. Start
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.tunnel.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 curl -fsS https://api.<your-domain>/healthz
 ```
 
-The first build on a Pi takes several minutes. Redeploy after a pull with the
-same command.
+The first build on a Pi takes several minutes, and the first https request may
+pause while Caddy gets its certificate. Redeploy after a pull with the same
+command.
 
-## 6. Backups (do not skip)
+## 5. Backups (do not skip)
 
 A dead SSD with no copy loses everything. Dump nightly and copy off the Pi:
 
 ```bash
 sudo apt install -y rclone && rclone config   # add a remote, e.g. Backblaze B2 or Google Drive
-( crontab -l 2>/dev/null; echo "17 3 * * * cd $HOME/The-ChalkBoard && RCLONE_REMOTE=<remote>:chalkboard COMPOSE='docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.tunnel.yml' ./scripts/backup/pg_backup.sh" ) | crontab -
+( crontab -l 2>/dev/null; echo "17 3 * * * cd $HOME/The-ChalkBoard && RCLONE_REMOTE=<remote>:chalkboard COMPOSE='docker compose -f docker-compose.yml -f docker-compose.prod.yml' ./scripts/backup/pg_backup.sh" ) | crontab -
 ```
 
 `deploy/RESTORE.md` covers restoring. Test a restore once before relying on it.
@@ -87,3 +85,18 @@ The Pi is a single machine on one home connection. A power cut or ISP outage
 takes the API offline until it returns; phones keep working offline and sync
 later. If real traffic outgrows it, the same containers and a database dump
 move to any VPS (see `deploy/VPS.md`).
+
+## Alternative: Cloudflare Tunnel (no open ports)
+
+Needs the domain's DNS on Cloudflare (use a second cheap domain to leave your
+main one alone). Skip the port forwards and the A record, then:
+
+1. In Cloudflare Zero Trust create a tunnel, copy its token, and add a public
+   hostname `api.<domain>` with service HTTP `caddy:80`.
+2. Add `CLOUDFLARE_TUNNEL_TOKEN=<token>` to `.env`.
+3. Start with the tunnel overlay, which removes Caddy's public ports and reads
+   the client IP from Cloudflare so the login rate limit keeps working:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.tunnel.yml up -d --build
+```
