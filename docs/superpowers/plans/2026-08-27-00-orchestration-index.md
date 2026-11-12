@@ -54,8 +54,8 @@ Manual checks:
 
 | Plan | Status |
 |------|--------|
-| 41 | ready |
-| 42 | ready |
-| 43 | ready |
-| 44 | ready |
-| 45 | ready |
+| 41 | done |
+| 42 | done |
+| 43 | done |
+| 44 | done |
+| 45 | done |
