@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.chalkboard.app.ChalkboardApp
 import com.chalkboard.app.data.billing.EntitlementDto
 import com.chalkboard.app.data.billing.EntitlementRepository
+import com.chalkboard.app.data.settings.AppearanceSettings
 import com.chalkboard.app.data.settings.SettingsPrefs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -70,6 +71,17 @@ class SettingsViewModel(
     fun setGreetingCustom(name: String) {
         viewModelScope.launch { settingsPrefs.setGreetingCustom(name) }
     }
+
+    val appearance: StateFlow<AppearanceSettings> = settingsPrefs.appearance.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = AppearanceSettings(),
+    )
+
+    fun setHueShift(v: Int) { viewModelScope.launch { settingsPrefs.setHueShift(v) } }
+    fun setTextScale(v: Float) { viewModelScope.launch { settingsPrefs.setTextScale(v) } }
+    fun setHighContrast(v: Boolean) { viewModelScope.launch { settingsPrefs.setHighContrast(v) } }
+    fun setLargeTargets(v: Boolean) { viewModelScope.launch { settingsPrefs.setLargeTargets(v) } }
 
     fun setTipsEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsPrefs.setTipsEnabled(enabled) }

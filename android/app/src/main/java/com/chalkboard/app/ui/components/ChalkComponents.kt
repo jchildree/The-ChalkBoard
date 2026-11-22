@@ -104,6 +104,7 @@ fun ChalkChipButton(
     enabled: Boolean = true,
     selected: Boolean = false,
     compact: Boolean = false,
+    large: Boolean = false,
 ) {
     val content = if (onDark || selected) Color.White else ChalkPurple
     Surface(
@@ -113,17 +114,17 @@ fun ChalkChipButton(
         color = if (selected) ChalkPurple else if (onDark) Color.White.copy(alpha = 0.16f) else Color.White,
         border = BorderStroke(1.5.dp, if (onDark) Color.White else ChalkPurple),
         shadowElevation = if (onDark) 0.dp else 2.dp,
-        modifier = modifier.heightIn(min = MinTapTarget),
+        modifier = modifier.heightIn(min = if (large) 56.dp else MinTapTarget),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = if (compact) 8.dp else 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = if (large) 22.dp else if (compact) 8.dp else 16.dp, vertical = if (large) 12.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp, Alignment.CenterHorizontally),
         ) {
             if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(if (compact) 16.dp else 18.dp))
             Text(
                 text = text,
-                style = (if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge).copy(fontWeight = FontWeight.ExtraBold),
+                style = (if (large) MaterialTheme.typography.titleMedium else if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge).copy(fontWeight = FontWeight.ExtraBold),
                 color = content,
                 maxLines = 1,
             )

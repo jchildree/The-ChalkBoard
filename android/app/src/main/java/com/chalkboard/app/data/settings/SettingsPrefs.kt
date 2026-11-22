@@ -5,6 +5,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -16,7 +18,18 @@ private object Keys {
     val TIPS = booleanPreferencesKey("chalky_tips")
     val GREETING_CHOICE = stringPreferencesKey("greeting_choice")
     val GREETING_CUSTOM = stringPreferencesKey("greeting_custom")
+    val HUE_SHIFT = intPreferencesKey("accent_hue_shift")
+    val TEXT_SCALE = floatPreferencesKey("text_scale")
+    val HIGH_CONTRAST = booleanPreferencesKey("high_contrast")
+    val LARGE_TARGETS = booleanPreferencesKey("large_targets")
 }
+
+data class AppearanceSettings(
+    val hueShift: Int = 0,
+    val textScale: Float = 1f,
+    val highContrast: Boolean = false,
+    val largeTargets: Boolean = false,
+)
 
 const val GREETING_NAME = "name"
 const val GREETING_MAMA = "mama"
@@ -47,6 +60,20 @@ class SettingsPrefs(private val context: Context) {
     suspend fun setGreetingCustom(name: String) {
         context.settingsDataStore.edit { it[Keys.GREETING_CUSTOM] = name.trim().take(30) }
     }
+
+    val appearance: Flow<AppearanceSettings> = context.settingsDataStore.data.map {
+        AppearanceSettings(
+            hueShift = it[Keys.HUE_SHIFT] ?: 0,
+            textScale = it[Keys.TEXT_SCALE] ?: 1f,
+            highContrast = it[Keys.HIGH_CONTRAST] ?: false,
+            largeTargets = it[Keys.LARGE_TARGETS] ?: false,
+        )
+    }
+
+    suspend fun setHueShift(v: Int) { context.settingsDataStore.edit { it[Keys.HUE_SHIFT] = v } }
+    suspend fun setTextScale(v: Float) { context.settingsDataStore.edit { it[Keys.TEXT_SCALE] = v } }
+    suspend fun setHighContrast(v: Boolean) { context.settingsDataStore.edit { it[Keys.HIGH_CONTRAST] = v } }
+    suspend fun setLargeTargets(v: Boolean) { context.settingsDataStore.edit { it[Keys.LARGE_TARGETS] = v } }
 
     suspend fun setTipsEnabled(enabled: Boolean) {
         context.settingsDataStore.edit { it[Keys.TIPS] = enabled }
