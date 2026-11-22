@@ -58,6 +58,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.chalkboard.app.R
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -982,11 +990,18 @@ internal fun CookModeSheet(
             viewModel.loadTimersForStep(steps[safeIndex])
         }
 
-        Text(
-            text = "Step ${safeIndex + 1} of ${steps.size}",
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            color = ChalkPurple,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Step ${safeIndex + 1} of ${steps.size}",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = ChalkPurple,
+                modifier = Modifier.weight(1f),
+            )
+            CookBuddy(finished = timerState.finished)
+        }
         Surface(
             shape = RoundedCornerShape(14.dp),
             color = ChalkPurpleWash,
@@ -1053,6 +1068,36 @@ internal fun CookModeSheet(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun CookBuddy(finished: Boolean) {
+    val scale = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(finished) {
+        if (finished) {
+            scale.animateTo(1.3f, androidx.compose.animation.core.spring(androidx.compose.animation.core.Spring.DampingRatioHighBouncy))
+            scale.animateTo(1f)
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (finished) {
+            Text(
+                text = "Timer done!",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                color = ChalkPurple,
+            )
+        }
+        Image(
+            painter = painterResource(R.drawable.chalky_cook),
+            contentDescription = if (finished) "Chalky says the timer is done" else "Chalky cooking",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(56.dp)
+                .scale(scale.value)
+                .clip(CircleShape)
+                .border(2.dp, ChalkPurple, CircleShape),
+        )
     }
 }
 

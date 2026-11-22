@@ -1,7 +1,14 @@
 package com.chalkboard.app.ui.auth
 
 import com.chalkboard.app.ui.components.ChalkTextButton
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.chalkboard.app.R
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +42,15 @@ fun LoginScreen(
     var validationError by remember { mutableStateOf<String?>(null) }
 
     ScreenScaffold(title = "The Chalkboard") {
+        Image(
+            painter = painterResource(R.drawable.chalky_login),
+            contentDescription = "Chalky waving a piece of chalk",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(20.dp)),
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
         Text(text = "Welcome back", style = MaterialTheme.typography.headlineMedium)
 
         Spacer(modifier = Modifier.height(24.dp))
