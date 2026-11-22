@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The Chalkboard is an active family-organization app build, not a planning-only repository. Android is the primary client, the Go/Postgres backend has substantial feature implementations, and the app build has started. The iOS client is a separate macOS/Xcode effort and remains unverified until it is built and tested on a Mac.
 
-As of 2026-11-06, the latest backend GitHub Actions run on `main` completed successfully. The backend workflow validates Go formatting, vet, build, and tests. Check the current workflow run before making claims about CI status; a passing backend workflow does not validate Android or iOS.
+As of 2026-11-22, the latest backend GitHub Actions run on `main` (2026-11-09) completed successfully. The backend workflow validates Go formatting, vet, build, and tests. Check the current workflow run before making claims about CI status; a passing backend workflow does not validate Android or iOS.
 
 Some top-level component READMEs still contain early M1/skeleton descriptions that no longer match the implemented code and plans. Treat them as setup references only where current, and verify feature and build status in source, tests, current workflow configuration, and the latest relevant plan/status records. Update stale documentation when a code change materially changes its instructions or stated status.
 
@@ -78,7 +78,7 @@ The root compose setup starts development services. Use `.env.example` and curre
 
 ## Plans, issue tracking, and domain docs
 
-- Check `docs/superpowers/plans/.orchestration-status.md` and the relevant plan/index before starting planned work. The current status record marks plans 01-10 and 46 done, plan 11 (iOS foundation) in review and awaiting Mac/Xcode verification, and iOS feature screens deferred to a planning pass. This record can lag implementation; reconcile it with source, tests, and CI before relying on its completion label.
+- Check `docs/superpowers/plans/.orchestration-status.md` and the relevant plan/index before starting planned work. The current status record marks plans 01-10 and 41-46 done, plan 11 (iOS foundation) in review and awaiting Mac/Xcode verification, and iOS feature screens deferred to a planning pass. This record can lag implementation; reconcile it with source, tests, and CI before relying on its completion label.
 - Feature issues and PRDs use local Markdown under `.scratch/<feature-slug>/`; follow `docs/agents/issue-tracker.md`. This is a local convention, not a GitHub issue tracker.
 - The canonical triage role strings are `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, and `wontfix`; see `docs/agents/triage-labels.md`.
 - Domain documentation uses a root `CONTEXT.md` and `docs/adr/` when needed. See `docs/agents/domain.md` and existing accepted decisions under `docs/superpowers/adrs/` before adding or changing architecture.
