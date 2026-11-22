@@ -21,6 +21,7 @@ healthConnect = "1.1.0-alpha07"
 playServicesLocation = "21.3.0"
 
 [libraries]
+androidx-print = { group = "androidx.print", name = "print", version = "1.0.0" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
