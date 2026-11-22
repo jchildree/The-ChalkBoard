@@ -18,7 +18,7 @@ import androidx.compose.material.icons.outlined.AccountTree
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Kitchen
 import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.Logout
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +59,7 @@ fun MoreScreen(
         MoreRow("Family projects", Icons.Outlined.AccountTree, onOpenProjects)
         if (!isKid) MoreRow("Family members", Icons.Outlined.Group, onOpenFamily)
         MoreRow("Settings", Icons.Outlined.Settings, onOpenSettings)
-        MoreRow("Log out", Icons.Outlined.Logout, onLogout)
+        MoreRow("Log out", Icons.AutoMirrored.Outlined.Logout, onLogout)
     }
 }
 
