@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -15,6 +16,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chalkboard.app.ui.AppShell
 import com.chalkboard.app.ui.auth.AuthNavHost
 import com.chalkboard.app.ui.auth.AuthViewModel
+import com.chalkboard.app.ui.theme.Appearance
 import com.chalkboard.app.ui.theme.ChalkboardTheme
 
 class MainActivity : ComponentActivity() {
@@ -22,6 +24,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+            val prefs = (application as ChalkboardApp).settingsPrefs
+            LaunchedEffect(Unit) { prefs.appearance.collect { Appearance.apply(it) } }
             ChalkboardTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     val authViewModel: AuthViewModel = viewModel(factory = AuthViewModel.Factory)

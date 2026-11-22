@@ -4,6 +4,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.horizontalScroll
 import com.chalkboard.app.ui.components.ChalkChipButton
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.chalkboard.app.ui.theme.AccentOptions
+import com.chalkboard.app.ui.theme.shiftHue
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +54,7 @@ import com.chalkboard.app.ui.theme.ChalkPurpleText
 import com.chalkboard.app.ui.theme.ChalkPurpleWash
 import com.chalkboard.app.ui.theme.MinTapTarget
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)
@@ -48,6 +63,7 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val tipsEnabled by viewModel.tipsEnabled.collectAsState()
     val greetingChoice by viewModel.greetingChoice.collectAsState()
     val greetingCustom by viewModel.greetingCustom.collectAsState()
+    val appearance by viewModel.appearance.collectAsState()
 
     Column(
         modifier = modifier
@@ -131,9 +147,10 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     style = MaterialTheme.typography.labelSmall,
                     color = ChalkPurpleText,
                 )
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     listOf(
                         com.chalkboard.app.data.settings.GREETING_NAME to "My name",
@@ -145,7 +162,7 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                             text = label,
                             onClick = { viewModel.setGreetingChoice(value) },
                             selected = greetingChoice == value,
-                            compact = true,
+                            large = true,
                         )
                     }
                 }
@@ -158,6 +175,82 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
+            }
+        }
+
+        SectionLabel("APPEARANCE AND ACCESSIBILITY")
+        Card {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Main color",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                )
+                Text(
+                    text = "Recolors bars, buttons and backgrounds. Artwork keeps its purple.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurpleText,
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    AccentOptions.forEach { option ->
+                        val selected = appearance.hueShift == option.shift
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .background(shiftHue(Color(0xFF5B3A9B), option.shift.toFloat()))
+                                    .border(if (selected) 4.dp else 1.dp, if (selected) ChalkInk else Color.White, CircleShape)
+                                    .semantics { contentDescription = option.name + " main color" }
+                                    .clickable { viewModel.setHueShift(option.shift) },
+                            ) {
+                                if (selected) Icon(Icons.Filled.Check, contentDescription = "Selected", tint = Color.White)
+                            }
+                            Text(option.name, style = MaterialTheme.typography.labelSmall, color = ChalkInk)
+                        }
+                    }
+                }
+            }
+        }
+
+        Card {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Text size",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(1f to "Default", 1.15f to "Large", 1.3f to "Larger", 1.5f to "Largest").forEach { (scale, label) ->
+                        ChalkChipButton(
+                            text = label,
+                            onClick = { viewModel.setTextScale(scale) },
+                            selected = appearance.textScale == scale,
+                            large = true,
+                        )
+                    }
+                }
+                Text(
+                    text = "Preview: Dinner is at 7:15 tonight.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ChalkInk,
+                )
+            }
+        }
+
+        Card {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                ToggleRow("High contrast", "Darker text and clear borders for easier reading.", appearance.highContrast, viewModel::setHighContrast)
+                ToggleRow("Larger buttons", "Bigger tap targets across the app.", appearance.largeTargets, viewModel::setLargeTargets)
             }
         }
 
@@ -195,4 +288,22 @@ private fun SectionLabel(text: String) {
         color = ChalkInk,
         textAlign = TextAlign.Start,
     )
+}
+
+@Composable
+private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                color = ChalkInk,
+            )
+            Text(text = subtitle, style = MaterialTheme.typography.labelSmall, color = ChalkPurpleText)
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
 }

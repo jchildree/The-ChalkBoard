@@ -5,13 +5,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-val MinTapTarget: Dp = 44.dp
+val MinTapTarget: Dp get() = if (Appearance.largeTargets) 56.dp else 44.dp
 
-private val LightColors = lightColorScheme(
+private fun lightColors() = lightColorScheme(
     primary = ChalkPurple,
     onPrimary = Color.White,
     secondary = ChalkPurpleLight,
@@ -34,7 +37,7 @@ private val LightColors = lightColorScheme(
     onErrorContainer = ChalkError,
 )
 
-private val DarkColors = darkColorScheme(
+private fun darkColors() = darkColorScheme(
     primary = ChalkPurpleLight,
     secondary = ChalkPurple,
     tertiary = ChalkCream,
@@ -46,10 +49,13 @@ fun ChalkboardTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = ChalkboardTypography,
-        shapes = ChalkboardShapes,
-        content = content,
-    )
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * Appearance.textScale)) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) darkColors() else lightColors(),
+            typography = ChalkboardTypography,
+            shapes = ChalkboardShapes,
+            content = content,
+        )
+    }
 }

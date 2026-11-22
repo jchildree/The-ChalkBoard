@@ -14,13 +14,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Favorite
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material.icons.outlined.MenuBook
-import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -29,6 +22,16 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.NavigationBarDefaults
+import com.chalkboard.app.ui.theme.Appearance
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +40,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.res.painterResource
+import com.chalkboard.app.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chalkboard.app.data.cookbook.RecipeEntity
@@ -72,13 +82,30 @@ import com.chalkboard.app.ui.theme.ChalkOnMetal
 import com.chalkboard.app.ui.theme.ChalkOnMetalMuted
 import com.chalkboard.app.ui.theme.NavLabelStyle
 
-private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
-    HOME("home", "Home", Icons.Outlined.Home),
-    INBOX("inbox", "Family", Icons.Outlined.Email),
-    COOKBOOK("cookbook", "Cookbook", Icons.Outlined.MenuBook),
-    CALENDAR("calendar", "Calendar", Icons.Outlined.CalendarMonth),
-    HEALTH("health", "Health", Icons.Outlined.Favorite),
-    MORE("more", "More", Icons.Outlined.MoreHoriz),
+private enum class Tab(val route: String, val label: String, @DrawableRes val icon: Int) {
+    HOME("home", "Home", R.drawable.nav_home),
+    INBOX("inbox", "Family", R.drawable.nav_inbox),
+    COOKBOOK("cookbook", "Cookbook", R.drawable.nav_cookbook),
+    CALENDAR("calendar", "Calendar", R.drawable.nav_calendar),
+    HEALTH("health", "Health", R.drawable.nav_health),
+    MORE("more", "More", R.drawable.nav_more),
+}
+
+// Unselected icons: desaturate and lift to light silver with dark outlines so they read against the purple bar.
+private val UnselectedNavFilter = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(0.277f,0.929f,0.094f,0f,15f, 0.277f,0.929f,0.094f,0f,15f, 0.277f,0.929f,0.094f,0f,15f, 0f,0f,0f,1f,0f)))
+
+// Rotates the purple artwork to the chosen main color; null keeps the original pixels.
+private fun hueFilter(degrees: Float): ColorFilter? {
+    if (degrees == 0f) return null
+    val r = Math.toRadians(degrees.toDouble())
+    val c = Math.cos(r).toFloat()
+    val s = Math.sin(r).toFloat()
+    return ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+        0.213f + c * 0.787f - s * 0.213f, 0.715f - c * 0.715f - s * 0.715f, 0.072f - c * 0.072f + s * 0.928f, 0f, 0f,
+        0.213f - c * 0.213f + s * 0.143f, 0.715f + c * 0.285f + s * 0.140f, 0.072f - c * 0.072f - s * 0.283f, 0f, 0f,
+        0.213f - c * 0.213f - s * 0.787f, 0.715f - c * 0.715f + s * 0.715f, 0.072f + c * 0.928f + s * 0.072f, 0f, 0f,
+        0f, 0f, 0f, 1f, 0f,
+    )))
 }
 
 private val barTabs = Tab.entries.toList()
@@ -141,9 +168,15 @@ fun AppShell(onLogout: () -> Unit) {
         bottomBar = {
             val backStackEntry by navController.currentBackStackEntryAsState()
             val currentRoute = backStackEntry?.destination?.hierarchy
-            NavigationBar(
-                containerColor = Color.Transparent,
-                modifier = Modifier.background(ChalkMetalBrush),
+            Row(
+                modifier = Modifier
+                    .background(ChalkMetalBrush)
+                    .fillMaxWidth()
+                    .windowInsetsPadding(NavigationBarDefaults.windowInsets)
+                    .height(96.dp)
+                    .padding(horizontal = 10.dp)
+                    .selectableGroup(),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             ) {
                 barTabs.filter { !isKid || it in kidTabs }.forEach { tab ->
                     val selected = currentRoute?.any {
@@ -154,8 +187,13 @@ fun AppShell(onLogout: () -> Unit) {
                         selected = selected,
                         onClick = { selectTab(tab.route) },
                         modifier = Modifier.resetGestures { resetTab(tab.route) },
-                        icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label, style = NavLabelStyle.copy(fontSize = 11.sp), maxLines = 1, softWrap = false) },
+                        icon = { Box(Modifier.size(32.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { Image(painterResource(tab.icon), contentDescription = tab.label, modifier = Modifier.requiredSize(if (tab == Tab.MORE) 48.dp else 38.dp), colorFilter = if (selected) hueFilter(Appearance.hueShift) else UnselectedNavFilter) } },
+                        label = {
+                            val d = LocalDensity.current
+                            CompositionLocalProvider(LocalDensity provides Density(d.density, 1f)) {
+                                Text(tab.label, style = NavLabelStyle.copy(fontSize = 12.sp), maxLines = 1, softWrap = false)
+                            }
+                        },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = ChalkOnMetal,
                             selectedTextColor = ChalkOnMetal,

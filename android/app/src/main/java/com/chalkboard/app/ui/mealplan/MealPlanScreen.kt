@@ -25,8 +25,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
@@ -312,13 +312,13 @@ private fun WeekHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        ChalkRoundIconButton(Icons.Filled.ArrowBack, "Previous week", onPrev)
+        ChalkRoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Previous week", onPrev)
         Text(
             text = "${weekStart.format(DateTimeFormatter.ofPattern("MMM d"))} - " +
                 "${weekStart.plusDays(6).format(DateTimeFormatter.ofPattern("MMM d, yyyy"))}",
             style = MaterialTheme.typography.titleSmall,
         )
-        ChalkRoundIconButton(Icons.Filled.ArrowForward, "Next week", onNext)
+        ChalkRoundIconButton(Icons.AutoMirrored.Filled.ArrowForward, "Next week", onNext)
     }
 }
 
