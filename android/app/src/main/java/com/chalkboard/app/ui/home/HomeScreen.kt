@@ -364,7 +364,7 @@ private fun QuickActionButton(
         modifier = modifier
             .heightIn(min = 74.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(Brush.verticalGradient(listOf(ChalkPurpleWash, Color(0xFFC4AEDB))))
+            .background(Brush.verticalGradient(listOf(ChalkPurpleWash, com.chalkboard.app.ui.theme.tint(0xFFC4AEDB))))
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp, horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

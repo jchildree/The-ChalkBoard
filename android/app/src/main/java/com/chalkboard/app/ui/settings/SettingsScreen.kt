@@ -34,6 +34,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -131,7 +132,7 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         color = ChalkPurpleText,
                     )
                 }
-                Switch(checked = tipsEnabled, onCheckedChange = viewModel::setTipsEnabled)
+                Switch(checked = tipsEnabled, onCheckedChange = viewModel::setTipsEnabled, colors = chalkSwitchColors())
             }
         }
 
@@ -304,6 +305,15 @@ private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChang
             )
             Text(text = subtitle, style = MaterialTheme.typography.labelSmall, color = ChalkPurpleText)
         }
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(checked = checked, onCheckedChange = onChange, colors = chalkSwitchColors())
     }
 }
+
+@Composable
+private fun chalkSwitchColors() = SwitchDefaults.colors(
+    checkedTrackColor = ChalkPurple,
+    checkedThumbColor = Color.White,
+    uncheckedTrackColor = Color.White,
+    uncheckedThumbColor = ChalkPurple,
+    uncheckedBorderColor = ChalkPurple,
+)
