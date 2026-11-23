@@ -25,11 +25,12 @@ class SyncWorker(
         val projectsOk = app.syncRepository.syncProjects()
         val recipesOk = app.syncRepository.syncRecipes()
         val requestsOk = app.syncRepository.syncRequests()
+        val documentsOk = app.syncRepository.syncDocuments()
         val allergensOk = app.syncRepository.syncAllergens()
         val healthLogsOk = app.syncRepository.syncHealthLogs()
         val shoppingOk = runCatching { app.shoppingListRepository.sync() }.getOrDefault(false)
         runCatching { app.mealPlanRepository.sync() }
-        return if (shoppingOk && itemsOk && calendarOk && projectsOk && recipesOk && requestsOk && allergensOk && healthLogsOk) Result.success() else Result.retry()
+        return if (shoppingOk && itemsOk && calendarOk && projectsOk && recipesOk && requestsOk && documentsOk && allergensOk && healthLogsOk) Result.success() else Result.retry()
     }
 
     companion object {

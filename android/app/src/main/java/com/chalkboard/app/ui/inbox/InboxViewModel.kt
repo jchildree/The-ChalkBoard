@@ -160,21 +160,13 @@ class InboxViewModel(
         val trimmed = title.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
-            paperDao.upsert(
-                PaperEntity(
-                    id = UUID.randomUUID().toString(),
-                    kind = kind,
-                    status = PaperStatus.DRAFT,
-                    title = trimmed,
-                    capturedAt = now(),
-                )
-            )
+            syncRepository.createDocument(trimmed, kind)
         }
     }
 
     fun confirmPaper(paper: PaperEntity) {
         viewModelScope.launch {
-            paperDao.upsert(paper.copy(status = PaperStatus.CONFIRMED))
+            syncRepository.confirmDocument(paper.id)
         }
     }
 

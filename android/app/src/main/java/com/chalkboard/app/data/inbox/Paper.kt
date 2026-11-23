@@ -19,15 +19,21 @@ data class PaperEntity(
     val status: PaperStatus,
     val title: String,
     val capturedAt: Long,
+    val updatedTs: Long = 0,
+    val deleted: Boolean = false,
+    val rowVersion: Long = 0,
 )
 
 @Dao
 interface PaperDao {
-    @Query("SELECT * FROM paper_pile ORDER BY capturedAt DESC")
+    @Query("SELECT * FROM paper_pile WHERE deleted = 0 ORDER BY capturedAt DESC")
     fun observeAll(): Flow<List<PaperEntity>>
 
-    @Query("SELECT * FROM paper_pile WHERE status = :status ORDER BY capturedAt DESC")
+    @Query("SELECT * FROM paper_pile WHERE status = :status AND deleted = 0 ORDER BY capturedAt DESC")
     fun observeByStatus(status: PaperStatus): Flow<List<PaperEntity>>
+
+    @Query("SELECT * FROM paper_pile WHERE id = :id")
+    suspend fun findById(id: String): PaperEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(paper: PaperEntity)
