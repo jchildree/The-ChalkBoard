@@ -7,6 +7,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.chalkboard.app.ChalkboardApp
 import com.chalkboard.app.data.calendar.CalendarEvent
+import com.chalkboard.app.data.inbox.PaperDao
+import com.chalkboard.app.data.inbox.PaperEntity
 import com.chalkboard.app.data.calendar.ScheduledEvent
 import com.chalkboard.app.data.calendar.resolveConflicts
 import com.chalkboard.app.data.sync.SyncRepository
@@ -27,7 +29,22 @@ data class CalendarUiState(
 class CalendarViewModel(
     private val syncRepository: SyncRepository,
     private val api: ChalkboardApi,
+    paperDao: PaperDao,
 ) : ViewModel() {
+
+    val documents: StateFlow<List<PaperEntity>> = paperDao.observeAll().stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList(),
+    )
+
+    fun setLinkedDocuments(event: CalendarEvent, ids: List<String>) {
+        viewModelScope.launch {
+            syncRepository.updateCalendarEvent(
+                event.copy(documentIds = encodeDocumentIds(ids), documentIdsTs = System.currentTimeMillis()),
+            )
+        }
+    }
 
     private val _googleConnected = MutableStateFlow<Boolean?>(null)
 
@@ -132,7 +149,7 @@ class CalendarViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as ChalkboardApp
-                CalendarViewModel(syncRepository = app.syncRepository, api = app.api)
+                CalendarViewModel(syncRepository = app.syncRepository, api = app.api, paperDao = app.database.paperDao())
             }
         }
     }

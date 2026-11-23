@@ -109,8 +109,11 @@ fun CalendarScreen(
     val detail = state.events.firstOrNull { it.id == detailId }
     if (detail != null) {
         BackHandler { detailId = null }
+        val documents by viewModel.documents.collectAsState()
         AppointmentDetail(
             event = detail,
+            documents = documents,
+            onLinkedChange = { ids -> viewModel.setLinkedDocuments(detail, ids) },
             onBack = { detailId = null },
             onOpenChalky = onOpenChalky,
             onOpenSettings = onOpenSettings,
@@ -509,6 +512,8 @@ private fun AutoShiftedPill() {
 @Composable
 private fun AppointmentDetail(
     event: CalendarEvent,
+    documents: List<com.chalkboard.app.data.inbox.PaperEntity>,
+    onLinkedChange: (List<String>) -> Unit,
     onBack: () -> Unit,
     onOpenChalky: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -539,6 +544,13 @@ private fun AppointmentDetail(
         DetailField("Provider", event.provider)
         DetailField("Driver", event.driver)
         DetailField("Prep notes", event.prepNotes)
+        if (event.source != "google") {
+            LinkedDocuments(
+                linkedIds = parseDocumentIds(event.documentIds),
+                documents = documents,
+                onChange = onLinkedChange,
+            )
+        }
     }
 }
 
