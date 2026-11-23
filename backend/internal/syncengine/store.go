@@ -36,15 +36,15 @@ const selectSince = `
 SELECT id, name, name_ts, checked, checked_ts, quantity, quantity_ts, deleted, deleted_ts, row_version
 FROM items WHERE row_version > $1 ORDER BY row_version`
 
-const calendarEventCols = `id, source, external_id, title, title_ts, starts_at, starts_at_ts, ends_at, ends_at_ts, priority, priority_ts, kind, kind_ts, is_appointment, is_appointment_ts, provider, provider_ts, driver, driver_ts, prep_notes, prep_notes_ts, auto_shifted, auto_shifted_ts, deleted, deleted_ts, row_version`
+const calendarEventCols = `id, source, external_id, title, title_ts, starts_at, starts_at_ts, ends_at, ends_at_ts, priority, priority_ts, kind, kind_ts, is_appointment, is_appointment_ts, provider, provider_ts, driver, driver_ts, prep_notes, prep_notes_ts, document_ids, document_ids_ts, auto_shifted, auto_shifted_ts, deleted, deleted_ts, row_version`
 
 const selectEventForUpdate = `
 SELECT ` + calendarEventCols + `
 FROM calendar_events WHERE id = $1 FOR UPDATE`
 
 const upsertEvent = `
-INSERT INTO calendar_events (id, household_id, source, external_id, title, title_ts, starts_at, starts_at_ts, ends_at, ends_at_ts, priority, priority_ts, kind, kind_ts, is_appointment, is_appointment_ts, provider, provider_ts, driver, driver_ts, prep_notes, prep_notes_ts, auto_shifted, auto_shifted_ts, deleted, deleted_ts, row_version)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, nextval('calendar_event_row_version_seq'))
+INSERT INTO calendar_events (id, household_id, source, external_id, title, title_ts, starts_at, starts_at_ts, ends_at, ends_at_ts, priority, priority_ts, kind, kind_ts, is_appointment, is_appointment_ts, provider, provider_ts, driver, driver_ts, prep_notes, prep_notes_ts, document_ids, document_ids_ts, auto_shifted, auto_shifted_ts, deleted, deleted_ts, row_version)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, nextval('calendar_event_row_version_seq'))
 ON CONFLICT (id) DO UPDATE SET
     external_id = EXCLUDED.external_id,
     title = EXCLUDED.title, title_ts = EXCLUDED.title_ts,
@@ -56,6 +56,7 @@ ON CONFLICT (id) DO UPDATE SET
     provider = EXCLUDED.provider, provider_ts = EXCLUDED.provider_ts,
     driver = EXCLUDED.driver, driver_ts = EXCLUDED.driver_ts,
     prep_notes = EXCLUDED.prep_notes, prep_notes_ts = EXCLUDED.prep_notes_ts,
+    document_ids = EXCLUDED.document_ids, document_ids_ts = EXCLUDED.document_ids_ts,
     auto_shifted = EXCLUDED.auto_shifted, auto_shifted_ts = EXCLUDED.auto_shifted_ts,
     deleted = EXCLUDED.deleted, deleted_ts = EXCLUDED.deleted_ts,
     row_version = EXCLUDED.row_version`
@@ -189,6 +190,7 @@ func lockItem(ctx context.Context, tx pgx.Tx, id string) (Item, bool, error) {
 
 func applyEventMutations(ctx context.Context, tx pgx.Tx, householdID string, muts []CalendarEvent) error {
 	for _, m := range muts {
+		m.DocumentIDs = normalizeDocumentIDs(m.DocumentIDs)
 		stored, found, err := lockEvent(ctx, tx, m.ID)
 		if err != nil {
 			return err
@@ -220,7 +222,7 @@ func applyEventMutations(ctx context.Context, tx pgx.Tx, householdID string, mut
 			next.EndsAt, next.EndsAtTs, next.Priority, next.PriorityTs,
 			next.Kind, next.KindTs, next.IsAppointment, next.IsAppointmentTs,
 			next.Provider, next.ProviderTs, next.Driver, next.DriverTs,
-			next.PrepNotes, next.PrepNotesTs, next.AutoShifted, next.AutoShiftedTs,
+			next.PrepNotes, next.PrepNotesTs, next.DocumentIDs, next.DocumentIDsTs, next.AutoShifted, next.AutoShiftedTs,
 			next.Deleted, next.DeletedTs,
 		); err != nil {
 			return err
@@ -275,6 +277,7 @@ func scanEvent(row scanner) (CalendarEvent, error) {
 		&ev.Priority, &ev.PriorityTs, &ev.Kind, &ev.KindTs,
 		&ev.IsAppointment, &ev.IsAppointmentTs, &ev.Provider, &ev.ProviderTs,
 		&ev.Driver, &ev.DriverTs, &ev.PrepNotes, &ev.PrepNotesTs,
+		&ev.DocumentIDs, &ev.DocumentIDsTs,
 		&ev.AutoShifted, &ev.AutoShiftedTs, &ev.Deleted, &ev.DeletedTs, &ev.RowVersion,
 	)
 	if err != nil {

@@ -103,3 +103,24 @@ func TestMergeCalendarEventIdempotentReplay(t *testing.T) {
 		t.Fatal("replaying an identical row must report changed=false")
 	}
 }
+
+func TestNormalizeDocumentIDs(t *testing.T) {
+	cases := map[string]string{"": "[]", "garbage": "[]", "null": "[]", "{}": "[]", "[]": "[]", `["a","b"]`: `["a","b"]`}
+	for in, want := range cases {
+		if got := normalizeDocumentIDs(in); got != want {
+			t.Errorf("normalizeDocumentIDs(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestMergeCalendarEventDocumentIDsLWW(t *testing.T) {
+	stored := CalendarEvent{ID: "a", DocumentIDs: `["x"]`, DocumentIDsTs: 100}
+	older, changed := mergeCalendarEvent(stored, CalendarEvent{ID: "a", DocumentIDs: `["y"]`, DocumentIDsTs: 50})
+	if changed || older.DocumentIDs != `["x"]` {
+		t.Fatalf("older write must not apply: %+v", older)
+	}
+	newer, changed := mergeCalendarEvent(stored, CalendarEvent{ID: "a", DocumentIDs: `["y"]`, DocumentIDsTs: 200})
+	if !changed || newer.DocumentIDs != `["y"]` {
+		t.Fatalf("newer write must apply: %+v", newer)
+	}
+}

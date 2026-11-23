@@ -168,3 +168,31 @@ func TestIntegrationCalendarGoogleWriteRejected(t *testing.T) {
 		t.Fatalf("client write to source=google must be rejected with 409, got %d", code)
 	}
 }
+
+func TestIntegrationCalendarDocumentIDsRoundTrip(t *testing.T) {
+	h := integrationServer(t)
+	token := signupToken(t, h, "Cal Docs House")
+
+	id := newUUID(t)
+	resp := postCalendarSync(t, h, token, calendarSyncRequest{
+		Mutations: []syncengine.CalendarEvent{
+			{ID: id, Source: "native", Title: "Dentist", TitleTs: 100, DocumentIDs: `["doc-1","doc-2"]`, DocumentIDsTs: 100},
+			{ID: newUUID(t), Source: "native", Title: "Old client", TitleTs: 100},
+		},
+	})
+	var got, legacy *syncengine.CalendarEvent
+	for i := range resp.Events {
+		switch resp.Events[i].Title {
+		case "Dentist":
+			got = &resp.Events[i]
+		case "Old client":
+			legacy = &resp.Events[i]
+		}
+	}
+	if got == nil || got.DocumentIDs != `["doc-1","doc-2"]` || got.DocumentIDsTs != 100 {
+		t.Fatalf("document_ids did not round trip: %+v", got)
+	}
+	if legacy == nil || legacy.DocumentIDs != "[]" {
+		t.Fatalf("event without document_ids should default to []: %+v", legacy)
+	}
+}
