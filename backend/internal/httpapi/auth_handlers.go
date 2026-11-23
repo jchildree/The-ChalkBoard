@@ -88,6 +88,7 @@ func (s *Server) mountV1(r chi.Router) {
 			r.Group(func(r chi.Router) {
 				r.Use(s.requireRole("adult"))
 				r.Post("/recipes/sync", s.handleRecipesSync)
+				r.Post("/documents/sync", s.handleDocumentsSync)
 				r.Post("/recipes/dedup-check", s.handleDedupCheck)
 				r.Post("/recipes/import", s.handleImportRecipe)
 				r.Get("/recipes/community", s.handleListCommunity)
