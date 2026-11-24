@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
+import com.chalkboard.app.ui.components.ChalkTextButton
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.TextButton
 import com.chalkboard.app.ui.components.ChalkCheckBox
 import com.chalkboard.app.ui.components.ChalkChipButton
@@ -192,7 +195,11 @@ fun ProjectsScreen(
         SectionLabel(if (isVacation) "PACKING LIST" else "SUPPLIES")
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             state.supplies.forEach { supply ->
-                SupplyRow(supply = supply, onPush = { viewModel.pushSupplyToGrocery(supply) })
+                SupplyRow(
+                    supply = supply,
+                    onPush = { viewModel.pushSupplyToGrocery(supply) },
+                    onQuantity = { viewModel.setSupplyQuantity(supply, it) },
+                )
             }
         }
         AddRow(placeholder = if (isVacation) "Add a packing item" else "Add a supply", onAdd = { viewModel.addSupply(it, 1) })
@@ -297,8 +304,35 @@ private fun StepRow(step: ProjectStep, onToggle: () -> Unit) {
 }
 
 @Composable
-private fun SupplyRow(supply: ProjectSupplyItem, onPush: () -> Unit) {
+private fun SupplyRow(supply: ProjectSupplyItem, onPush: () -> Unit, onQuantity: (Int) -> Unit) {
     val added = supply.groceryItemId != null
+    var editing by remember { mutableStateOf(false) }
+    if (editing) {
+        var text by remember { mutableStateOf(supply.quantity.toString()) }
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text("Quantity for " + supply.name) },
+            text = {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { input -> text = input.filter { it.isDigit() }.take(6) },
+                    label = { Text("Quantity") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+            },
+            confirmButton = {
+                ChalkTextButton(
+                    onClick = {
+                        editing = false
+                        text.toIntOrNull()?.let(onQuantity)
+                    },
+                    enabled = (text.toIntOrNull() ?: 0) >= 1,
+                ) { Text("Save") }
+            },
+            dismissButton = { ChalkTextButton(onClick = { editing = false }) { Text("Cancel") } },
+        )
+    }
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -318,10 +352,10 @@ private fun SupplyRow(supply: ProjectSupplyItem, onPush: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     color = ChalkInk,
                 )
-                Text(
+                ChalkChipButton(
                     text = "qty ${supply.quantity}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ChalkPurpleText,
+                    onClick = { editing = true },
+                    compact = true,
                 )
             }
             Box(

@@ -12,7 +12,21 @@ class ShoppingListRepository(
     fun observe(): Flow<List<ShoppingListItem>> = dao.observeLive()
 
     suspend fun add(name: String, quantity: String = "", aisle: String = "") {
-        if (insert(name, quantity, aisle)) onLocalMutation()
+        if (insert(name, quantity, aisle) != null) onLocalMutation()
+    }
+
+    // Adds one line, merging into an existing line of the same name. Returns that line's id.
+    suspend fun addOrMerge(name: String, quantity: String, aisle: String = ""): String? {
+        val existing = dao.getLive().firstOrNull { it.name.trim().equals(name.trim(), ignoreCase = true) }
+        if (existing == null) {
+            return insert(name, quantity, aisle)?.also { onLocalMutation() }
+        }
+        val merged = mergeQuantity(existing.quantity, quantity)
+        if (merged != null) {
+            dao.upsert(existing.copy(quantity = merged, updatedTs = System.currentTimeMillis(), rowVersion = 0))
+            onLocalMutation()
+        }
+        return existing.id
     }
 
     // An ingredient already on the list is merged, not repeated: quantities with the same
@@ -25,7 +39,7 @@ class ShoppingListRepository(
             val key = line.name.trim().lowercase()
             val existing = byName[key]
             if (existing == null) {
-                if (insert(line.name, formatQuantity(line), aisleOf(line))) {
+                if (insert(line.name, formatQuantity(line), aisleOf(line)) != null) {
                     changed++
                     byName[key] = dao.getLive().first { it.name.trim().lowercase() == key }
                 }
@@ -93,12 +107,13 @@ class ShoppingListRepository(
         return true
     }
 
-    private suspend fun insert(name: String, quantity: String, aisle: String): Boolean {
+    private suspend fun insert(name: String, quantity: String, aisle: String): String? {
         val clean = name.trim()
-        if (clean.isEmpty()) return false
+        if (clean.isEmpty()) return null
+        val id = UUID.randomUUID().toString()
         dao.upsert(
             ShoppingListItem(
-                id = UUID.randomUUID().toString(),
+                id = id,
                 name = clean,
                 quantity = quantity.trim(),
                 aisle = aisle.trim(),
@@ -108,7 +123,7 @@ class ShoppingListRepository(
                 rowVersion = 0,
             ),
         )
-        return true
+        return id
     }
 }
 

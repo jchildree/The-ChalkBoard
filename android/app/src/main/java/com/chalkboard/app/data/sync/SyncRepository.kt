@@ -202,6 +202,8 @@ class SyncRepository(
         }
     }
 
+    suspend fun legacyGroceryItem(id: String): ItemEntity? = itemDao.findById(id)
+
     suspend fun rename(id: String, name: String) {
         val current = itemDao.findById(id) ?: return
         itemDao.upsert(current.copy(name = name, nameTs = now()))

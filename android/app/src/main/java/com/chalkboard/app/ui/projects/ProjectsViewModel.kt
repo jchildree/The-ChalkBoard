@@ -9,6 +9,7 @@ import com.chalkboard.app.ChalkboardApp
 import com.chalkboard.app.data.projects.Project
 import com.chalkboard.app.data.projects.ProjectStep
 import com.chalkboard.app.data.projects.ProjectSupplyItem
+import com.chalkboard.app.data.shopping.ShoppingListRepository
 import com.chalkboard.app.data.sync.SyncRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,6 +34,7 @@ data class ProjectsUiState(
 
 class ProjectsViewModel(
     private val syncRepository: SyncRepository,
+    private val shoppingListRepository: ShoppingListRepository,
 ) : ViewModel() {
 
     private val selectedId = MutableStateFlow<String?>(null)
@@ -62,6 +64,14 @@ class ProjectsViewModel(
     )
 
     init {
+        viewModelScope.launch {
+            syncRepository.projectSupplyItems.first().forEach { supply ->
+                val legacy = supply.groceryItemId?.let { syncRepository.legacyGroceryItem(it) } ?: return@forEach
+                if (legacy.deleted || legacy.checked) return@forEach
+                val newId = shoppingListRepository.addOrMerge(supply.name, supply.quantity.toString()) ?: return@forEach
+                syncRepository.updateProjectSupplyItem(supply.copy(groceryItemId = newId))
+            }
+        }
         viewModelScope.launch {
             if (syncRepository.projects.first().isNotEmpty()) return@launch
             val projectId = syncRepository.createProject(
@@ -166,10 +176,15 @@ class ProjectsViewModel(
         }
     }
 
+    fun setSupplyQuantity(supply: ProjectSupplyItem, quantity: Int) {
+        if (quantity < 1 || quantity == supply.quantity) return
+        viewModelScope.launch { syncRepository.updateProjectSupplyItem(supply.copy(quantity = quantity)) }
+    }
+
     fun pushSupplyToGrocery(supply: ProjectSupplyItem) {
         if (supply.groceryItemId != null) return
         viewModelScope.launch {
-            val groceryItemId = syncRepository.create(supply.name, supply.quantity)
+            val groceryItemId = shoppingListRepository.addOrMerge(supply.name, supply.quantity.toString()) ?: return@launch
             syncRepository.updateProjectSupplyItem(supply.copy(groceryItemId = groceryItemId))
         }
     }
@@ -182,7 +197,7 @@ class ProjectsViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as ChalkboardApp
-                ProjectsViewModel(syncRepository = app.syncRepository)
+                ProjectsViewModel(syncRepository = app.syncRepository, shoppingListRepository = app.shoppingListRepository)
             }
         }
     }
