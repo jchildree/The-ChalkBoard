@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
+import com.chalkboard.app.ui.components.ChalkCheckBox
 import com.chalkboard.app.ui.components.ChalkChipButton
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -275,18 +276,7 @@ private fun StepRow(step: ProjectStep, onToggle: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (step.done) ChalkPurple else ChalkPurpleWash)
-                    .padding(horizontal = 7.dp, vertical = 3.dp),
-            ) {
-                Text(
-                    text = if (step.done) "v" else " ",
-                    color = if (step.done) Color.White else ChalkPurpleText,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
+            ChalkCheckBox(checked = step.done)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = step.name,

@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chalkboard.app.data.tasks.TaskEntity
+import com.chalkboard.app.ui.components.ChalkCheckBox
 import com.chalkboard.app.ui.components.ChalkChipButton
 import com.chalkboard.app.ui.theme.ChalkBorder
 import com.chalkboard.app.ui.theme.ChalkError
@@ -141,17 +142,7 @@ private fun TaskRow(task: TaskEntity, onToggle: () -> Unit, onRemove: () -> Unit
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(22.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(if (task.done) ChalkPurple else ChalkPurpleWash),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (task.done) {
-                    Text(text = "v", color = Color.White, fontWeight = FontWeight.Bold)
-                }
-            }
+            ChalkCheckBox(checked = task.done)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = task.name,

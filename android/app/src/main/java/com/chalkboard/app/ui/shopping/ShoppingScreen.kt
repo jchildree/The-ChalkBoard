@@ -27,8 +27,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import com.chalkboard.app.data.shopping.ShoppingListItem
+import com.chalkboard.app.ui.components.ChalkCheckBox
 import com.chalkboard.app.ui.components.ChalkChipButton
 import com.chalkboard.app.ui.components.ChalkRoundIconButton
 import androidx.compose.material3.DatePicker
@@ -508,7 +510,8 @@ private fun ListItemRow(
             .heightIn(min = MinTapTarget),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked = item.checked, onCheckedChange = { onChecked(item.id, it) })
+        ChalkCheckBox(checked = item.checked, onClick = { onChecked(item.id, !item.checked) })
+        Spacer(Modifier.width(8.dp))
         Text(
             text = item.name,
             style = MaterialTheme.typography.bodyLarge,
