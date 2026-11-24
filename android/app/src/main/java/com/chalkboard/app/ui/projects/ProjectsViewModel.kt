@@ -178,7 +178,10 @@ class ProjectsViewModel(
 
     fun setSupplyQuantity(supply: ProjectSupplyItem, quantity: Int) {
         if (quantity < 1 || quantity == supply.quantity) return
-        viewModelScope.launch { syncRepository.updateProjectSupplyItem(supply.copy(quantity = quantity)) }
+        viewModelScope.launch {
+            syncRepository.updateProjectSupplyItem(supply.copy(quantity = quantity))
+            supply.groceryItemId?.let { shoppingListRepository.adjustQuantity(it, quantity - supply.quantity) }
+        }
     }
 
     fun pushSupplyToGrocery(supply: ProjectSupplyItem) {

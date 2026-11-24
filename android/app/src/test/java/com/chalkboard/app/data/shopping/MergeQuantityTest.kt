@@ -25,4 +25,11 @@ class MergeQuantityTest {
         assertNull(mergeQuantity("a bunch", "1"))
         assertNull(mergeQuantity("1", "1 cup"))
     }
+
+    @Test
+    fun negativeDeltaSubtracts() {
+        assertEquals("4", mergeQuantity("6", "-2"))
+        assertNull(mergeQuantity("5 cloves", "3"))
+        assertNull(mergeQuantity("2 tbsp", "-1"))
+    }
 }

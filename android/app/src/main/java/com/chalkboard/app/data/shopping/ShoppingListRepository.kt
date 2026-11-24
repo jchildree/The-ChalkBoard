@@ -55,6 +55,16 @@ class ShoppingListRepository(
         return changed
     }
 
+    // Applies a signed change to a line's amount (e.g. a project supply went from 6 to 4: -2).
+    // Skips lines that are gone, have no plain amount, or would drop below 1.
+    suspend fun adjustQuantity(id: String, delta: Int) {
+        val item = dao.get(id)?.takeIf { !it.deleted } ?: return
+        val merged = mergeQuantity(item.quantity, delta.toString()) ?: return
+        if ((merged.substringBefore(' ').toDoubleOrNull() ?: 0.0) < 1.0) return
+        dao.upsert(item.copy(quantity = merged, updatedTs = System.currentTimeMillis(), rowVersion = 0))
+        onLocalMutation()
+    }
+
     suspend fun setChecked(id: String, checked: Boolean) {
         val item = dao.get(id) ?: return
         dao.upsert(item.copy(checked = checked, updatedTs = System.currentTimeMillis(), rowVersion = 0))
