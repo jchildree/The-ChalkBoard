@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.DropdownMenu
@@ -21,7 +23,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
+import com.chalkboard.app.ui.theme.ChalkPurple
+import com.chalkboard.app.ui.theme.ChalkPurpleWash
 
 val DefaultCategories = listOf(
     "Produce", "Dairy", "Meat", "Seafood", "Bakery", "Pantry", "Spices", "Condiments", "Frozen", "Household",
@@ -56,10 +64,29 @@ fun CategoryPicker(
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
+            val scroll = rememberScrollState()
+            val thumb = ChalkPurple.copy(alpha = 0.55f)
             DropdownMenu(
                 expanded = open,
                 onDismissRequest = { open = false },
-                modifier = Modifier.heightIn(max = 336.dp),
+                scrollState = scroll,
+                modifier = Modifier
+                    .heightIn(max = 336.dp)
+                    .background(ChalkPurpleWash)
+                    .drawWithContent {
+                        drawContent()
+                        if (scroll.maxValue > 0) {
+                            val trackH = size.height
+                            val thumbH = trackH * trackH / (trackH + scroll.maxValue)
+                            val top = (trackH - thumbH) * scroll.value / scroll.maxValue
+                            drawRoundRect(
+                                color = thumb,
+                                topLeft = Offset(size.width - 8.dp.toPx(), top),
+                                size = Size(4.dp.toPx(), thumbH),
+                                cornerRadius = CornerRadius(2.dp.toPx()),
+                            )
+                        }
+                    },
             ) {
                 choices.forEach { choice ->
                     DropdownMenuItem(
