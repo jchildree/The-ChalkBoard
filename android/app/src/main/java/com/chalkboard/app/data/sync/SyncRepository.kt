@@ -45,6 +45,16 @@ import com.chalkboard.app.data.inbox.PaperEntity
 import com.chalkboard.app.data.inbox.PaperKind
 import com.chalkboard.app.data.inbox.PaperStatus
 import com.chalkboard.app.data.inbox.documentSettled
+import com.chalkboard.app.data.tasks.TaskDao
+import com.chalkboard.app.data.tasks.TaskEntity
+import com.chalkboard.app.data.tasks.TaskPendingMutationDao
+import com.chalkboard.app.data.tasks.TaskPendingMutationEntity
+import com.chalkboard.app.data.tasks.TaskSyncRequest
+import com.chalkboard.app.data.tasks.TaskSyncState
+import com.chalkboard.app.data.tasks.TaskSyncStateDao
+import com.chalkboard.app.data.tasks.mergeIncomingTask
+import com.chalkboard.app.data.tasks.taskSettled
+import com.chalkboard.app.data.tasks.toDto as taskToDto
 import com.chalkboard.app.data.inbox.mergeIncomingDocument
 import com.chalkboard.app.data.inbox.toDto
 import com.chalkboard.app.data.inbox.RequestDao
@@ -108,6 +118,9 @@ class SyncRepository(
     private val paperDao: PaperDao,
     private val documentPendingDao: DocumentPendingMutationDao,
     private val documentSyncStateDao: DocumentSyncStateDao,
+    private val taskDao: TaskDao,
+    private val taskPendingDao: TaskPendingMutationDao,
+    private val taskSyncStateDao: TaskSyncStateDao,
     private val allergenPrefs: AllergenPrefs,
     private val allergenPendingDao: AllergenPendingMutationDao,
     private val walkDao: WalkEntryDao,
@@ -125,6 +138,7 @@ class SyncRepository(
         projectPendingDao.clearAll()
         requestPendingDao.clearAll()
         documentPendingDao.clearAll()
+        taskPendingDao.clearAll()
         walkPendingDao.clearAll()
         weightPendingDao.clearAll()
         syncStateDao.clear()
@@ -133,6 +147,7 @@ class SyncRepository(
         recipeSyncStateDao.clear()
         requestSyncStateDao.clear()
         documentSyncStateDao.clear()
+        taskSyncStateDao.clear()
         healthLogsSyncStateDao.clear()
         allergenPendingDao.clearAll()
     }
@@ -730,6 +745,61 @@ class SyncRepository(
         }
 
         documentSyncStateDao.save(DocumentSyncState(cursor = response.cursor))
+        return true
+    }
+
+    suspend fun createTask(name: String, id: String = UUID.randomUUID().toString()): String {
+        val ts = now()
+        taskDao.upsert(TaskEntity(id = id, name = name, note = "", tag = "TODAY", done = false, createdAt = ts, updatedTs = ts))
+        markTaskPending(id)
+        return id
+    }
+
+    suspend fun toggleTask(id: String) {
+        val current = taskDao.findById(id) ?: return
+        taskDao.upsert(current.copy(done = !current.done, updatedTs = now()))
+        markTaskPending(id)
+    }
+
+    suspend fun deleteTask(id: String) {
+        val current = taskDao.findById(id) ?: return
+        taskDao.upsert(current.copy(deleted = true, updatedTs = now()))
+        markTaskPending(id)
+    }
+
+    suspend fun clearDoneTasks() {
+        taskDao.doneTasks().forEach { deleteTask(it.id) }
+    }
+
+    private suspend fun markTaskPending(id: String) {
+        taskPendingDao.enqueue(TaskPendingMutationEntity(id))
+        onLocalMutation()
+    }
+
+    suspend fun syncTasks(): Boolean {
+        val pendingIds = taskPendingDao.pendingIds()
+        val mutations = pendingIds.mapNotNull { id -> taskDao.findById(id)?.taskToDto() }
+        val since = taskSyncStateDao.cursor() ?: 0L
+
+        val response = try {
+            val resp = api.syncTasks(TaskSyncRequest(since = since, mutations = mutations))
+            if (!resp.isSuccessful) return false
+            resp.body() ?: return false
+        } catch (e: Exception) {
+            return false
+        }
+
+        for (dto in response.tasks) {
+            mergeIncomingTask(taskDao.findById(dto.id), dto)?.let { taskDao.upsert(it) }
+        }
+
+        for (id in pendingIds) {
+            val serverDto = response.tasks.firstOrNull { it.id == id } ?: continue
+            val local = taskDao.findById(id) ?: continue
+            if (taskSettled(local, serverDto)) taskPendingDao.clear(id)
+        }
+
+        taskSyncStateDao.save(TaskSyncState(cursor = response.cursor))
         return true
     }
 

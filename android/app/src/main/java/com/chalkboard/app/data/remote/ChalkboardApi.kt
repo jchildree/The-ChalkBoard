@@ -68,6 +68,9 @@ interface ChalkboardApi {
     @POST("v1/documents/sync")
     suspend fun syncDocuments(@Body request: com.chalkboard.app.data.inbox.DocumentSyncRequest): Response<com.chalkboard.app.data.inbox.DocumentSyncResponse>
 
+    @POST("v1/tasks/sync")
+    suspend fun syncTasks(@Body request: com.chalkboard.app.data.tasks.TaskSyncRequest): Response<com.chalkboard.app.data.tasks.TaskSyncResponse>
+
     @POST("v1/requests/sync")
     suspend fun syncRequests(@Body request: RequestSyncRequest): Response<RequestSyncResponse>
 

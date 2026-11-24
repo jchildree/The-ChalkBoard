@@ -94,6 +94,8 @@ import com.chalkboard.app.data.tasks.TaskEntity
         CalendarPendingMutationEntity::class,
         CalendarSyncState::class,
         TaskEntity::class,
+        com.chalkboard.app.data.tasks.TaskPendingMutationEntity::class,
+        com.chalkboard.app.data.tasks.TaskSyncState::class,
         WeightEntry::class,
         WalkEntry::class,
         WalkPendingMutationEntity::class,
@@ -110,7 +112,7 @@ import com.chalkboard.app.data.tasks.TaskEntity
         ShoppingListItem::class,
         ShoppingListSyncState::class,
     ],
-    version = 22,
+    version = 23,
     exportSchema = false,
 )
 @TypeConverters(InboxConverters::class, CookbookConverters::class)
@@ -130,6 +132,8 @@ abstract class ChalkboardDatabase : RoomDatabase() {
     abstract fun recipePendingMutationDao(): RecipePendingMutationDao
     abstract fun recipeSyncStateDao(): RecipeSyncStateDao
     abstract fun taskDao(): TaskDao
+    abstract fun taskPendingMutationDao(): com.chalkboard.app.data.tasks.TaskPendingMutationDao
+    abstract fun taskSyncStateDao(): com.chalkboard.app.data.tasks.TaskSyncStateDao
     abstract fun dinnerPinDao(): DinnerPinDao
     abstract fun calendarEventDao(): CalendarEventDao
     abstract fun calendarPendingMutationDao(): CalendarPendingMutationDao
@@ -190,6 +194,18 @@ abstract class ChalkboardDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_22_23 = object : androidx.room.migration.Migration(22, 23) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `tasks` ADD COLUMN `updatedTs` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `tasks` ADD COLUMN `deleted` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `tasks` ADD COLUMN `rowVersion` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE `tasks` SET `updatedTs` = `createdAt`")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `task_pending_mutations` (`taskId` TEXT NOT NULL, PRIMARY KEY(`taskId`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `tasks_sync_state` (`id` INTEGER NOT NULL, `cursor` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+                db.execSQL("INSERT OR IGNORE INTO `task_pending_mutations` (`taskId`) SELECT `id` FROM `tasks`")
+            }
+        }
+
         @Volatile
         private var instance: ChalkboardDatabase? = null
 
@@ -200,7 +216,7 @@ abstract class ChalkboardDatabase : RoomDatabase() {
                     ChalkboardDatabase::class.java,
                     "chalkboard.db",
                 )
-                    .addMigrations(MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22)
+                    .addMigrations(MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23)
                     // Pre-release app: no migration path maintained yet. Drop and
                     // recreate on schema bump; local data is disposable pre-launch.
                     .fallbackToDestructiveMigration()
