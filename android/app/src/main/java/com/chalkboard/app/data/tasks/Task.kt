@@ -31,4 +31,7 @@ interface TaskDao {
 
     @Query("DELETE FROM tasks WHERE id = :id")
     suspend fun delete(id: String)
+
+    @Query("DELETE FROM tasks WHERE done = 1")
+    suspend fun clearDone()
 }

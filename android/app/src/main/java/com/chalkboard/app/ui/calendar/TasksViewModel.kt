@@ -26,6 +26,7 @@ private const val LOW_STOCK_THRESHOLD = 1
 class TasksViewModel(
     private val taskDao: TaskDao,
     pantryDao: PantryDao,
+    private val prefs: android.content.SharedPreferences,
 ) : ViewModel() {
 
     val uiState: StateFlow<TasksUiState> = combine(
@@ -44,8 +45,10 @@ class TasksViewModel(
 
     init {
         viewModelScope.launch {
-            if (taskDao.count() == 0) {
-                SEED_TASKS.forEach { taskDao.upsert(it) }
+            // Seed the demo tasks once; a flag keeps cleared tasks from coming back.
+            if (!prefs.getBoolean(SEEDED_KEY, false)) {
+                if (taskDao.count() == 0) SEED_TASKS.forEach { taskDao.upsert(it) }
+                prefs.edit().putBoolean(SEEDED_KEY, true).apply()
             }
         }
     }
@@ -67,6 +70,14 @@ class TasksViewModel(
         }
     }
 
+    fun deleteTask(task: TaskEntity) {
+        viewModelScope.launch { taskDao.delete(task.id) }
+    }
+
+    fun clearDone() {
+        viewModelScope.launch { taskDao.clearDone() }
+    }
+
     fun toggleDone(task: TaskEntity) {
         viewModelScope.launch {
             taskDao.upsert(task.copy(done = !task.done))
@@ -74,6 +85,8 @@ class TasksViewModel(
     }
 
     companion object {
+        private const val SEEDED_KEY = "seeded"
+
         private val SEED_TASKS = listOf(
             TaskEntity("seed-milk", "Buy fresh milk", "triggered by the pantry tracker", "URGENT", false, 4),
             TaskEntity("seed-dishwasher", "Noah: empty the dishwasher", "chore - syncs to his phone", "CHORE", false, 3),
@@ -87,6 +100,7 @@ class TasksViewModel(
                 TasksViewModel(
                     taskDao = app.database.taskDao(),
                     pantryDao = app.database.pantryDao(),
+                    prefs = app.getSharedPreferences("tasks", android.content.Context.MODE_PRIVATE),
                 )
             }
         }

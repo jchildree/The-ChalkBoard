@@ -38,6 +38,16 @@ class CalendarViewModel(
         initialValue = emptyList(),
     )
 
+    fun editEvent(event: CalendarEvent, fields: EventFields) {
+        viewModelScope.launch {
+            syncRepository.updateCalendarEvent(event.withEdit(fields, System.currentTimeMillis()))
+        }
+    }
+
+    fun deleteEvent(id: String) {
+        viewModelScope.launch { syncRepository.deleteCalendarEvent(id) }
+    }
+
     fun setLinkedDocuments(event: CalendarEvent, ids: List<String>) {
         viewModelScope.launch {
             syncRepository.updateCalendarEvent(
