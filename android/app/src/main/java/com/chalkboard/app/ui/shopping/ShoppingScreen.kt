@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
+import com.chalkboard.app.ui.components.CategoryPicker
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
@@ -383,7 +384,7 @@ private fun formatDate(ts: Long): String =
 
 private fun LazyListScope.myList(
     items: List<ShoppingListItem>,
-    onAdd: (String, String) -> Unit,
+    onAdd: (String, String, String) -> Unit,
     onChecked: (String, Boolean) -> Unit,
     onRemove: (String) -> Unit,
     onMove: (String, String) -> Unit,
@@ -436,36 +437,41 @@ private fun LazyListScope.myList(
 }
 
 @Composable
-private fun AddItemRow(onAdd: (String, String) -> Unit) {
+private fun AddItemRow(onAdd: (String, String, String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var qty by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf("") }
     val submit = {
         if (name.isNotBlank()) {
-            onAdd(name, qty)
+            onAdd(name, qty, category)
             name = ""
             qty = ""
+            category = ""
         }
     }
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it },
-            label = { Text("Add item") },
-            singleLine = true,
-            modifier = Modifier.weight(1f),
-        )
-        OutlinedTextField(
-            value = qty,
-            onValueChange = { qty = it },
-            label = { Text("Qty") },
-            singleLine = true,
-            modifier = Modifier.weight(0.45f),
-        )
-        ChalkRoundIconButton(icon = Icons.Filled.Add, description = "Add item", onClick = submit)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("Add item") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedTextField(
+                value = qty,
+                onValueChange = { qty = it },
+                label = { Text("Qty") },
+                singleLine = true,
+                modifier = Modifier.weight(0.45f),
+            )
+            ChalkRoundIconButton(icon = Icons.Filled.Add, description = "Add item", onClick = submit)
+        }
+        CategoryPicker(value = category, onValueChange = { category = it }, label = "Category (optional)", compact = true)
     }
 }
 

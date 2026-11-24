@@ -81,8 +81,8 @@ class ShoppingViewModel(
         _uiState.value = _uiState.value.copy(scale = scale)
     }
 
-    fun addItem(name: String, quantity: String) {
-        viewModelScope.launch { listRepository.add(name, quantity) }
+    fun addItem(name: String, quantity: String, aisle: String = "") {
+        viewModelScope.launch { listRepository.add(name, quantity, aisle) }
     }
 
     fun setChecked(id: String, checked: Boolean) {

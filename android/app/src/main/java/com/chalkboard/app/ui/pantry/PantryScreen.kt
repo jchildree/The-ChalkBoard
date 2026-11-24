@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chalkboard.app.data.inbox.PantryItemEntity
+import com.chalkboard.app.ui.components.CategoryPicker
 import com.chalkboard.app.ui.components.ChalkChipButton
 import com.chalkboard.app.ui.components.ChalkTextButton
 import com.chalkboard.app.ui.components.ChalkTopBar
@@ -216,7 +217,7 @@ private fun AddPantryDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true)
-                OutlinedTextField(value = category, onValueChange = { category = it }, label = { Text("Category") }, singleLine = true)
+                CategoryPicker(value = category, onValueChange = { category = it })
                 OutlinedTextField(
                     value = quantity,
                     onValueChange = { input -> quantity = input.filter { it.isDigit() } },
