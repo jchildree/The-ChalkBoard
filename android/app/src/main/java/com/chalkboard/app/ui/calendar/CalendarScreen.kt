@@ -438,7 +438,7 @@ private fun Agenda(events: List<CalendarEvent>, onOpen: (String) -> Unit) {
                 color = ChalkInk,
             )
             dayEvents.forEach { event ->
-                EventRow(event = event, onClick = { if (event.isAppointment) onOpen(event.id) })
+                EventRow(event = event, onClick = { onOpen(event.id) })
             }
         }
     }
@@ -561,9 +561,11 @@ private fun AppointmentDetail(
             color = ChalkPurple,
         )
 
-        DetailField("Provider", event.provider)
-        DetailField("Driver", event.driver)
-        DetailField("Prep notes", event.prepNotes)
+        if (event.isAppointment) {
+            DetailField("Provider", event.provider)
+            DetailField("Driver", event.driver)
+            DetailField("Prep notes", event.prepNotes)
+        }
         if (event.source != "google") {
             LinkedDocuments(
                 linkedIds = parseDocumentIds(event.documentIds),
