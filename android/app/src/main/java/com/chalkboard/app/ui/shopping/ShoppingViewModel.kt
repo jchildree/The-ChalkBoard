@@ -115,6 +115,8 @@ class ShoppingViewModel(
             added += listRepository.addAll(result.ungrouped)
             _uiState.value = _uiState.value.copy(
                 addedNote = if (added == 0) "Everything is already on your list." else "Added $added to your list.",
+                // Clear the result so the same amounts cannot be added twice by a second tap.
+                result = null,
             )
         }
     }

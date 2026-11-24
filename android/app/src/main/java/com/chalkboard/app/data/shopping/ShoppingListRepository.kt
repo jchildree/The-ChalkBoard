@@ -15,17 +15,30 @@ class ShoppingListRepository(
         if (insert(name, quantity, aisle)) onLocalMutation()
     }
 
-    // Skips names already on the list (case-insensitive) so re-adding a recipe
-    // does not duplicate lines. Returns how many lines were added.
+    // An ingredient already on the list is merged, not repeated: quantities with the same
+    // unit are summed, anything else keeps the existing line. Returns how many lines were
+    // added or updated.
     suspend fun addAll(lines: List<LineItemDto>, aisleOf: (LineItemDto) -> String = { "" }): Int {
-        val seen = dao.getLive().map { it.name.trim().lowercase() }.toMutableSet()
-        var added = 0
+        val byName = dao.getLive().associateBy { it.name.trim().lowercase() }.toMutableMap()
+        var changed = 0
         for (line in lines) {
-            if (!seen.add(line.name.trim().lowercase())) continue
-            if (insert(line.name, formatQuantity(line), aisleOf(line))) added++
+            val key = line.name.trim().lowercase()
+            val existing = byName[key]
+            if (existing == null) {
+                if (insert(line.name, formatQuantity(line), aisleOf(line))) {
+                    changed++
+                    byName[key] = dao.getLive().first { it.name.trim().lowercase() == key }
+                }
+                continue
+            }
+            val merged = mergeQuantity(existing.quantity, formatQuantity(line)) ?: continue
+            val updated = existing.copy(quantity = merged, updatedTs = System.currentTimeMillis(), rowVersion = 0)
+            dao.upsert(updated)
+            byName[key] = updated
+            changed++
         }
-        if (added > 0) onLocalMutation()
-        return added
+        if (changed > 0) onLocalMutation()
+        return changed
     }
 
     suspend fun setChecked(id: String, checked: Boolean) {
@@ -97,6 +110,29 @@ class ShoppingListRepository(
         )
         return true
     }
+}
+
+/**
+ * Sums two list quantities such as "2 tbsp" and "1 tbsp" -> "3 tbsp". Returns null when they cannot
+ * be added: either is blank or not a number, or the units differ ("clove" and "cloves" count as one).
+ */
+internal fun mergeQuantity(existing: String, incoming: String): String? {
+    val a = parseQuantity(existing) ?: return null
+    val b = parseQuantity(incoming) ?: return null
+    if (a.unit.lowercase().removeSuffix("s") != b.unit.lowercase().removeSuffix("s")) return null
+    val unit = if (b.unit.length > a.unit.length) b.unit else a.unit
+    val total = a.amount + b.amount
+    val amount = if (total == total.toLong().toDouble()) total.toLong().toString() else total.toString()
+    return if (unit.isEmpty()) amount else "$amount $unit"
+}
+
+private class Qty(val amount: Double, val unit: String)
+
+private fun parseQuantity(text: String): Qty? {
+    val trimmed = text.trim()
+    if (trimmed.isEmpty()) return null
+    val amount = trimmed.substringBefore(' ').toDoubleOrNull() ?: return null
+    return Qty(amount, trimmed.substringAfter(' ', "").trim())
 }
 
 internal fun formatQuantity(line: LineItemDto): String {
