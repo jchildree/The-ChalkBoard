@@ -4,7 +4,7 @@
 
 **The Chalkboard** is an active family-organization app for keeping household life in one place. The project includes a native Android app, a Go/PostgreSQL API, a self-hosted Docker Compose deployment, and an iOS client effort.
 
-> **Project status (November 6, 2026):** Android is the primary client and the backend has substantial feature implementations. The latest backend GitHub Actions run on `main` is [passing](https://github.com/jchildree/The-ChalkBoard/actions/runs/42284416940). That workflow checks the backend only; it does not validate Android or iOS. The iOS client has **not yet been verified with a macOS/Xcode build**.
+> **Project status:** Android is the primary client and the backend has substantial feature implementations. The backend GitHub Actions workflow (format, vet, build, tests against Postgres) is the CI gate; check its [latest run on `main`](https://github.com/jchildree/The-ChalkBoard/actions/workflows/backend.yml) for current status. That workflow checks the backend only; it does not validate Android or iOS. The iOS client has **not yet been verified with a macOS/Xcode build**.
 
 ## What it does
 
