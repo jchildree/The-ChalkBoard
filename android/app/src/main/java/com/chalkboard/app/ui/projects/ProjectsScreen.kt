@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import com.chalkboard.app.ui.components.ChalkTextButton
 import androidx.compose.ui.text.input.KeyboardType
@@ -190,7 +191,7 @@ fun ProjectsScreen(
                 StepRow(step = step, onToggle = { viewModel.toggleStep(step) })
             }
         }
-        AddRow(placeholder = if (isVacation) "Add an itinerary item" else "Add a step", onAdd = { viewModel.addStep(it) })
+        AddRow(placeholder = if (isVacation) "Add an itinerary item" else "Add a step", onAdd = { text, _ -> viewModel.addStep(text) })
 
         SectionLabel(if (isVacation) "PACKING LIST" else "SUPPLIES")
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -202,7 +203,7 @@ fun ProjectsScreen(
                 )
             }
         }
-        AddRow(placeholder = if (isVacation) "Add a packing item" else "Add a supply", onAdd = { viewModel.addSupply(it, 1) })
+        AddRow(placeholder = if (isVacation) "Add a packing item" else "Add a supply", onAdd = { text, q -> viewModel.addSupply(text, q) }, withQuantity = true)
     }
 }
 
@@ -378,8 +379,9 @@ private fun SupplyRow(supply: ProjectSupplyItem, onPush: () -> Unit, onQuantity:
 }
 
 @Composable
-private fun AddRow(placeholder: String, onAdd: (String) -> Unit) {
+private fun AddRow(placeholder: String, onAdd: (String, Int) -> Unit, withQuantity: Boolean = false) {
     var input by remember { mutableStateOf("") }
+    var qty by remember { mutableStateOf("1") }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
             value = input,
@@ -388,14 +390,25 @@ private fun AddRow(placeholder: String, onAdd: (String) -> Unit) {
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
+        if (withQuantity) {
+            OutlinedTextField(
+                value = qty,
+                onValueChange = { v -> qty = v.filter { it.isDigit() }.take(4) },
+                label = { Text("Qty") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.width(80.dp),
+            )
+        }
         Box(
             modifier = Modifier
                 .heightIn(min = MinTapTarget)
                 .clip(RoundedCornerShape(22.dp))
                 .background(ChalkPurpleMid)
                 .clickable {
-                    onAdd(input)
+                    onAdd(input, (qty.toIntOrNull() ?: 1).coerceAtLeast(1))
                     input = ""
+                    qty = "1"
                 }
                 .padding(horizontal = 20.dp),
             contentAlignment = Alignment.Center,
