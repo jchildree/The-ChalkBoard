@@ -35,6 +35,10 @@ import com.chalkboard.app.data.health.WeightPendingMutationEntity
 import com.chalkboard.app.data.inbox.InboxConverters
 import com.chalkboard.app.data.inbox.PantryDao
 import com.chalkboard.app.data.inbox.PantryItemEntity
+import com.chalkboard.app.data.inbox.DocumentPendingMutationDao
+import com.chalkboard.app.data.inbox.DocumentPendingMutationEntity
+import com.chalkboard.app.data.inbox.DocumentSyncState
+import com.chalkboard.app.data.inbox.DocumentSyncStateDao
 import com.chalkboard.app.data.inbox.PaperDao
 import com.chalkboard.app.data.inbox.PaperEntity
 import com.chalkboard.app.data.inbox.RequestDao
@@ -80,6 +84,8 @@ import com.chalkboard.app.data.tasks.TaskEntity
         RequestEntity::class,
         RequestPendingMutationEntity::class,
         RequestSyncState::class,
+        DocumentPendingMutationEntity::class,
+        DocumentSyncState::class,
         RecipeEntity::class,
         RecipePendingMutationEntity::class,
         RecipeSyncState::class,
@@ -88,6 +94,8 @@ import com.chalkboard.app.data.tasks.TaskEntity
         CalendarPendingMutationEntity::class,
         CalendarSyncState::class,
         TaskEntity::class,
+        com.chalkboard.app.data.tasks.TaskPendingMutationEntity::class,
+        com.chalkboard.app.data.tasks.TaskSyncState::class,
         WeightEntry::class,
         WalkEntry::class,
         WalkPendingMutationEntity::class,
@@ -104,7 +112,7 @@ import com.chalkboard.app.data.tasks.TaskEntity
         ShoppingListItem::class,
         ShoppingListSyncState::class,
     ],
-    version = 20,
+    version = 23,
     exportSchema = false,
 )
 @TypeConverters(InboxConverters::class, CookbookConverters::class)
@@ -118,10 +126,14 @@ abstract class ChalkboardDatabase : RoomDatabase() {
     abstract fun requestDao(): RequestDao
     abstract fun requestPendingMutationDao(): RequestPendingMutationDao
     abstract fun requestSyncStateDao(): RequestSyncStateDao
+    abstract fun documentPendingMutationDao(): DocumentPendingMutationDao
+    abstract fun documentSyncStateDao(): DocumentSyncStateDao
     abstract fun recipeDao(): RecipeDao
     abstract fun recipePendingMutationDao(): RecipePendingMutationDao
     abstract fun recipeSyncStateDao(): RecipeSyncStateDao
     abstract fun taskDao(): TaskDao
+    abstract fun taskPendingMutationDao(): com.chalkboard.app.data.tasks.TaskPendingMutationDao
+    abstract fun taskSyncStateDao(): com.chalkboard.app.data.tasks.TaskSyncStateDao
     abstract fun dinnerPinDao(): DinnerPinDao
     abstract fun calendarEventDao(): CalendarEventDao
     abstract fun calendarPendingMutationDao(): CalendarPendingMutationDao
@@ -163,6 +175,37 @@ abstract class ChalkboardDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_20_21 = object : androidx.room.migration.Migration(20, 21) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `paper_pile` ADD COLUMN `updatedTs` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `paper_pile` ADD COLUMN `deleted` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `paper_pile` ADD COLUMN `rowVersion` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE `paper_pile` SET `updatedTs` = `capturedAt`")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `document_pending_mutations` (`documentId` TEXT NOT NULL, PRIMARY KEY(`documentId`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `documents_sync_state` (`id` INTEGER NOT NULL, `cursor` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+                db.execSQL("INSERT OR IGNORE INTO `document_pending_mutations` (`documentId`) SELECT `id` FROM `paper_pile`")
+            }
+        }
+
+        private val MIGRATION_21_22 = object : androidx.room.migration.Migration(21, 22) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `calendar_events` ADD COLUMN `documentIds` TEXT NOT NULL DEFAULT '[]'")
+                db.execSQL("ALTER TABLE `calendar_events` ADD COLUMN `documentIdsTs` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        private val MIGRATION_22_23 = object : androidx.room.migration.Migration(22, 23) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `tasks` ADD COLUMN `updatedTs` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `tasks` ADD COLUMN `deleted` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `tasks` ADD COLUMN `rowVersion` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE `tasks` SET `updatedTs` = `createdAt`")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `task_pending_mutations` (`taskId` TEXT NOT NULL, PRIMARY KEY(`taskId`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `tasks_sync_state` (`id` INTEGER NOT NULL, `cursor` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+                db.execSQL("INSERT OR IGNORE INTO `task_pending_mutations` (`taskId`) SELECT `id` FROM `tasks`")
+            }
+        }
+
         @Volatile
         private var instance: ChalkboardDatabase? = null
 
@@ -173,7 +216,7 @@ abstract class ChalkboardDatabase : RoomDatabase() {
                     ChalkboardDatabase::class.java,
                     "chalkboard.db",
                 )
-                    .addMigrations(MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20)
+                    .addMigrations(MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23)
                     // Pre-release app: no migration path maintained yet. Drop and
                     // recreate on schema bump; local data is disposable pre-launch.
                     .fallbackToDestructiveMigration()

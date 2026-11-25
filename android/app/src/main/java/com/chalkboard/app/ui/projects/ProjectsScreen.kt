@@ -9,8 +9,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
+import com.chalkboard.app.ui.components.ChalkTextButton
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.TextButton
+import com.chalkboard.app.ui.components.ChalkCheckBox
 import com.chalkboard.app.ui.components.ChalkChipButton
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -186,15 +191,19 @@ fun ProjectsScreen(
                 StepRow(step = step, onToggle = { viewModel.toggleStep(step) })
             }
         }
-        AddRow(placeholder = if (isVacation) "Add an itinerary item" else "Add a step", onAdd = { viewModel.addStep(it) })
+        AddRow(placeholder = if (isVacation) "Add an itinerary item" else "Add a step", onAdd = { text, _ -> viewModel.addStep(text) })
 
         SectionLabel(if (isVacation) "PACKING LIST" else "SUPPLIES")
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             state.supplies.forEach { supply ->
-                SupplyRow(supply = supply, onPush = { viewModel.pushSupplyToGrocery(supply) })
+                SupplyRow(
+                    supply = supply,
+                    onPush = { viewModel.pushSupplyToGrocery(supply) },
+                    onQuantity = { viewModel.setSupplyQuantity(supply, it) },
+                )
             }
         }
-        AddRow(placeholder = if (isVacation) "Add a packing item" else "Add a supply", onAdd = { viewModel.addSupply(it, 1) })
+        AddRow(placeholder = if (isVacation) "Add a packing item" else "Add a supply", onAdd = { text, q -> viewModel.addSupply(text, q) }, withQuantity = true)
     }
 }
 
@@ -275,18 +284,7 @@ private fun StepRow(step: ProjectStep, onToggle: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (step.done) ChalkPurple else ChalkPurpleWash)
-                    .padding(horizontal = 7.dp, vertical = 3.dp),
-            ) {
-                Text(
-                    text = if (step.done) "v" else " ",
-                    color = if (step.done) Color.White else ChalkPurpleText,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
+            ChalkCheckBox(checked = step.done)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = step.name,
@@ -307,8 +305,35 @@ private fun StepRow(step: ProjectStep, onToggle: () -> Unit) {
 }
 
 @Composable
-private fun SupplyRow(supply: ProjectSupplyItem, onPush: () -> Unit) {
+private fun SupplyRow(supply: ProjectSupplyItem, onPush: () -> Unit, onQuantity: (Int) -> Unit) {
     val added = supply.groceryItemId != null
+    var editing by remember { mutableStateOf(false) }
+    if (editing) {
+        var text by remember { mutableStateOf(supply.quantity.toString()) }
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text("Quantity for " + supply.name) },
+            text = {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { input -> text = input.filter { it.isDigit() }.take(6) },
+                    label = { Text("Quantity") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+            },
+            confirmButton = {
+                ChalkTextButton(
+                    onClick = {
+                        editing = false
+                        text.toIntOrNull()?.let(onQuantity)
+                    },
+                    enabled = (text.toIntOrNull() ?: 0) >= 1,
+                ) { Text("Save") }
+            },
+            dismissButton = { ChalkTextButton(onClick = { editing = false }) { Text("Cancel") } },
+        )
+    }
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -328,10 +353,10 @@ private fun SupplyRow(supply: ProjectSupplyItem, onPush: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     color = ChalkInk,
                 )
-                Text(
+                ChalkChipButton(
                     text = "qty ${supply.quantity}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ChalkPurpleText,
+                    onClick = { editing = true },
+                    compact = true,
                 )
             }
             Box(
@@ -354,8 +379,9 @@ private fun SupplyRow(supply: ProjectSupplyItem, onPush: () -> Unit) {
 }
 
 @Composable
-private fun AddRow(placeholder: String, onAdd: (String) -> Unit) {
+private fun AddRow(placeholder: String, onAdd: (String, Int) -> Unit, withQuantity: Boolean = false) {
     var input by remember { mutableStateOf("") }
+    var qty by remember { mutableStateOf("1") }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
             value = input,
@@ -364,14 +390,25 @@ private fun AddRow(placeholder: String, onAdd: (String) -> Unit) {
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
+        if (withQuantity) {
+            OutlinedTextField(
+                value = qty,
+                onValueChange = { v -> qty = v.filter { it.isDigit() }.take(4) },
+                label = { Text("Qty") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.width(80.dp),
+            )
+        }
         Box(
             modifier = Modifier
                 .heightIn(min = MinTapTarget)
                 .clip(RoundedCornerShape(22.dp))
                 .background(ChalkPurpleMid)
                 .clickable {
-                    onAdd(input)
+                    onAdd(input, (qty.toIntOrNull() ?: 1).coerceAtLeast(1))
                     input = ""
+                    qty = "1"
                 }
                 .padding(horizontal = 20.dp),
             contentAlignment = Alignment.Center,

@@ -2,6 +2,7 @@ package syncengine
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 
 	"github.com/jackc/pgx/v5"
@@ -41,7 +42,7 @@ func (s *Store) UpsertGoogleEvents(ctx context.Context, householdID string, now 
 				e.EndsAt, now, 0, now,
 				"normal", now, false, now,
 				"", now, "", now,
-				"", now, false, now,
+				"", now, "[]", 0, false, now,
 				false, now,
 			); err != nil {
 				return err
@@ -93,11 +94,23 @@ type CalendarEvent struct {
 	DriverTs        int64  `json:"driver_ts"`
 	PrepNotes       string `json:"prep_notes"`
 	PrepNotesTs     int64  `json:"prep_notes_ts"`
+	DocumentIDs     string `json:"document_ids"`
+	DocumentIDsTs   int64  `json:"document_ids_ts"`
 	AutoShifted     bool   `json:"auto_shifted"`
 	AutoShiftedTs   int64  `json:"auto_shifted_ts"`
 	Deleted         bool   `json:"deleted"`
 	DeletedTs       int64  `json:"deleted_ts"`
 	RowVersion      int64  `json:"row_version"`
+}
+
+// normalizeDocumentIDs returns s when it is a JSON array of strings, else "[]"
+// (older clients omit the field; garbage must not reach the text column).
+func normalizeDocumentIDs(s string) string {
+	var ids []string
+	if json.Unmarshal([]byte(s), &ids) != nil || ids == nil {
+		return "[]"
+	}
+	return s
 }
 
 // mergeCalendarEvent folds an incoming mutation into a stored row using
@@ -159,6 +172,12 @@ func mergeCalendarEvent(stored, incoming CalendarEvent) (CalendarEvent, bool) {
 	if incoming.PrepNotesTs > stored.PrepNotesTs {
 		merged.PrepNotes = incoming.PrepNotes
 		merged.PrepNotesTs = incoming.PrepNotesTs
+		changed = true
+	}
+
+	if incoming.DocumentIDsTs > stored.DocumentIDsTs {
+		merged.DocumentIDs = incoming.DocumentIDs
+		merged.DocumentIDsTs = incoming.DocumentIDsTs
 		changed = true
 	}
 

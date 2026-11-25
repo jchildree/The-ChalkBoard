@@ -51,33 +51,33 @@ active areas; on collision stop and report.
 
 ### A. Backend: documents sync
 
-- [ ] Migration `0029_documents.sql`: `documents` table (id, household_id, kind, status, title, captured_at, each
+- [x] Migration `0029_documents.sql`: `documents` table (id, household_id, kind, status, title, captured_at, each
   mutable field with `*_ts`, `deleted`, `deleted_ts`, `row_version` sequence), RLS policy and household index,
   mirroring `0011_requests.sql`.
-- [ ] `internal/documents` store and `documents_handlers.go`: `POST /v1/documents/sync` (push changed rows, pull since
+- [x] `internal/documents` store and `documents_handlers.go`: `POST /v1/documents/sync` (push changed rows, pull since
   cursor), same request and response shape as `/v1/requests/sync`. Wire the route in the router.
-- [ ] Integration tests (`documents_sync_integration_test.go`): round trip, per-field LWW merge, soft delete, and a
+- [x] Integration tests (`documents_sync_integration_test.go`): round trip, per-field LWW merge, soft delete, and a
   cross-household read that returns nothing (RLS).
 
 ### B. Android: documents sync
 
-- [ ] Add `updatedTs`/`deleted` to `PaperEntity` and a Room migration; add pending-mutation and sync-state entities and
+- [x] Add `updatedTs`/`deleted` to `PaperEntity` and a Room migration; add pending-mutation and sync-state entities and
   DAOs in `DocumentSync.kt`, copying the `RequestSync.kt` pattern.
-- [ ] Register the entity and DAOs in `ChalkboardDatabase.kt` (bump the version, add the migration, extend the schema
+- [x] Register the entity and DAOs in `ChalkboardDatabase.kt` (bump the version, add the migration, extend the schema
   export check if one exists).
-- [ ] Wire documents into `SyncRepository.kt` (enqueue on capture, confirm and delete; push and pull on the existing
+- [x] Wire documents into `SyncRepository.kt` (enqueue on capture, confirm and delete; push and pull on the existing
   schedule). Map DTOs with the existing converters.
-- [ ] Unit tests: merge policy (newer stamp wins per field), delete tombstone, pending queue drains on success.
+- [x] Unit tests: merge policy (newer stamp wins per field), delete tombstone, pending queue drains on success.
 
 ### C. Linked documents on appointments
 
-- [ ] Migration `0030_event_documents.sql`: add `document_ids` and `document_ids_ts` to `calendar_events`.
-- [ ] `syncengine/calendar.go`: accept and merge the new field with the same per-field rule; extend its test.
-- [ ] Android: add `documentIds` to `CalendarEvent` and `CalendarDtos`, merge in `CalendarMerge.kt`, and a Room
+- [x] Migration `0030_event_documents.sql`: add `document_ids` and `document_ids_ts` to `calendar_events`.
+- [x] `syncengine/calendar.go`: accept and merge the new field with the same per-field rule; extend its test.
+- [x] Android: add `documentIds` to `CalendarEvent` and `CalendarDtos`, merge in `CalendarMerge.kt`, and a Room
   migration for the new column.
-- [ ] `LinkedDocs.kt` plus the appointment detail in `CalendarScreen.kt`: show linked documents (title and kind), an
+- [x] `LinkedDocs.kt` plus the appointment detail in `CalendarScreen.kt`: show linked documents (title and kind), an
   "Add document" picker over confirmed inbox documents, and remove. Drop links whose document is missing.
-- [ ] Unit test: merge keeps the later `document_ids` edit; display drops dangling ids.
+- [x] Unit test: merge keeps the later `document_ids` edit; display drops dangling ids.
 
 ## Verification
 

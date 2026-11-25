@@ -20,6 +20,8 @@ data class CalendarState(
     val driverTs: Long,
     val prepNotes: String,
     val prepNotesTs: Long,
+    val documentIds: String = "[]",
+    val documentIdsTs: Long = 0,
     val autoShifted: Boolean,
     val autoShiftedTs: Long,
     val deleted: Boolean,
@@ -124,6 +126,16 @@ object CalendarMerge {
             prepNotesTs = local.prepNotesTs
         }
 
+        val documentIds: String
+        val documentIdsTs: Long
+        if (server.documentIdsTs > local.documentIdsTs) {
+            documentIds = server.documentIds
+            documentIdsTs = server.documentIdsTs
+        } else {
+            documentIds = local.documentIds
+            documentIdsTs = local.documentIdsTs
+        }
+
         val autoShifted: Boolean
         val autoShiftedTs: Long
         if (server.autoShiftedTs > local.autoShiftedTs) {
@@ -164,6 +176,8 @@ object CalendarMerge {
             driverTs = driverTs,
             prepNotes = prepNotes,
             prepNotesTs = prepNotesTs,
+            documentIds = documentIds,
+            documentIdsTs = documentIdsTs,
             autoShifted = autoShifted,
             autoShiftedTs = autoShiftedTs,
             deleted = deleted,
@@ -184,6 +198,7 @@ object CalendarMerge {
             merged.providerTs <= server.providerTs &&
             merged.driverTs <= server.driverTs &&
             merged.prepNotesTs <= server.prepNotesTs &&
+            merged.documentIdsTs <= server.documentIdsTs &&
             merged.autoShiftedTs <= server.autoShiftedTs &&
             merged.deletedTs <= server.deletedTs
 }

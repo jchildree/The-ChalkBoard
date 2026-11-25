@@ -81,8 +81,8 @@ class ShoppingViewModel(
         _uiState.value = _uiState.value.copy(scale = scale)
     }
 
-    fun addItem(name: String, quantity: String) {
-        viewModelScope.launch { listRepository.add(name, quantity) }
+    fun addItem(name: String, quantity: String, aisle: String = "") {
+        viewModelScope.launch { listRepository.add(name, quantity, aisle) }
     }
 
     fun setChecked(id: String, checked: Boolean) {
@@ -115,6 +115,8 @@ class ShoppingViewModel(
             added += listRepository.addAll(result.ungrouped)
             _uiState.value = _uiState.value.copy(
                 addedNote = if (added == 0) "Everything is already on your list." else "Added $added to your list.",
+                // Clear the result so the same amounts cannot be added twice by a second tap.
+                result = null,
             )
         }
     }

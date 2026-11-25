@@ -31,6 +31,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chalkboard.app.data.tasks.TaskEntity
+import com.chalkboard.app.ui.components.ChalkCheckBox
+import com.chalkboard.app.ui.components.ChalkChipButton
 import com.chalkboard.app.ui.theme.ChalkBorder
 import com.chalkboard.app.ui.theme.ChalkError
 import com.chalkboard.app.ui.theme.ChalkErrorWash
@@ -95,7 +97,14 @@ fun TasksSegment(modifier: Modifier = Modifier) {
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             state.tasks.forEach { task ->
-                TaskRow(task = task, onToggle = { viewModel.toggleDone(task) })
+                TaskRow(
+                    task = task,
+                    onToggle = { viewModel.toggleDone(task) },
+                    onRemove = { viewModel.deleteTask(task) },
+                )
+            }
+            if (state.tasks.any { it.done }) {
+                ChalkChipButton(text = "Clear done", onClick = viewModel::clearDone, compact = true)
             }
         }
     }
@@ -118,7 +127,7 @@ private fun ReminderRow(text: String) {
 }
 
 @Composable
-private fun TaskRow(task: TaskEntity, onToggle: () -> Unit) {
+private fun TaskRow(task: TaskEntity, onToggle: () -> Unit, onRemove: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -133,17 +142,7 @@ private fun TaskRow(task: TaskEntity, onToggle: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(22.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(if (task.done) ChalkPurple else ChalkPurpleWash),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (task.done) {
-                    Text(text = "v", color = Color.White, fontWeight = FontWeight.Bold)
-                }
-            }
+            ChalkCheckBox(checked = task.done)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = task.name,
@@ -160,6 +159,7 @@ private fun TaskRow(task: TaskEntity, onToggle: () -> Unit) {
                 }
             }
             TagPill(task.tag)
+            ChalkChipButton(text = "Remove", onClick = onRemove, compact = true)
         }
     }
 }

@@ -78,6 +78,7 @@ func (s *Server) mountV1(r chi.Router) {
 			r.Post("/calendar/sync", s.handleCalendarSync)
 			r.Post("/projects/sync", s.handleProjectsSync)
 			r.Post("/requests/sync", s.handleRequestsSync)
+			r.Post("/tasks/sync", s.handleTasksSync)
 			r.Post("/health/logs/sync", s.handleHealthLogsSync)
 			r.Post("/health/steps", s.handleHealthStepsUpsert)
 			r.Get("/health/steps", s.handleHealthStepsList)
@@ -88,6 +89,7 @@ func (s *Server) mountV1(r chi.Router) {
 			r.Group(func(r chi.Router) {
 				r.Use(s.requireRole("adult"))
 				r.Post("/recipes/sync", s.handleRecipesSync)
+				r.Post("/documents/sync", s.handleDocumentsSync)
 				r.Post("/recipes/dedup-check", s.handleDedupCheck)
 				r.Post("/recipes/import", s.handleImportRecipe)
 				r.Get("/recipes/community", s.handleListCommunity)

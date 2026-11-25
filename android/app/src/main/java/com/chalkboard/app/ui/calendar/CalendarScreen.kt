@@ -45,6 +45,7 @@ import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chalkboard.app.data.calendar.CalendarEvent
+import com.chalkboard.app.ui.components.ChalkChipButton
 import com.chalkboard.app.ui.components.ChalkTopBar
 import com.chalkboard.app.ui.components.SegmentedControl
 import com.chalkboard.app.ui.mealplan.MealPlanScreen
@@ -109,8 +110,16 @@ fun CalendarScreen(
     val detail = state.events.firstOrNull { it.id == detailId }
     if (detail != null) {
         BackHandler { detailId = null }
+        val documents by viewModel.documents.collectAsState()
         AppointmentDetail(
             event = detail,
+            documents = documents,
+            onLinkedChange = { ids -> viewModel.setLinkedDocuments(detail, ids) },
+            onEdit = { f -> viewModel.editEvent(detail, f) },
+            onDelete = {
+                viewModel.deleteEvent(detail.id)
+                detailId = null
+            },
             onBack = { detailId = null },
             onOpenChalky = onOpenChalky,
             onOpenSettings = onOpenSettings,
@@ -429,7 +438,7 @@ private fun Agenda(events: List<CalendarEvent>, onOpen: (String) -> Unit) {
                 color = ChalkInk,
             )
             dayEvents.forEach { event ->
-                EventRow(event = event, onClick = { if (event.isAppointment) onOpen(event.id) })
+                EventRow(event = event, onClick = { onOpen(event.id) })
             }
         }
     }
@@ -509,6 +518,10 @@ private fun AutoShiftedPill() {
 @Composable
 private fun AppointmentDetail(
     event: CalendarEvent,
+    documents: List<com.chalkboard.app.data.inbox.PaperEntity>,
+    onLinkedChange: (List<String>) -> Unit,
+    onEdit: (EventFields) -> Unit,
+    onDelete: () -> Unit,
     onBack: () -> Unit,
     onOpenChalky: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -529,6 +542,18 @@ private fun AppointmentDetail(
             onOpenSettings = onOpenSettings,
             onLogout = onLogout,
         )
+        var editing by remember { mutableStateOf(false) }
+        var confirmDelete by remember { mutableStateOf(false) }
+        if (editing) {
+            AddEventForm(
+                day = dateOf(event.startsAt),
+                initial = event,
+                onAdd = { title, startsAt, endsAt, priority, _, isAppt, provider, driver, prep ->
+                    onEdit(EventFields(title, startsAt, endsAt, priority, isAppt, provider, driver, prep))
+                    editing = false
+                },
+            )
+        }
         if (event.autoShifted) AutoShiftedPill()
         Text(
             text = "${dateOf(event.startsAt)} - ${timeLabel(event.startsAt)} to ${timeLabel(event.endsAt)}",
@@ -536,9 +561,27 @@ private fun AppointmentDetail(
             color = ChalkPurple,
         )
 
-        DetailField("Provider", event.provider)
-        DetailField("Driver", event.driver)
-        DetailField("Prep notes", event.prepNotes)
+        if (event.isAppointment) {
+            DetailField("Provider", event.provider)
+            DetailField("Driver", event.driver)
+            DetailField("Prep notes", event.prepNotes)
+        }
+        if (event.source != "google") {
+            LinkedDocuments(
+                linkedIds = parseDocumentIds(event.documentIds),
+                documents = documents,
+                onChange = onLinkedChange,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ChalkChipButton(text = if (editing) "Cancel edit" else "Edit", onClick = { editing = !editing }, compact = true)
+                if (confirmDelete) {
+                    ChalkChipButton(text = "Delete for good", onClick = onDelete, compact = true)
+                    ChalkChipButton(text = "Keep", onClick = { confirmDelete = false }, compact = true)
+                } else {
+                    ChalkChipButton(text = "Delete", onClick = { confirmDelete = true }, compact = true)
+                }
+            }
+        }
     }
 }
 
@@ -561,6 +604,7 @@ private fun DetailField(label: String, value: String) {
 @Composable
 private fun AddEventForm(
     day: LocalDate,
+    initial: CalendarEvent? = null,
     onAdd: (
         title: String,
         startsAt: Long,
@@ -573,14 +617,14 @@ private fun AddEventForm(
         prepNotes: String,
     ) -> Unit,
 ) {
-    var title by remember { mutableStateOf("") }
-    var startText by remember { mutableStateOf("09:00") }
-    var endText by remember { mutableStateOf("10:00") }
-    var high by remember { mutableStateOf(false) }
-    var isAppointment by remember { mutableStateOf(false) }
-    var provider by remember { mutableStateOf("") }
-    var driver by remember { mutableStateOf("") }
-    var prep by remember { mutableStateOf("") }
+    var title by remember { mutableStateOf(initial?.title ?: "") }
+    var startText by remember { mutableStateOf(initial?.let { hhmm(it.startsAt) } ?: "09:00") }
+    var endText by remember { mutableStateOf(initial?.let { hhmm(it.endsAt) } ?: "10:00") }
+    var high by remember { mutableStateOf((initial?.priority ?: 0) >= 1) }
+    var isAppointment by remember { mutableStateOf(initial?.isAppointment ?: false) }
+    var provider by remember { mutableStateOf(initial?.provider ?: "") }
+    var driver by remember { mutableStateOf(initial?.driver ?: "") }
+    var prep by remember { mutableStateOf(initial?.prepNotes ?: "") }
 
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -593,7 +637,7 @@ private fun AddEventForm(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                text = "New event on ${day.monthValue}/${day.dayOfMonth}",
+                text = if (initial == null) "New event on ${day.monthValue}/${day.dayOfMonth}" else "Edit event",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = ChalkInk,
             )
@@ -644,7 +688,7 @@ private fun AddEventForm(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "Save event",
+                    text = if (initial == null) "Save event" else "Save changes",
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                     color = if (valid) Color.White else ChalkPurpleText,
                 )
@@ -715,6 +759,11 @@ private fun ToggleRow(label: String, checked: Boolean, onToggle: () -> Unit) {
             color = ChalkInk,
         )
     }
+}
+
+private fun hhmm(epochMillis: Long): String {
+    val t = Instant.ofEpochMilli(epochMillis).atZone(zone).toLocalTime()
+    return "%02d:%02d".format(t.hour, t.minute)
 }
 
 private fun parseTime(text: String): LocalTime? {

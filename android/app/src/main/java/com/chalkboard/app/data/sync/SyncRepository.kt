@@ -35,6 +35,28 @@ import com.chalkboard.app.data.projects.ProjectSupplyItemDto
 import com.chalkboard.app.data.projects.ProjectSyncRequest
 import com.chalkboard.app.data.projects.ProjectSyncState
 import com.chalkboard.app.data.projects.ProjectSyncStateDao
+import com.chalkboard.app.data.inbox.DocumentPendingMutationDao
+import com.chalkboard.app.data.inbox.DocumentPendingMutationEntity
+import com.chalkboard.app.data.inbox.DocumentSyncRequest
+import com.chalkboard.app.data.inbox.DocumentSyncState
+import com.chalkboard.app.data.inbox.DocumentSyncStateDao
+import com.chalkboard.app.data.inbox.PaperDao
+import com.chalkboard.app.data.inbox.PaperEntity
+import com.chalkboard.app.data.inbox.PaperKind
+import com.chalkboard.app.data.inbox.PaperStatus
+import com.chalkboard.app.data.inbox.documentSettled
+import com.chalkboard.app.data.tasks.TaskDao
+import com.chalkboard.app.data.tasks.TaskEntity
+import com.chalkboard.app.data.tasks.TaskPendingMutationDao
+import com.chalkboard.app.data.tasks.TaskPendingMutationEntity
+import com.chalkboard.app.data.tasks.TaskSyncRequest
+import com.chalkboard.app.data.tasks.TaskSyncState
+import com.chalkboard.app.data.tasks.TaskSyncStateDao
+import com.chalkboard.app.data.tasks.mergeIncomingTask
+import com.chalkboard.app.data.tasks.taskSettled
+import com.chalkboard.app.data.tasks.toDto as taskToDto
+import com.chalkboard.app.data.inbox.mergeIncomingDocument
+import com.chalkboard.app.data.inbox.toDto
 import com.chalkboard.app.data.inbox.RequestDao
 import com.chalkboard.app.data.inbox.RequestDto
 import com.chalkboard.app.data.inbox.RequestEntity
@@ -93,6 +115,12 @@ class SyncRepository(
     private val requestDao: RequestDao,
     private val requestPendingDao: RequestPendingMutationDao,
     private val requestSyncStateDao: RequestSyncStateDao,
+    private val paperDao: PaperDao,
+    private val documentPendingDao: DocumentPendingMutationDao,
+    private val documentSyncStateDao: DocumentSyncStateDao,
+    private val taskDao: TaskDao,
+    private val taskPendingDao: TaskPendingMutationDao,
+    private val taskSyncStateDao: TaskSyncStateDao,
     private val allergenPrefs: AllergenPrefs,
     private val allergenPendingDao: AllergenPendingMutationDao,
     private val walkDao: WalkEntryDao,
@@ -109,6 +137,8 @@ class SyncRepository(
         recipePendingDao.clearAll()
         projectPendingDao.clearAll()
         requestPendingDao.clearAll()
+        documentPendingDao.clearAll()
+        taskPendingDao.clearAll()
         walkPendingDao.clearAll()
         weightPendingDao.clearAll()
         syncStateDao.clear()
@@ -116,6 +146,8 @@ class SyncRepository(
         projectSyncStateDao.clear()
         recipeSyncStateDao.clear()
         requestSyncStateDao.clear()
+        documentSyncStateDao.clear()
+        taskSyncStateDao.clear()
         healthLogsSyncStateDao.clear()
         allergenPendingDao.clearAll()
     }
@@ -169,6 +201,8 @@ class SyncRepository(
             null
         }
     }
+
+    suspend fun legacyGroceryItem(id: String): ItemEntity? = itemDao.findById(id)
 
     suspend fun rename(id: String, name: String) {
         val current = itemDao.findById(id) ?: return
@@ -665,6 +699,112 @@ class SyncRepository(
         return true
     }
 
+    suspend fun createDocument(title: String, kind: PaperKind, id: String = UUID.randomUUID().toString()): String {
+        val ts = now()
+        paperDao.upsert(PaperEntity(id = id, kind = kind, status = PaperStatus.DRAFT, title = title, capturedAt = ts, updatedTs = ts))
+        markDocumentPending(id)
+        return id
+    }
+
+    suspend fun confirmDocument(id: String) {
+        val current = paperDao.findById(id) ?: return
+        paperDao.upsert(current.copy(status = PaperStatus.CONFIRMED, updatedTs = now()))
+        markDocumentPending(id)
+    }
+
+    suspend fun deleteDocument(id: String) {
+        val current = paperDao.findById(id) ?: return
+        paperDao.upsert(current.copy(deleted = true, updatedTs = now()))
+        markDocumentPending(id)
+    }
+
+    private suspend fun markDocumentPending(id: String) {
+        documentPendingDao.enqueue(DocumentPendingMutationEntity(id))
+        onLocalMutation()
+    }
+
+    suspend fun syncDocuments(): Boolean {
+        val pendingIds = documentPendingDao.pendingIds()
+        val mutations = pendingIds.mapNotNull { id -> paperDao.findById(id)?.toDto() }
+        val since = documentSyncStateDao.cursor() ?: 0L
+
+        val response = try {
+            val resp = api.syncDocuments(DocumentSyncRequest(since = since, mutations = mutations))
+            if (!resp.isSuccessful) return false
+            resp.body() ?: return false
+        } catch (e: Exception) {
+            return false
+        }
+
+        for (dto in response.documents) {
+            mergeIncomingDocument(paperDao.findById(dto.id), dto)?.let { paperDao.upsert(it) }
+        }
+
+        for (id in pendingIds) {
+            val serverDto = response.documents.firstOrNull { it.id == id } ?: continue
+            val local = paperDao.findById(id) ?: continue
+            if (documentSettled(local, serverDto)) documentPendingDao.clear(id)
+        }
+
+        documentSyncStateDao.save(DocumentSyncState(cursor = response.cursor))
+        return true
+    }
+
+    suspend fun createTask(name: String, id: String = UUID.randomUUID().toString()): String {
+        val ts = now()
+        taskDao.upsert(TaskEntity(id = id, name = name, note = "", tag = "TODAY", done = false, createdAt = ts, updatedTs = ts))
+        markTaskPending(id)
+        return id
+    }
+
+    suspend fun toggleTask(id: String) {
+        val current = taskDao.findById(id) ?: return
+        taskDao.upsert(current.copy(done = !current.done, updatedTs = now()))
+        markTaskPending(id)
+    }
+
+    suspend fun deleteTask(id: String) {
+        val current = taskDao.findById(id) ?: return
+        taskDao.upsert(current.copy(deleted = true, updatedTs = now()))
+        markTaskPending(id)
+    }
+
+    suspend fun clearDoneTasks() {
+        taskDao.doneTasks().forEach { deleteTask(it.id) }
+    }
+
+    private suspend fun markTaskPending(id: String) {
+        taskPendingDao.enqueue(TaskPendingMutationEntity(id))
+        onLocalMutation()
+    }
+
+    suspend fun syncTasks(): Boolean {
+        val pendingIds = taskPendingDao.pendingIds()
+        val mutations = pendingIds.mapNotNull { id -> taskDao.findById(id)?.taskToDto() }
+        val since = taskSyncStateDao.cursor() ?: 0L
+
+        val response = try {
+            val resp = api.syncTasks(TaskSyncRequest(since = since, mutations = mutations))
+            if (!resp.isSuccessful) return false
+            resp.body() ?: return false
+        } catch (e: Exception) {
+            return false
+        }
+
+        for (dto in response.tasks) {
+            mergeIncomingTask(taskDao.findById(dto.id), dto)?.let { taskDao.upsert(it) }
+        }
+
+        for (id in pendingIds) {
+            val serverDto = response.tasks.firstOrNull { it.id == id } ?: continue
+            val local = taskDao.findById(id) ?: continue
+            if (taskSettled(local, serverDto)) taskPendingDao.clear(id)
+        }
+
+        taskSyncStateDao.save(TaskSyncState(cursor = response.cursor))
+        return true
+    }
+
     suspend fun toggleAllergen(allergen: String) {
         allergenPrefs.toggle(allergen, now())
         allergenPendingDao.enqueue()
@@ -820,6 +960,8 @@ private fun CalendarEvent.toState() = CalendarState(
     driverTs = driverTs,
     prepNotes = prepNotes,
     prepNotesTs = prepNotesTs,
+    documentIds = documentIds,
+    documentIdsTs = documentIdsTs,
     autoShifted = autoShifted,
     autoShiftedTs = autoShiftedTs,
     deleted = deleted,
@@ -849,6 +991,8 @@ private fun CalendarEventDto.toState() = CalendarState(
     driverTs = driverTs,
     prepNotes = prepNotes,
     prepNotesTs = prepNotesTs,
+    documentIds = documentIds,
+    documentIdsTs = documentIdsTs,
     autoShifted = autoShifted,
     autoShiftedTs = autoShiftedTs,
     deleted = deleted,
@@ -878,6 +1022,8 @@ private fun CalendarState.toEntity() = CalendarEvent(
     driverTs = driverTs,
     prepNotes = prepNotes,
     prepNotesTs = prepNotesTs,
+    documentIds = documentIds,
+    documentIdsTs = documentIdsTs,
     autoShifted = autoShifted,
     autoShiftedTs = autoShiftedTs,
     deleted = deleted,
@@ -907,6 +1053,8 @@ private fun CalendarEvent.toDto() = CalendarEventDto(
     driverTs = driverTs,
     prepNotes = prepNotes,
     prepNotesTs = prepNotesTs,
+    documentIds = documentIds,
+    documentIdsTs = documentIdsTs,
     autoShifted = autoShifted,
     autoShiftedTs = autoShiftedTs,
     deleted = deleted,

@@ -29,6 +29,8 @@ data class CalendarEvent(
     val driverTs: Long,
     val prepNotes: String,
     val prepNotesTs: Long,
+    val documentIds: String = "[]",
+    val documentIdsTs: Long = 0,
     val autoShifted: Boolean,
     val autoShiftedTs: Long,
     val deleted: Boolean,

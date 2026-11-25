@@ -20,6 +20,7 @@ import com.chalkboard.app.data.inbox.RequestStatus
 import com.chalkboard.app.data.inbox.ocr.OcrLineItem
 import com.chalkboard.app.data.inbox.ocr.restockPantry
 import com.chalkboard.app.data.pricing.PricingRepository
+import com.chalkboard.app.data.shopping.ShoppingListRepository
 import com.chalkboard.app.data.sync.SyncRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -42,6 +43,7 @@ class InboxViewModel(
     private val paperDao: PaperDao,
     private val requestDao: RequestDao,
     private val syncRepository: SyncRepository,
+    private val shoppingListRepository: ShoppingListRepository,
     private val pricingRepository: PricingRepository,
     private val authRepository: AuthRepository,
     private val now: () -> Long = { System.currentTimeMillis() },
@@ -160,21 +162,13 @@ class InboxViewModel(
         val trimmed = title.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
-            paperDao.upsert(
-                PaperEntity(
-                    id = UUID.randomUUID().toString(),
-                    kind = kind,
-                    status = PaperStatus.DRAFT,
-                    title = trimmed,
-                    capturedAt = now(),
-                )
-            )
+            syncRepository.createDocument(trimmed, kind)
         }
     }
 
     fun confirmPaper(paper: PaperEntity) {
         viewModelScope.launch {
-            paperDao.upsert(paper.copy(status = PaperStatus.CONFIRMED))
+            syncRepository.confirmDocument(paper.id)
         }
     }
 
@@ -184,7 +178,7 @@ class InboxViewModel(
         if (!inFlightRequests.add(request.id)) return
         viewModelScope.launch {
             try {
-                syncRepository.create(request.text)
+                shoppingListRepository.addOrMerge(request.text, "")
                 syncRepository.setRequestStatus(request.id, RequestStatus.APPROVED)
             } finally {
                 inFlightRequests.remove(request.id)
@@ -203,7 +197,7 @@ class InboxViewModel(
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as ChalkboardApp
                 val db = app.database
-                InboxViewModel(db.pantryDao(), db.paperDao(), db.requestDao(), app.syncRepository, app.pricingRepository, app.authRepository)
+                InboxViewModel(db.pantryDao(), db.paperDao(), db.requestDao(), app.syncRepository, app.shoppingListRepository, app.pricingRepository, app.authRepository)
             }
         }
     }

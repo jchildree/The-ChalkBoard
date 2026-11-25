@@ -24,6 +24,8 @@ data class CalendarEventDto(
     @SerialName("driver_ts") val driverTs: Long,
     @SerialName("prep_notes") val prepNotes: String,
     @SerialName("prep_notes_ts") val prepNotesTs: Long,
+    @SerialName("document_ids") val documentIds: String,
+    @SerialName("document_ids_ts") val documentIdsTs: Long,
     @SerialName("auto_shifted") val autoShifted: Boolean,
     @SerialName("auto_shifted_ts") val autoShiftedTs: Long,
     @SerialName("deleted") val deleted: Boolean,

@@ -15,6 +15,7 @@ import (
 
 	"github.com/chalkboard/api/internal/auth"
 	"github.com/chalkboard/api/internal/chalky"
+	"github.com/chalkboard/api/internal/documents"
 	"github.com/chalkboard/api/internal/entitlement"
 	"github.com/chalkboard/api/internal/health"
 	"github.com/chalkboard/api/internal/healthlogs"
@@ -28,6 +29,7 @@ import (
 	"github.com/chalkboard/api/internal/shoplist"
 	"github.com/chalkboard/api/internal/shopping"
 	"github.com/chalkboard/api/internal/syncengine"
+	"github.com/chalkboard/api/internal/tasks"
 )
 
 type ctxKey int
@@ -42,6 +44,8 @@ type Server struct {
 	recipes     *recipes.Store
 	shopping    *shopping.Store
 	requests    *requests.Store
+	documents   *documents.Store
+	tasks       *tasks.Store
 	mealPlan    *mealplan.Store
 	shopList    *shoplist.Store
 	prefs       *prefs.Store
@@ -64,6 +68,8 @@ func NewServer(pool *pgxpool.Pool, store *auth.Store, sync *syncengine.Store) *S
 		recipes:     recipes.NewStore(pool),
 		shopping:    shopping.NewStore(pool),
 		requests:    requests.NewStore(pool),
+		documents:   documents.NewStore(pool),
+		tasks:       tasks.NewStore(pool),
 		mealPlan:    mealplan.NewStore(pool),
 		shopList:    shoplist.NewStore(pool),
 		prefs:       prefs.NewStore(pool),

@@ -2,6 +2,8 @@ package com.chalkboard.app.ui.inbox
 
 import com.chalkboard.app.ui.components.ChalkTextButton
 import androidx.compose.foundation.Image
+import androidx.compose.ui.text.style.TextAlign
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -217,67 +219,85 @@ fun InboxScreen(
 
 @Composable
 private fun ShoppingCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = ChalkPurpleWash,
-        border = BorderStroke(1.dp, ChalkBorder),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier
-                .heightIn(min = MinTapTarget)
-                .clickable(onClick = onClick)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = "SHOPPING LIST",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-                color = ChalkPurpleText,
-            )
-            Text(
-                text = "What the house needs",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = ChalkInk,
-            )
-            Text(
-                text = "Tap to open the list",
-                style = MaterialTheme.typography.labelSmall,
-                color = ChalkPurpleText,
-            )
-        }
-    }
+    ArtCard(
+        title = "SHOPPING LIST",
+        headline = "What the house needs",
+        hint = "Tap to open the list",
+        art = R.drawable.card_art_shopping,
+        onClick = onClick,
+        modifier = modifier,
+    )
 }
 
 @Composable
 private fun ProjectCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    ArtCard(
+        title = "FAMILY PROJECT",
+        headline = "Backyard remodel",
+        hint = "Tap to open steps, supplies, and budget",
+        art = R.drawable.card_art_project,
+        onClick = onClick,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun ArtCard(
+    title: String,
+    headline: String,
+    hint: String,
+    @DrawableRes art: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = ChalkPurpleWash,
         border = BorderStroke(1.dp, ChalkBorder),
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .heightIn(min = MinTapTarget)
                 .clickable(onClick = onClick)
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = "FAMILY PROJECT",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-                color = ChalkPurpleText,
-            )
-            Text(
-                text = "Backyard remodel",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = ChalkInk,
-            )
-            Text(
-                text = "Tap to open steps, supplies, and budget",
-                style = MaterialTheme.typography.labelSmall,
-                color = ChalkPurpleText,
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.sp,
+                    ),
+                    color = ChalkPurple,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = headline,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = hint,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurpleText,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Image(
+                painter = painterResource(art),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(width = 104.dp, height = 92.dp)
+                    .clip(RoundedCornerShape(50)),
             )
         }
     }

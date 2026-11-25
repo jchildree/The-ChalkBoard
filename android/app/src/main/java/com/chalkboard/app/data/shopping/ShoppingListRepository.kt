@@ -12,20 +12,57 @@ class ShoppingListRepository(
     fun observe(): Flow<List<ShoppingListItem>> = dao.observeLive()
 
     suspend fun add(name: String, quantity: String = "", aisle: String = "") {
-        if (insert(name, quantity, aisle)) onLocalMutation()
+        if (insert(name, quantity, aisle) != null) onLocalMutation()
     }
 
-    // Skips names already on the list (case-insensitive) so re-adding a recipe
-    // does not duplicate lines. Returns how many lines were added.
-    suspend fun addAll(lines: List<LineItemDto>, aisleOf: (LineItemDto) -> String = { "" }): Int {
-        val seen = dao.getLive().map { it.name.trim().lowercase() }.toMutableSet()
-        var added = 0
-        for (line in lines) {
-            if (!seen.add(line.name.trim().lowercase())) continue
-            if (insert(line.name, formatQuantity(line), aisleOf(line))) added++
+    // Adds one line, merging into an existing line of the same name. Returns that line's id.
+    suspend fun addOrMerge(name: String, quantity: String, aisle: String = ""): String? {
+        val existing = dao.getLive().firstOrNull { it.name.trim().equals(name.trim(), ignoreCase = true) }
+        if (existing == null) {
+            return insert(name, quantity, aisle)?.also { onLocalMutation() }
         }
-        if (added > 0) onLocalMutation()
-        return added
+        val merged = mergeQuantity(existing.quantity, quantity)
+        if (merged != null) {
+            dao.upsert(existing.copy(quantity = merged, updatedTs = System.currentTimeMillis(), rowVersion = 0))
+            onLocalMutation()
+        }
+        return existing.id
+    }
+
+    // An ingredient already on the list is merged, not repeated: quantities with the same
+    // unit are summed, anything else keeps the existing line. Returns how many lines were
+    // added or updated.
+    suspend fun addAll(lines: List<LineItemDto>, aisleOf: (LineItemDto) -> String = { "" }): Int {
+        val byName = dao.getLive().associateBy { it.name.trim().lowercase() }.toMutableMap()
+        var changed = 0
+        for (line in lines) {
+            val key = line.name.trim().lowercase()
+            val existing = byName[key]
+            if (existing == null) {
+                if (insert(line.name, formatQuantity(line), aisleOf(line)) != null) {
+                    changed++
+                    byName[key] = dao.getLive().first { it.name.trim().lowercase() == key }
+                }
+                continue
+            }
+            val merged = mergeQuantity(existing.quantity, formatQuantity(line)) ?: continue
+            val updated = existing.copy(quantity = merged, updatedTs = System.currentTimeMillis(), rowVersion = 0)
+            dao.upsert(updated)
+            byName[key] = updated
+            changed++
+        }
+        if (changed > 0) onLocalMutation()
+        return changed
+    }
+
+    // Applies a signed change to a line's amount (e.g. a project supply went from 6 to 4: -2).
+    // Skips lines that are gone, have no plain amount, or would drop below 1.
+    suspend fun adjustQuantity(id: String, delta: Int) {
+        val item = dao.get(id)?.takeIf { !it.deleted } ?: return
+        val merged = mergeQuantity(item.quantity, delta.toString()) ?: return
+        if ((merged.substringBefore(' ').toDoubleOrNull() ?: 0.0) < 1.0) return
+        dao.upsert(item.copy(quantity = merged, updatedTs = System.currentTimeMillis(), rowVersion = 0))
+        onLocalMutation()
     }
 
     suspend fun setChecked(id: String, checked: Boolean) {
@@ -80,12 +117,13 @@ class ShoppingListRepository(
         return true
     }
 
-    private suspend fun insert(name: String, quantity: String, aisle: String): Boolean {
+    private suspend fun insert(name: String, quantity: String, aisle: String): String? {
         val clean = name.trim()
-        if (clean.isEmpty()) return false
+        if (clean.isEmpty()) return null
+        val id = UUID.randomUUID().toString()
         dao.upsert(
             ShoppingListItem(
-                id = UUID.randomUUID().toString(),
+                id = id,
                 name = clean,
                 quantity = quantity.trim(),
                 aisle = aisle.trim(),
@@ -95,8 +133,31 @@ class ShoppingListRepository(
                 rowVersion = 0,
             ),
         )
-        return true
+        return id
     }
+}
+
+/**
+ * Sums two list quantities such as "2 tbsp" and "1 tbsp" -> "3 tbsp". Returns null when they cannot
+ * be added: either is blank or not a number, or the units differ ("clove" and "cloves" count as one).
+ */
+internal fun mergeQuantity(existing: String, incoming: String): String? {
+    val a = parseQuantity(existing) ?: return null
+    val b = parseQuantity(incoming) ?: return null
+    if (a.unit.lowercase().removeSuffix("s") != b.unit.lowercase().removeSuffix("s")) return null
+    val unit = if (b.unit.length > a.unit.length) b.unit else a.unit
+    val total = a.amount + b.amount
+    val amount = if (total == total.toLong().toDouble()) total.toLong().toString() else total.toString()
+    return if (unit.isEmpty()) amount else "$amount $unit"
+}
+
+private class Qty(val amount: Double, val unit: String)
+
+private fun parseQuantity(text: String): Qty? {
+    val trimmed = text.trim()
+    if (trimmed.isEmpty()) return null
+    val amount = trimmed.substringBefore(' ').toDoubleOrNull() ?: return null
+    return Qty(amount, trimmed.substringAfter(' ', "").trim())
 }
 
 internal fun formatQuantity(line: LineItemDto): String {

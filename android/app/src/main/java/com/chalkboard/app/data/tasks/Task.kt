@@ -16,19 +16,22 @@ data class TaskEntity(
     val tag: String,
     val done: Boolean,
     val createdAt: Long,
+    val updatedTs: Long = 0,
+    val deleted: Boolean = false,
+    val rowVersion: Long = 0,
 )
 
 @Dao
 interface TaskDao {
-    @Query("SELECT * FROM tasks ORDER BY done, createdAt DESC")
+    @Query("SELECT * FROM tasks WHERE deleted = 0 ORDER BY done, createdAt DESC")
     fun observeAll(): Flow<List<TaskEntity>>
 
-    @Query("SELECT COUNT(*) FROM tasks")
-    suspend fun count(): Int
+    @Query("SELECT * FROM tasks WHERE id = :id")
+    suspend fun findById(id: String): TaskEntity?
+
+    @Query("SELECT * FROM tasks WHERE done = 1 AND deleted = 0")
+    suspend fun doneTasks(): List<TaskEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(task: TaskEntity)
-
-    @Query("DELETE FROM tasks WHERE id = :id")
-    suspend fun delete(id: String)
 }
