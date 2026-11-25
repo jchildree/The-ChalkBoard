@@ -117,6 +117,8 @@ private val kidTabs = setOf(Tab.HOME, Tab.CALENDAR, Tab.HEALTH, Tab.MORE)
 private val moreRoutes = setOf("more", "shopping", "projects", "settings", "family")
 
 // Screens reached from the Cookbook tab keep Cookbook highlighted.
+private val overlayRoutes = setOf("settings", "chalky")
+
 private val cookbookRoutes = setOf("pantry")
 
 @Composable
@@ -129,6 +131,8 @@ fun AppShell(onLogout: () -> Unit) {
     val isAdmin = role == "admin"
 
     fun selectTab(route: String) {
+        // Settings and Chalky open over the current tab; leave them rather than saving them into that tab's state.
+        if (navController.currentBackStackEntry?.destination?.route in overlayRoutes) navController.popBackStack()
         val currentRoute = navController.currentBackStackEntry?.destination?.route
         if (currentRoute == route) {
             navController.navigate(route) {
