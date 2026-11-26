@@ -72,6 +72,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.chalkboard.app.data.cookbook.totalMinutes
 import com.chalkboard.app.data.cookbook.ParsedCookwareDto
 import com.chalkboard.app.data.cookbook.ParsedIngredientDto
 import com.chalkboard.app.data.cookbook.RecipeEntity
@@ -471,7 +472,7 @@ private fun RecipeCard(row: RecipeRow, onClick: () -> Unit) {
                 )
                 val servings = recipeServings(recipe)
                 Text(
-                    text = if (servings > 0) "${recipe.minutes} min - $servings servings" else "${recipe.minutes} min",
+                    text = if (servings > 0) "${recipe.totalMinutes()} min - $servings servings" else "${recipe.totalMinutes()} min",
                     style = MaterialTheme.typography.labelMedium,
                     color = ChalkPurple,
                 )
@@ -550,7 +551,7 @@ internal fun RecipeDetail(
                     color = ChalkInk,
                 )
                 Text(
-                    text = "${recipe.minutes} min - ${row.matched.size}/${recipe.ingredients.size} in pantry",
+                    text = "${recipe.totalMinutes()} min - ${row.matched.size}/${recipe.ingredients.size} in pantry",
                     style = MaterialTheme.typography.labelMedium,
                     color = ChalkPurple,
                 )

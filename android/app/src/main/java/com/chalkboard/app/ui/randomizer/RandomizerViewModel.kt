@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.chalkboard.app.ChalkboardApp
+import com.chalkboard.app.data.cookbook.totalMinutes
 import com.chalkboard.app.data.cookbook.DinnerPin
 import com.chalkboard.app.data.cookbook.DinnerPinDao
 import com.chalkboard.app.data.cookbook.RecipeEntity
@@ -60,7 +61,7 @@ data class SpinOptions(
 private fun RecipeEntity.matches(f: SpinFilters) =
     (f.cuisine == null || cuisine == f.cuisine) &&
         (f.protein == null || protein == f.protein) &&
-        (f.cooktime == null || cooktimeOf(minutes) == f.cooktime)
+        (f.cooktime == null || cooktimeOf(totalMinutes()) == f.cooktime)
 
 class RandomizerViewModel(
     private val syncRepository: SyncRepository,
@@ -96,7 +97,7 @@ class RandomizerViewModel(
     val filters: StateFlow<SpinFilters> = _filters.asStateFlow()
 
     val options: StateFlow<SpinOptions> = recipes.map { all ->
-        val r = all.map { SpinRecipe(it.id, it.cuisine, it.protein, it.minutes) }
+        val r = all.map { SpinRecipe(it.id, it.cuisine, it.protein, it.totalMinutes()) }
         SpinOptions(
             presentCuisines(r).filter { it.isNotBlank() }.sorted(),
             presentProteins(r).filter { it.isNotBlank() }.sorted(),
@@ -106,7 +107,7 @@ class RandomizerViewModel(
 
     val matches: StateFlow<List<WinningRecipe>> = combine(recipes, _filters) { all, f ->
         all.filter { it.matches(f) }.sortedBy { it.title.lowercase() }.map {
-            WinningRecipe(it.id, it.title, it.minutes, it.cuisine, it.protein)
+            WinningRecipe(it.id, it.title, it.totalMinutes(), it.cuisine, it.protein)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -130,14 +131,14 @@ class RandomizerViewModel(
         val pool = recipes.value.filter { it.matches(f) }
         if (pool.isEmpty() || _uiState.value.spinning) return
 
-        val spinRecipes = pool.map { SpinRecipe(it.id, it.cuisine, it.protein, it.minutes) }
+        val spinRecipes = pool.map { SpinRecipe(it.id, it.cuisine, it.protein, it.totalMinutes()) }
         val result = spin(spinRecipes, Random(System.nanoTime())) ?: return
         val winnerEntity = pool.firstOrNull { it.id == result.recipeId }
         val winner = winnerEntity?.let {
             WinningRecipe(
                 id = it.id,
                 title = it.title,
-                minutes = it.minutes,
+                minutes = it.totalMinutes(),
                 cuisine = it.cuisine,
                 protein = it.protein,
             )

@@ -64,3 +64,18 @@ private val DURATION_ONLY_RE = Regex(
 )
 
 private fun isDurationOnly(label: String): Boolean = DURATION_ONLY_RE.matches(label.trim())
+
+/**
+ * Cook time to show for a recipe. A stored value wins; when it is 0, add up the recipe's
+ * timers, and failing that the durations written in the steps ("10 minutes", "1 hour").
+ * Rounds up to whole minutes; 0 when nothing is found.
+ */
+fun RecipeEntity.totalMinutes(): Int {
+    if (minutes > 0) return minutes
+    val timerSeconds = parsed?.timers.orEmpty().sumOf { it.seconds }.toLong()
+    val seconds = if (timerSeconds > 0) timerSeconds else {
+        val stepText = parsed?.steps?.takeIf { it.isNotEmpty() } ?: steps
+        stepText.sumOf { step -> extractTimers(step).sumOf { it.seconds } }
+    }
+    return ((seconds + 59) / 60).toInt()
+}
