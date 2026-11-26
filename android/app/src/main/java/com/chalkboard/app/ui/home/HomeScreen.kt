@@ -156,13 +156,13 @@ fun HomeScreen(
 
 @Composable
 private fun TonightCard(dinner: TonightDinner?, onViewRecipe: (String) -> Unit, onSwap: () -> Unit, modifier: Modifier = Modifier) {
-    val title = dinner?.title ?: "One-Pan Lemon Chicken"
+    val title = dinner?.title ?: "Nothing picked yet"
     val subtitle = if (dinner != null) {
         val allergenNote = if (dinner.allergens.isEmpty()) "allergen-free"
         else "contains ${dinner.allergens.joinToString(", ")}"
         "${dinner.matchPercent}% pantry match - ${dinner.minutes} min - $allergenNote"
     } else {
-        "92% pantry match - 30 min - peanut-safe for Noah"
+        "Spin for a recipe, or pin one in the Cookbook"
     }
     Box(
         modifier = modifier
@@ -192,16 +192,18 @@ private fun TonightCard(dinner: TonightDinner?, onViewRecipe: (String) -> Unit, 
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 PillButton(
-                    text = "View recipe",
+                    text = if (dinner != null) "View recipe" else "Pick a dinner",
                     filled = true,
-                    onClick = { dinner?.recipeId?.let(onViewRecipe) },
+                    onClick = { if (dinner != null) onViewRecipe(dinner.recipeId) else onSwap() },
                     modifier = Modifier.weight(1f),
                 )
-                PillButton(
-                    text = "Swap",
-                    filled = false,
-                    onClick = onSwap,
-                )
+                if (dinner != null) {
+                    PillButton(
+                        text = "Swap",
+                        filled = false,
+                        onClick = onSwap,
+                    )
+                }
             }
         }
     }
