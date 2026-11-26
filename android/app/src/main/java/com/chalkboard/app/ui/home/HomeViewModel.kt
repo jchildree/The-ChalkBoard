@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.chalkboard.app.ChalkboardApp
+import com.chalkboard.app.data.cookbook.totalMinutes
 import com.chalkboard.app.data.cookbook.DinnerPinDao
 import com.chalkboard.app.data.cookbook.RecipeDao
 import com.chalkboard.app.data.cookbook.pantryMatch
@@ -73,7 +74,7 @@ class HomeViewModel(
         val matched = pantryMatch(recipe.ingredients, pantry.map { it.name })
         val percent = if (recipe.ingredients.isEmpty()) 0
         else matched.size * 100 / recipe.ingredients.size
-        TonightDinner(recipe.id, recipe.title, recipe.minutes, percent, recipe.allergens)
+        TonightDinner(recipe.id, recipe.title, recipe.totalMinutes(), percent, recipe.allergens)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
