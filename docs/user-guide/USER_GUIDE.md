@@ -192,8 +192,10 @@ Five segments: **Weight**, **Walks**, **Workouts**, **Stats**, **Goals**.
   logged from GPS and counts toward your streak. Allow location permission
   when asked. Walks sync to the server.
 - **Workouts:** pick equipment; the app generates a workout. **Swap**
-  replaces an exercise you dislike. Workouts are generated on the device,
-  not stored.
+  replaces an exercise you dislike. The generated workout is not stored.
+  **Workout log** records workouts you did: name, minutes and notes, then
+  **Add workout**. Each entry has **Edit** and **Delete**. The log syncs to
+  the server.
 - **Stats:** steps and totals. **Refresh** pulls the latest.
 - **Goals:** **[Coming soon]** The tab says "Goals coming soon."
 

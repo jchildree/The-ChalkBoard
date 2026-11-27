@@ -11,6 +11,7 @@ import com.chalkboard.app.data.billing.EntitlementRepository
 import com.chalkboard.app.data.cookbook.RecipeSeedLoader
 import com.chalkboard.app.data.cookbook.allergen.AllergenPrefs
 import com.chalkboard.app.data.mealplan.MealPlanRepository
+import com.chalkboard.app.data.health.WorkoutRepository
 import com.chalkboard.app.data.shopping.ShoppingListRepository
 import com.chalkboard.app.data.pricing.PricingRepository
 import com.chalkboard.app.data.remote.ChalkboardApi
@@ -27,7 +28,10 @@ class ChalkboardApp : Application() {
     val tokenStore: TokenStore by lazy { TokenStore(this) }
     private val lazyCleaner by lazy {
         object : com.chalkboard.app.data.sync.PendingMutationCleaner {
-            override suspend fun clearAllPending() = syncRepository.clearAllPending()
+            override suspend fun clearAllPending() {
+                syncRepository.clearAllPending()
+                workoutRepository.clearLocal()
+            }
         }
     }
     val api: ChalkboardApi by lazy { buildApi(tokenStore, lazyCleaner) }
@@ -49,6 +53,14 @@ class ChalkboardApp : Application() {
         ShoppingListRepository(
             api = api,
             dao = database.shoppingListDao(),
+            onLocalMutation = { SyncWorker.syncNow(this) },
+        )
+    }
+
+    val workoutRepository: WorkoutRepository by lazy {
+        WorkoutRepository(
+            api = api,
+            dao = database.workoutDao(),
             onLocalMutation = { SyncWorker.syncNow(this) },
         )
     }
