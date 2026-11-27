@@ -169,6 +169,9 @@ the phone that started the timer only.
   combines ingredients across recipes, applies your **Scale**,
   and groups by store aisle. Items you already have in the pantry are
   crossed out. "Nothing to buy." means the pantry covers it.
+- **My list:** when you finish shopping, tap **Done shopping - add to
+  pantry**. Every item and quantity moves to the pantry and the list is
+  cleared.
 
 ## 8. Calendar
 

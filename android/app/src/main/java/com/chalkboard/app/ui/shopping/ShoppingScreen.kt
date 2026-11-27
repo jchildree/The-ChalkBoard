@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.height
 import com.chalkboard.app.data.shopping.ShoppingListItem
 import com.chalkboard.app.ui.components.ChalkCheckBox
 import com.chalkboard.app.ui.components.ChalkChipButton
+import com.chalkboard.app.ui.components.PrimaryButton
+import com.chalkboard.app.ui.components.ChalkTextButton
 import com.chalkboard.app.ui.components.ChalkRoundIconButton
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -122,6 +124,7 @@ fun ShoppingScreen(
                     onMove = viewModel::moveItem,
                     onQuantity = viewModel::setQuantity,
                     onClearChecked = viewModel::clearChecked,
+                    onFinish = viewModel::finishShopping,
                 )
                 return@LazyColumn
             }
@@ -392,6 +395,7 @@ private fun LazyListScope.myList(
     onMove: (String, String) -> Unit,
     onQuantity: (String, String) -> Unit,
     onClearChecked: () -> Unit,
+    onFinish: () -> Unit,
 ) {
     item { AddItemRow(onAdd = onAdd) }
 
@@ -435,6 +439,23 @@ private fun LazyListScope.myList(
             }
         }
         items(done, key = { it.id }) { ListItemRow(it, onChecked, onRemove, onMove, onQuantity) }
+    }
+
+    item(key = "finish") { FinishShopping(count = items.size, onConfirm = onFinish) }
+}
+
+@Composable
+private fun FinishShopping(count: Int, onConfirm: () -> Unit) {
+    var asking by remember { mutableStateOf(false) }
+    PrimaryButton(text = "Done shopping - add to pantry", onClick = { asking = true })
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text("Finish this list?") },
+            text = { Text("All $count items and their quantities go into the pantry, and the list is cleared.") },
+            confirmButton = { ChalkTextButton(onClick = { asking = false; onConfirm() }) { Text("Add to pantry") } },
+            dismissButton = { ChalkTextButton(onClick = { asking = false }) { Text("Cancel") } },
+        )
     }
 }
 

@@ -1,6 +1,10 @@
 package com.chalkboard.app.ui.shopping
 
 import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.flow.first
+import java.util.UUID
+import com.chalkboard.app.data.shopping.listToPantry
+import com.chalkboard.app.data.inbox.PantryDao
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
@@ -40,6 +44,7 @@ class ShoppingViewModel(
     private val repository: ShoppingRepository,
     private val listRepository: ShoppingListRepository,
     syncRepository: SyncRepository,
+    private val pantryDao: PantryDao,
 ) : ViewModel() {
 
     val recipes: StateFlow<List<RecipeEntity>> = syncRepository.recipes.stateIn(
@@ -99,6 +104,18 @@ class ShoppingViewModel(
 
     fun removeItem(id: String) {
         viewModelScope.launch { listRepository.remove(id) }
+    }
+
+    // Done shopping: every item and quantity goes into the pantry, then the list is deleted.
+    fun finishShopping() {
+        viewModelScope.launch {
+            val items = listRepository.live()
+            if (items.isEmpty()) return@launch
+            val existing = pantryDao.observeAll().first()
+            listToPantry(existing, items, System.currentTimeMillis()) { UUID.randomUUID().toString() }
+                .forEach { pantryDao.upsert(it) }
+            listRepository.removeAll()
+        }
     }
 
     fun clearChecked() {
@@ -192,6 +209,7 @@ class ShoppingViewModel(
                     ),
                     listRepository = app.shoppingListRepository,
                     syncRepository = app.syncRepository,
+                    pantryDao = app.database.pantryDao(),
                 )
             }
         }
