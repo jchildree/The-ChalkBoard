@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.mealplan
 
+import com.chalkboard.app.data.mealplan.CUSTOM_MEAL_PREFIX
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -81,6 +82,11 @@ class MealPlanViewModel(
 
     fun addEntry(recipeId: String, date: LocalDate, mealType: String) {
         viewModelScope.launch { repo.upsertLocal(newEntry(recipeId, date, mealType)) }
+    }
+
+    fun addCustomEntry(name: String, date: LocalDate, mealType: String) {
+        val trimmed = name.trim()
+        if (trimmed.isNotEmpty()) addEntry(CUSTOM_MEAL_PREFIX + trimmed, date, mealType)
     }
 
     private fun newEntry(recipeId: String, date: LocalDate, mealType: String) = MealPlanEntry(

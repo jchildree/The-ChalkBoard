@@ -36,7 +36,7 @@ fun AcceptInviteScreen(
 
     val codeLocked = prefilledCode.isNotBlank()
 
-    ScreenScaffold(title = "The Chalkboard", scrollable = true) {
+    ScreenScaffold(title = "The Chalkboard") {
         Text(text = "Join a household", style = MaterialTheme.typography.headlineMedium)
 
         Spacer(modifier = Modifier.height(24.dp))

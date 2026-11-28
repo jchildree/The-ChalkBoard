@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -284,14 +284,14 @@ fun ChalkBadge(
 fun ScreenScaffold(
     title: String?,
     modifier: Modifier = Modifier,
-    scrollable: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val base = Modifier
+    // Always scrolls, and stays clear of the status bar, navigation bar and keyboard.
+    val column = Modifier
         .fillMaxSize()
-        .imePadding()
-        .padding(horizontal = 24.dp)
-    val column = if (scrollable) base.verticalScroll(rememberScrollState()) else base
+        .safeDrawingPadding()
+        .verticalScroll(rememberScrollState())
+        .padding(horizontal = 24.dp, vertical = 16.dp)
     Column(
         modifier = modifier.then(column),
         verticalArrangement = Arrangement.Center,

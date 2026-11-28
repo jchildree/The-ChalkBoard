@@ -26,7 +26,7 @@ val StarterStaples: List<Staple> = listOf(
     "Bakery" to listOf("Bread"),
     "Pantry" to listOf(
         "Flour", "Sugar", "Brown sugar", "Rice", "Pasta", "Oats", "Olive oil",
-        "Vegetable oil", "Canned tomatoes", "Chicken broth", "Baking powder", "Baking soda", "Honey",
+        "Vegetable oil", "Canned tomatoes", "Chicken broth", "Beef broth", "Baking powder", "Baking soda", "Honey",
     ),
     "Spices" to listOf("Salt", "Black pepper", "Cinnamon", "Chili powder", "Garlic powder",
         "Italian seasoning", "Oregano", "Parsley"),
