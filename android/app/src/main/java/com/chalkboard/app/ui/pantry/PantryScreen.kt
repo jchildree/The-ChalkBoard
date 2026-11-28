@@ -14,12 +14,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -94,6 +99,17 @@ fun PantryScreen(
     val priceLabels by viewModel.priceLabels.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var showAdd by remember { mutableStateOf(false) }
+    var showStaples by rememberSaveable { mutableStateOf(false) }
+
+    if (showStaples) {
+        StaplesDialog(
+            onDismiss = { showStaples = false },
+            onAdd = {
+                viewModel.addStaples(it)
+                showStaples = false
+            },
+        )
+    }
 
     if (showAdd) {
         AddPantryDialog(
@@ -140,6 +156,7 @@ fun PantryScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = ChalkPurpleText,
             )
+            ChalkChipButton(text = "Add the basics", onClick = { showStaples = true })
         } else if (shown.isEmpty()) {
             Text("No items match.", style = MaterialTheme.typography.bodyMedium, color = ChalkPurpleText)
         }
@@ -242,6 +259,51 @@ private fun PantryRow(item: PantryItemEntity, priceLabel: String?, onChange: (In
             }
         }
     }
+}
+
+@Composable
+private fun StaplesDialog(onDismiss: () -> Unit, onAdd: (List<Staple>) -> Unit) {
+    var picked by rememberSaveable { mutableStateOf(listOf<String>()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("What do you have?") },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                StarterStaples.groupBy { it.category }.forEach { (category, staples) ->
+                    Text(
+                        text = category.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
+                        color = ChalkPurpleText,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                    staples.forEach { staple ->
+                        val checked = staple.name in picked
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = MinTapTarget)
+                                .toggleable(value = checked, role = Role.Checkbox) {
+                                    picked = if (it) picked + staple.name else picked - staple.name
+                                },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Checkbox(checked = checked, onCheckedChange = null)
+                            Text(staple.name, style = MaterialTheme.typography.bodyMedium, color = ChalkInk)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            ChalkTextButton(
+                onClick = { onAdd(StarterStaples.filter { it.name in picked }) },
+                enabled = picked.isNotEmpty(),
+            ) { Text("Add ${picked.size}") }
+        },
+        dismissButton = { ChalkTextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 @Composable

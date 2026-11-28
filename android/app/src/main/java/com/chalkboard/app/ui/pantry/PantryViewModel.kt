@@ -17,6 +17,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+data class Staple(val name: String, val category: String, val quantity: Int = 1)
+
+// Specific names ("Black pepper") so the substring matcher does not count them as bell peppers.
+val StarterStaples: List<Staple> = listOf(
+    "Produce" to listOf("Onions", "Garlic", "Potatoes", "Lemons"),
+    "Dairy" to listOf("Milk", "Butter", "Eggs", "Cheddar cheese"),
+    "Bakery" to listOf("Bread"),
+    "Pantry" to listOf(
+        "Flour", "Sugar", "Brown sugar", "Rice", "Pasta", "Oats", "Olive oil",
+        "Vegetable oil", "Canned tomatoes", "Chicken broth", "Baking powder", "Baking soda",
+    ),
+    "Spices" to listOf("Salt", "Black pepper", "Cinnamon", "Chili powder", "Garlic powder"),
+    "Condiments" to listOf("Ketchup", "Mustard", "Mayonnaise", "Soy sauce", "Vinegar"),
+).flatMap { (category, names) ->
+    // Recipes count eggs without a unit, so one would not cover "2 eggs".
+    names.map { Staple(it, category, if (it == "Eggs") 12 else 1) }
+}
+
 class PantryViewModel(
     private val pantryDao: PantryDao,
     private val pricingRepository: PricingRepository,
@@ -50,6 +68,8 @@ class PantryViewModel(
             )
         }
     }
+
+    fun addStaples(staples: List<Staple>) = staples.forEach { add(it.name, it.category, it.quantity) }
 
     // Zero or less removes the item.
     fun setQuantity(item: PantryItemEntity, quantity: Int) {
