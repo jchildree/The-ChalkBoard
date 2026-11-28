@@ -11,14 +11,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -86,11 +85,10 @@ fun MealPlanScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp),
         ) {
-            Spacer(modifier = Modifier.widthIn(min = 80.dp))
             DAY_LABELS.forEach { label ->
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.titleSmall,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
                 )
@@ -98,20 +96,18 @@ fun MealPlanScreen(
         }
 
         MEAL_TYPES.forEach { mealType ->
+            // Name sits above its row so the seven days get the full width.
+            Text(
+                text = mealType.replaceFirstChar { it.uppercase() },
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = 8.dp, top = 4.dp),
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(horizontal = 4.dp),
             ) {
-                Text(
-                    text = mealType.replaceFirstChar { it.uppercase() },
-                    style = MaterialTheme.typography.labelSmall,
-                    softWrap = false,
-                    maxLines = 1,
-                    modifier = Modifier.widthIn(min = 80.dp),
-                )
                 (0..6).forEach { dayOffset ->
                     val date = state.weekStart.plusDays(dayOffset.toLong())
                     val dateStr = date.format(DATE_FMT)
@@ -124,6 +120,7 @@ fun MealPlanScreen(
                         title = recipe?.title,
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
                             .padding(2.dp),
                         onClick = { pickerTarget = date to mealType },
                         onLongClick = { entry?.let { vm.removeEntry(it.id) } },
@@ -288,8 +285,8 @@ private fun MealCell(
     ) {
         Text(
             text = title ?: "+",
-            style = if (title != null) MaterialTheme.typography.labelSmall else MaterialTheme.typography.titleMedium,
-            maxLines = 2,
+            style = if (title != null) MaterialTheme.typography.labelMedium else MaterialTheme.typography.headlineSmall,
+            maxLines = 5,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
             color = if (title != null) MaterialTheme.colorScheme.onSurface else ChalkPurple,
