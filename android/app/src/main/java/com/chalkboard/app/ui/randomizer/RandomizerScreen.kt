@@ -56,6 +56,7 @@ import com.chalkboard.app.ui.theme.MinTapTarget
 import kotlinx.coroutines.delay
 import kotlin.math.sqrt
 import kotlin.random.Random
+import com.chalkboard.app.ui.theme.ChalkOnPurple
 
 private val cuisineFaces = listOf("Italian", "Mexican", "Thai", "Indian", "American", "Greek")
 private val proteinFaces = listOf("Chicken", "Beef", "Pork", "Tofu", "Fish", "Beans")
@@ -338,7 +339,7 @@ private fun SpinButton(enabled: Boolean, onClick: () -> Unit) {
         Text(
             text = if (enabled) "Spin" else "Spinning...",
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            color = Color.White,
+            color = if (enabled) ChalkOnPurple else Color.White,
         )
     }
 }

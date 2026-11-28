@@ -88,6 +88,7 @@ import com.chalkboard.app.ui.theme.ChalkPurple
 import com.chalkboard.app.ui.theme.ChalkPurpleText
 import com.chalkboard.app.ui.theme.ChalkPurpleWash
 import com.chalkboard.app.ui.theme.MinTapTarget
+import com.chalkboard.app.ui.theme.ChalkOnPurple
 
 @Composable
 fun CookbookScreen(
@@ -331,7 +332,7 @@ fun CookbookScreen(
             Text(
                 text = "Add recipe",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = Color.White,
+                color = ChalkOnPurple,
             )
         }
 
@@ -442,7 +443,7 @@ private fun AllergenChip(label: String, avoided: Boolean, onClick: () -> Unit) {
         Text(
             text = if (avoided) "no $label" else label,
             style = MaterialTheme.typography.labelMedium,
-            color = if (avoided) Color.White else ChalkPurpleText,
+            color = if (avoided) ChalkOnPurple else ChalkPurpleText,
         )
     }
 }
@@ -607,7 +608,7 @@ internal fun RecipeDetail(
             Text(
                 text = if (pinned) "Pinned - tap to remove" else "Pin to dinner",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = if (pinned) ChalkPurpleText else Color.White,
+                color = if (pinned) ChalkPurpleText else ChalkOnPurple,
             )
         }
 
@@ -723,7 +724,7 @@ internal fun RecipeDetail(
             Text(
                 text = if (detailSteps.isEmpty()) "No steps yet" else "Start cooking",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = if (detailSteps.isEmpty()) ChalkPurpleText else Color.White,
+                color = if (detailSteps.isEmpty()) ChalkPurpleText else ChalkOnPurple,
             )
         }
 
@@ -931,7 +932,7 @@ private fun RecipeEditor(
             Text(
                 text = "Save",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = if (title.isBlank()) ChalkPurpleText else Color.White,
+                color = if (title.isBlank()) ChalkPurpleText else ChalkOnPurple,
             )
         }
     }
@@ -1070,7 +1071,7 @@ internal fun CookModeSheet(
                 Text(
                     text = if (safeIndex >= steps.lastIndex) "Finish" else "Next",
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
+                    color = ChalkOnPurple,
                 )
             }
         }
@@ -1178,7 +1179,7 @@ private fun StepTimerSection(
                         Text(
                             text = chipText,
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White,
+                            color = if (isDone) Color.White else if (isActive) ChalkOnPurple else ChalkInk,
                         )
                     }
 
@@ -1195,7 +1196,7 @@ private fun StepTimerSection(
                             Text(
                                 text = "Start",
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White,
+                                color = ChalkOnPurple,
                             )
                         }
                     }

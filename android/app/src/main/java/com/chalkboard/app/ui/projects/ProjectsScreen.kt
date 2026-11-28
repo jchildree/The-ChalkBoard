@@ -52,6 +52,8 @@ import com.chalkboard.app.ui.theme.ChalkPurpleMid
 import com.chalkboard.app.ui.theme.ChalkPurpleText
 import com.chalkboard.app.ui.theme.ChalkPurpleWash
 import com.chalkboard.app.ui.theme.MinTapTarget
+import com.chalkboard.app.ui.theme.ChalkOnPurple
+import com.chalkboard.app.ui.theme.ChalkPurpleDeep
 
 @Composable
 fun ProjectsScreen(
@@ -220,7 +222,7 @@ private fun Header(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(ChalkPurple)
+            .background(ChalkPurpleDeep)
             .padding(20.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -368,7 +370,7 @@ private fun SupplyRow(supply: ProjectSupplyItem, onPush: () -> Unit, onQuantity:
                 Text(
                     text = if (added) "Added" else "Add to groceries",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = if (added) ChalkPurpleText else Color.White,
+                    color = if (added) ChalkPurpleText else ChalkOnPurple,
                 )
             }
         }
@@ -502,7 +504,7 @@ private fun KindChip(text: String, selected: Boolean, onClick: () -> Unit) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = if (selected) Color.White else ChalkPurpleText,
+            color = if (selected) ChalkOnPurple else ChalkPurpleText,
         )
     }
 }

@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.chalkboard.app.ui.theme.ChalkPurple
 import com.chalkboard.app.ui.theme.ChalkPurpleWash
+import com.chalkboard.app.ui.theme.ChalkOnPurple
 
 /** Done marker: a soft rounded box that fills with a chunky round-capped white X when checked. */
 @Composable
@@ -40,8 +41,8 @@ fun ChalkCheckBox(
         if (checked) {
             Canvas(modifier = Modifier.size(12.dp)) {
                 val w = 3.dp.toPx()
-                drawLine(Color.White, Offset(0f, 0f), Offset(size.width, size.height), w, StrokeCap.Round)
-                drawLine(Color.White, Offset(size.width, 0f), Offset(0f, size.height), w, StrokeCap.Round)
+                drawLine(ChalkOnPurple, Offset(0f, 0f), Offset(size.width, size.height), w, StrokeCap.Round)
+                drawLine(ChalkOnPurple, Offset(size.width, 0f), Offset(0f, size.height), w, StrokeCap.Round)
             }
         }
     }

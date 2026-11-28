@@ -14,45 +14,45 @@ import androidx.compose.ui.unit.dp
 
 val MinTapTarget: Dp get() = if (Appearance.largeTargets) 56.dp else 44.dp
 
-private fun lightColors() = lightColorScheme(
+private fun chalkColors(dark: Boolean) = (if (dark) darkColorScheme() else lightColorScheme()).copy(
     primary = ChalkPurple,
-    onPrimary = Color.White,
+    onPrimary = ChalkOnPurple,
     secondary = ChalkPurpleLight,
     onSecondary = Color.White,
     primaryContainer = ChalkPurpleWash,
     onPrimaryContainer = ChalkInk,
     tertiary = ChalkCream,
-    onTertiary = ChalkInk,
-    background = ChalkPurpleWash,
+    onTertiary = Color(0xFF2B1760),
+    background = ChalkPage,
     onBackground = ChalkInk,
     surface = ChalkSurface,
     onSurface = ChalkInk,
     surfaceVariant = ChalkInputBg,
+    surfaceContainerLowest = ChalkSurface,
+    surfaceContainerLow = ChalkSurface,
+    surfaceContainer = ChalkSurface,
+    surfaceContainerHigh = ChalkSurface,
+    surfaceContainerHighest = ChalkInputBg,
     onSurfaceVariant = ChalkPurpleText,
     outline = ChalkInputBorder,
     outlineVariant = ChalkBorder,
     error = ChalkError,
-    onError = Color.White,
+    onError = ChalkSurface,
     errorContainer = ChalkErrorWash,
     onErrorContainer = ChalkError,
 )
 
-private fun darkColors() = darkColorScheme(
-    primary = ChalkPurpleLight,
-    secondary = ChalkPurple,
-    tertiary = ChalkCream,
-    error = ChalkError,
-)
-
 @Composable
 fun ChalkboardTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
+    // Set before anything below reads a color token.
+    val dark = Appearance.isDark(isSystemInDarkTheme())
+    Appearance.dark = dark
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * Appearance.textScale)) {
         MaterialTheme(
-            colorScheme = if (darkTheme) darkColors() else lightColors(),
+            colorScheme = chalkColors(dark),
             typography = ChalkboardTypography,
             shapes = ChalkboardShapes,
             content = content,

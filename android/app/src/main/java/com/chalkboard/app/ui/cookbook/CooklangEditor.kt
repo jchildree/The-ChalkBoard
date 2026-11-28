@@ -21,11 +21,12 @@ import com.chalkboard.app.ui.theme.ChalkInk
 import com.chalkboard.app.ui.theme.ChalkPurple
 import com.chalkboard.app.ui.theme.ChalkPurpleText
 import com.chalkboard.app.ui.theme.ChalkWarn
+import com.chalkboard.app.ui.theme.Appearance
 
-private val IngredientColor = ChalkPurple
-private val CookwareColor = ChalkWarn
-private val TimerColor = Color(0xFF2A8B8B)
-private val MetaColor = ChalkPurpleText
+private val IngredientColor get() = ChalkPurple
+private val CookwareColor get() = ChalkWarn
+private val TimerColor get() = Color(if (Appearance.dark) 0xFF6FD0D0 else 0xFF2A8B8B)
+private val MetaColor get() = ChalkPurpleText
 
 class CooklangVisualTransformation : VisualTransformation {
 

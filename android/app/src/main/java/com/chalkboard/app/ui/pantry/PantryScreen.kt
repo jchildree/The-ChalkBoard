@@ -58,6 +58,7 @@ import com.chalkboard.app.ui.theme.ChalkPurple
 import com.chalkboard.app.ui.theme.ChalkPurpleText
 import com.chalkboard.app.ui.theme.ChalkPurpleWash
 import com.chalkboard.app.ui.theme.MinTapTarget
+import com.chalkboard.app.ui.theme.ChalkOnPurple
 
 // Recipes | Pantry switch shared by the two Cookbook-section screens.
 @Composable
@@ -81,7 +82,7 @@ private fun TabPill(text: String, selected: Boolean, onClick: () -> Unit, modifi
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            color = if (selected) Color.White else ChalkPurple,
+            color = if (selected) ChalkOnPurple else ChalkPurple,
         )
     }
 }

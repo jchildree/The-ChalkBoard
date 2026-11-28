@@ -22,6 +22,7 @@ private object Keys {
     val TEXT_SCALE = floatPreferencesKey("text_scale")
     val HIGH_CONTRAST = booleanPreferencesKey("high_contrast")
     val LARGE_TARGETS = booleanPreferencesKey("large_targets")
+    val THEME_MODE = stringPreferencesKey("theme_mode")
 }
 
 data class AppearanceSettings(
@@ -29,7 +30,12 @@ data class AppearanceSettings(
     val textScale: Float = 1f,
     val highContrast: Boolean = false,
     val largeTargets: Boolean = false,
+    val themeMode: String = THEME_SYSTEM,
 )
+
+const val THEME_SYSTEM = "system"
+const val THEME_LIGHT = "light"
+const val THEME_DARK = "dark"
 
 const val GREETING_NAME = "name"
 const val GREETING_MAMA = "mama"
@@ -67,9 +73,11 @@ class SettingsPrefs(private val context: Context) {
             textScale = it[Keys.TEXT_SCALE] ?: 1f,
             highContrast = it[Keys.HIGH_CONTRAST] ?: false,
             largeTargets = it[Keys.LARGE_TARGETS] ?: false,
+            themeMode = it[Keys.THEME_MODE] ?: THEME_SYSTEM,
         )
     }
 
+    suspend fun setThemeMode(v: String) { context.settingsDataStore.edit { it[Keys.THEME_MODE] = v } }
     suspend fun setHueShift(v: Int) { context.settingsDataStore.edit { it[Keys.HUE_SHIFT] = v } }
     suspend fun setTextScale(v: Float) { context.settingsDataStore.edit { it[Keys.TEXT_SCALE] = v } }
     suspend fun setHighContrast(v: Boolean) { context.settingsDataStore.edit { it[Keys.HIGH_CONTRAST] = v } }

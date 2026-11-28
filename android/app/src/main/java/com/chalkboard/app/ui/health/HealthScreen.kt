@@ -66,6 +66,7 @@ import com.chalkboard.app.ui.theme.ChalkPurpleWash
 import com.chalkboard.app.ui.theme.ChalkSuccess
 import com.chalkboard.app.ui.theme.MinTapTarget
 import kotlin.math.roundToInt
+import com.chalkboard.app.ui.theme.ChalkOnPurple
 
 private const val STEP_GOAL = 8000
 
@@ -473,7 +474,7 @@ private fun WorkoutCard(
                     Text(
                         text = option.name,
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = if (active) Color.White else ChalkPurpleText,
+                        color = if (active) ChalkOnPurple else ChalkPurpleText,
                     )
                 }
             }
@@ -675,7 +676,7 @@ private fun PrimaryButton(label: String, enabled: Boolean = true, onClick: () ->
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            color = if (enabled) Color.White else ChalkPurpleText,
+            color = if (enabled) ChalkOnPurple else ChalkPurpleText,
             textAlign = TextAlign.Center,
         )
     }

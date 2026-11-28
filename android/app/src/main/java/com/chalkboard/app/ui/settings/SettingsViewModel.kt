@@ -78,6 +78,7 @@ class SettingsViewModel(
         initialValue = AppearanceSettings(),
     )
 
+    fun setThemeMode(v: String) { viewModelScope.launch { settingsPrefs.setThemeMode(v) } }
     fun setHueShift(v: Int) { viewModelScope.launch { settingsPrefs.setHueShift(v) } }
     fun setTextScale(v: Float) { viewModelScope.launch { settingsPrefs.setTextScale(v) } }
     fun setHighContrast(v: Boolean) { viewModelScope.launch { settingsPrefs.setHighContrast(v) } }

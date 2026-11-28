@@ -6,6 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import com.chalkboard.app.data.settings.AppearanceSettings
+import com.chalkboard.app.data.settings.THEME_DARK
+import com.chalkboard.app.data.settings.THEME_LIGHT
+import com.chalkboard.app.data.settings.THEME_SYSTEM
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -17,12 +20,21 @@ object Appearance {
     var textScale by mutableFloatStateOf(1f)
     var highContrast by mutableStateOf(false)
     var largeTargets by mutableStateOf(false)
+    var themeMode by mutableStateOf(THEME_SYSTEM)
+    var dark by mutableStateOf(false)
+
+    fun isDark(systemDark: Boolean): Boolean = when (themeMode) {
+        THEME_DARK -> true
+        THEME_LIGHT -> false
+        else -> systemDark
+    }
 
     fun apply(s: AppearanceSettings) {
         hueShift = s.hueShift.toFloat()
         textScale = s.textScale
         highContrast = s.highContrast
         largeTargets = s.largeTargets
+        themeMode = s.themeMode
     }
 }
 

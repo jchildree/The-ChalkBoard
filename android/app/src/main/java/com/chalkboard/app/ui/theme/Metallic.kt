@@ -16,11 +16,15 @@ val ChalkMetalBrush: Brush
 
 // Page behind the content: lavender fading to a deeper purple, never white.
 val ChalkBackdropBrush: Brush
-    get() = Brush.verticalGradient(
-        0.00f to tint(0xFFE9DDF7),
-        0.55f to tint(0xFFCDB3EA),
-        1.00f to tint(0xFF9A6BD9),
-    )
+    get() = if (Appearance.dark) {
+        Brush.verticalGradient(listOf(ChalkPage, ChalkPage))
+    } else {
+        Brush.verticalGradient(
+            0.00f to tint(0xFFE9DDF7),
+            0.55f to tint(0xFFCDB3EA),
+            1.00f to tint(0xFF9A6BD9),
+        )
+    }
 
 val ChalkOnMetal = Color(0xFFFFFFFF)
 val ChalkOnMetalMuted: Color get() = if (Appearance.highContrast) Color.White else tint(0xFFF1E6FA)
