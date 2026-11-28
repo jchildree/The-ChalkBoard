@@ -365,7 +365,7 @@ private fun StickerOption(name: String, @DrawableRes image: Int) {
                     .printBitmap("Chalky $name sticker", bitmap)
             },
             icon = Icons.Filled.Print,
-            compact = true,
+            large = true,
         )
     }
 }
