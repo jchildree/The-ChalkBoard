@@ -131,14 +131,18 @@ internal fun PhotoField(
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             RecipeTile(id = id, title = title, size = 96.dp, imageUrl = imageUrl)
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChalkChipButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    large = true,
                     text = "Choose photo",
                     onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 )
-                ChalkChipButton(text = "Use web link", onClick = { linkOpen = !linkOpen })
+                ChalkChipButton(text = "Use web link", onClick = { linkOpen = !linkOpen }, modifier = Modifier.fillMaxWidth(), large = true)
                 if (imageUrl.isNotEmpty()) {
                     ChalkChipButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        large = true,
                         text = "Remove photo",
                         onClick = {
                             link = ""

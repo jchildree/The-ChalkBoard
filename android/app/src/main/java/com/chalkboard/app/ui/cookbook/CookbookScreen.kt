@@ -290,8 +290,8 @@ fun CookbookScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            ChalkChipButton(text = "Import", onClick = onNavigateImport, compact = true, modifier = Modifier.weight(1f))
-            ChalkChipButton(text = "Dinner spinner", onClick = onOpenRandomizer, compact = true, modifier = Modifier.weight(1.5f))
+            ChalkChipButton(text = "Import", onClick = onNavigateImport, modifier = Modifier.weight(1f), large = true)
+            ChalkChipButton(text = "Dinner spinner", onClick = onOpenRandomizer, modifier = Modifier.weight(1.8f), large = true)
             Box {
                 IconButton(onClick = { showMenu = true }) {
                     Icon(

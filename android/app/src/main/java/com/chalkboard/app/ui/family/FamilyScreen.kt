@@ -89,9 +89,9 @@ fun FamilyScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = ChalkPurpleText,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChalkChipButton(text = "Invite adult", onClick = { vm.createInvite("adult") })
-                ChalkChipButton(text = "Invite kid", onClick = { vm.createInvite("kid") })
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChalkChipButton(text = "Invite adult", onClick = { vm.createInvite("adult") }, modifier = Modifier.weight(1f), large = true)
+                ChalkChipButton(text = "Invite kid", onClick = { vm.createInvite("kid") }, modifier = Modifier.weight(1f), large = true)
             }
 
             if (state.invites.isNotEmpty()) {
@@ -104,9 +104,9 @@ fun FamilyScreen(
                                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                                 color = ChalkInk,
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                ChalkChipButton(text = "Share", onClick = { shareInvite(context, inv.code, inv.role) })
-                                ChalkChipButton(text = "Revoke", onClick = { vm.revokeInvite(inv.id) })
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ChalkChipButton(text = "Share", onClick = { shareInvite(context, inv.code, inv.role) }, modifier = Modifier.weight(1f), large = true)
+                                ChalkChipButton(text = "Revoke", onClick = { vm.revokeInvite(inv.id) }, modifier = Modifier.weight(1f), large = true)
                             }
                         }
                     }

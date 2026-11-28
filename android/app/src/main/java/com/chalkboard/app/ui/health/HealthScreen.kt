@@ -367,13 +367,13 @@ private fun WorkoutLogCard(
             )
         }
         entries.forEach { entry ->
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = MinTapTarget),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column {
                     Text(
                         text = entry.name,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
@@ -384,9 +384,10 @@ private fun WorkoutLogCard(
                         .joinToString(" - ")
                     Text(text = detail, style = MaterialTheme.typography.labelSmall, color = ChalkPurpleText)
                 }
-                ChalkChipButton(text = "Edit", onClick = { editing = entry }, compact = true)
-                Spacer(modifier = Modifier.size(6.dp))
-                ChalkChipButton(text = "Delete", onClick = { onRemove(entry.id) }, compact = true)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChalkChipButton(text = "Edit", onClick = { editing = entry }, modifier = Modifier.weight(1f), large = true)
+                    ChalkChipButton(text = "Delete", onClick = { onRemove(entry.id) }, modifier = Modifier.weight(1f), large = true)
+                }
             }
         }
         NumberInput(value = name, onChange = { name = it }, placeholder = "Workout (e.g. Run, Yoga)", keyboardType = KeyboardType.Text)

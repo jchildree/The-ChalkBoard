@@ -144,11 +144,15 @@ fun MealPlanScreen(
                 text = "Spin dinners",
                 onClick = { vm.spinDinners(state.weekStart) },
                 icon = Icons.Filled.Casino,
+                modifier = Modifier.weight(1f),
+                large = true,
             )
             ChalkChipButton(
                 text = "Clear week",
                 onClick = { confirmClear = true },
                 enabled = weekHasMeals,
+                modifier = Modifier.weight(1f),
+                large = true,
             )
         }
         Button(
@@ -339,11 +343,11 @@ private fun RecipePickerSheet(
         )
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
-            ChalkChipButton(text = "Spin for me", onClick = onSpin, icon = Icons.Filled.Casino)
+            ChalkChipButton(text = "Spin for me", onClick = onSpin, icon = Icons.Filled.Casino, modifier = Modifier.weight(1f), large = true)
             if (onRemove != null) {
-                ChalkChipButton(text = "Remove meal", onClick = onRemove)
+                ChalkChipButton(text = "Remove meal", onClick = onRemove, modifier = Modifier.weight(1f), large = true)
             }
         }
         recipes.forEach { recipe ->
