@@ -1,6 +1,7 @@
 
 # The Chalkboard
-<img width="1024" height="559" alt="google-chalkboard" src="https://github.com/user-attachments/assets/a1e518a0-48a8-4feb-8451-1268e1980f61" />
+<img width="1287" height="1222" alt="ChatGPT Image Jul 16, 2026, 09_12_43 PM" src="https://github.com/user-attachments/assets/640a0c05-8a4c-49f9-8401-d36025253112" />
+
 
 **The Chalkboard** is an active family-organization app for keeping household life in one place. The project includes a native Android app, a Go/PostgreSQL API, a self-hosted Docker Compose deployment, and an iOS client effort.
 
