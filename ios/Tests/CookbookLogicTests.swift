@@ -20,11 +20,10 @@ final class CookbookLogicTests: XCTestCase {
         XCTAssertEqual(scaleParsed(parsed, factor: -1), parsed)
     }
 
-    func testPantryMatchSubstringBothDirections() {
-        let matched = pantryMatch(["garlic", "olive oil", "beef"], pantry: ["Garlic", "oil"])
-        XCTAssertTrue(matched.contains("garlic"))
-        XCTAssertTrue(matched.contains("olive oil"))
-        XCTAssertFalse(matched.contains("beef"))
+    func testPantryMatchComparesWholeNames() {
+        let matched = pantryMatch(
+            ["2 cloves garlic", "oil", "peanut butter"], pantry: ["Garlic", "Olive oil", "Butter"])
+        XCTAssertEqual(matched, ["2 cloves garlic", "oil"])
     }
 
     func testPantryMatchIgnoresEmpty() {
