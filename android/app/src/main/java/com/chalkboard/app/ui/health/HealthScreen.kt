@@ -1,6 +1,8 @@
 package com.chalkboard.app.ui.health
 
 import android.Manifest
+import com.chalkboard.app.ui.components.ChalkChipButton
+import com.chalkboard.app.ui.components.ChalkTextButton
 import com.chalkboard.app.ui.components.ChalkTopBar
 import com.chalkboard.app.ui.components.SegmentedControl
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -27,7 +29,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,6 +55,7 @@ import com.chalkboard.app.data.health.Equipment
 import com.chalkboard.app.data.health.Exercise
 import com.chalkboard.app.data.health.Focus
 import com.chalkboard.app.data.health.WeightEntry
+import com.chalkboard.app.data.health.WorkoutEntry
 import com.chalkboard.app.ui.theme.ChalkBorder
 import com.chalkboard.app.ui.theme.ChalkInk
 import com.chalkboard.app.ui.theme.ChalkInputBg
@@ -144,6 +149,12 @@ private fun WorkoutsTabContent(state: HealthUiState, viewModel: HealthViewModel)
         workout = state.workout,
         onSelectEquipment = viewModel::setEquipment,
         onSwap = viewModel::swap,
+    )
+    WorkoutLogCard(
+        entries = state.workoutLog,
+        onAdd = viewModel::addWorkout,
+        onUpdate = viewModel::updateWorkout,
+        onRemove = viewModel::removeWorkout,
     )
 }
 
@@ -323,6 +334,110 @@ private fun WeightCard(weights: List<WeightEntry>, onLog: (Double) -> Unit) {
             },
         )
     }
+}
+
+@Composable
+private fun WorkoutLogCard(
+    entries: List<WorkoutEntry>,
+    onAdd: (String, Int, String) -> Unit,
+    onUpdate: (String, String, Int, String) -> Unit,
+    onRemove: (String) -> Unit,
+) {
+    var name by remember { mutableStateOf("") }
+    var minutes by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf<WorkoutEntry?>(null) }
+    editing?.let { entry ->
+        EditWorkoutDialog(
+            entry = entry,
+            onDismiss = { editing = null },
+            onSave = { newName, newMinutes, newNotes ->
+                editing = null
+                onUpdate(entry.id, newName, newMinutes, newNotes)
+            },
+        )
+    }
+    CardSurface {
+        SectionTitle("Workout log")
+        if (entries.isEmpty()) {
+            Text(
+                text = "No workouts logged yet.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = ChalkPurpleText,
+            )
+        }
+        entries.forEach { entry ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MinTapTarget),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = entry.name,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                        color = ChalkInk,
+                    )
+                    val detail = listOf(entry.day, if (entry.minutes > 0) "${entry.minutes} min" else "", entry.notes)
+                        .filter { it.isNotBlank() }
+                        .joinToString(" - ")
+                    Text(text = detail, style = MaterialTheme.typography.labelSmall, color = ChalkPurpleText)
+                }
+                ChalkChipButton(text = "Edit", onClick = { editing = entry }, compact = true)
+                Spacer(modifier = Modifier.size(6.dp))
+                ChalkChipButton(text = "Delete", onClick = { onRemove(entry.id) }, compact = true)
+            }
+        }
+        NumberInput(value = name, onChange = { name = it }, placeholder = "Workout (e.g. Run, Yoga)", keyboardType = KeyboardType.Text)
+        NumberInput(value = minutes, onChange = { minutes = it.filter { c -> c.isDigit() }.take(4) }, placeholder = "Minutes", keyboardType = KeyboardType.Number)
+        NumberInput(value = notes, onChange = { notes = it }, placeholder = "Notes (optional)", keyboardType = KeyboardType.Text)
+        PrimaryButton(
+            label = "Add workout",
+            enabled = name.isNotBlank(),
+            onClick = {
+                onAdd(name, minutes.toIntOrNull() ?: 0, notes)
+                name = ""
+                minutes = ""
+                notes = ""
+            },
+        )
+    }
+}
+
+@Composable
+private fun EditWorkoutDialog(
+    entry: WorkoutEntry,
+    onDismiss: () -> Unit,
+    onSave: (String, Int, String) -> Unit,
+) {
+    var name by remember { mutableStateOf(entry.name) }
+    var minutes by remember { mutableStateOf(if (entry.minutes > 0) entry.minutes.toString() else "") }
+    var notes by remember { mutableStateOf(entry.notes) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit workout") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Workout") }, singleLine = true)
+                OutlinedTextField(
+                    value = minutes,
+                    onValueChange = { input -> minutes = input.filter { it.isDigit() }.take(4) },
+                    label = { Text("Minutes") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes") })
+            }
+        },
+        confirmButton = {
+            ChalkTextButton(
+                onClick = { onSave(name, minutes.toIntOrNull() ?: 0, notes) },
+                enabled = name.isNotBlank(),
+            ) { Text("Save") }
+        },
+        dismissButton = { ChalkTextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 @Composable
@@ -510,7 +625,12 @@ private fun CareRemindersCard() {
 }
 
 @Composable
-private fun NumberInput(value: String, onChange: (String) -> Unit, placeholder: String) {
+private fun NumberInput(
+    value: String,
+    onChange: (String) -> Unit,
+    placeholder: String,
+    keyboardType: KeyboardType = KeyboardType.Decimal,
+) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -533,7 +653,7 @@ private fun NumberInput(value: String, onChange: (String) -> Unit, placeholder: 
             onValueChange = onChange,
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyMedium.copy(color = ChalkInk),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             modifier = Modifier.fillMaxWidth(),
         )
     }

@@ -17,6 +17,8 @@ import com.chalkboard.app.data.health.WalkEntry
 import com.chalkboard.app.data.health.WalkEntryDao
 import com.chalkboard.app.data.health.WalkGpsTracker
 import com.chalkboard.app.data.health.WalkWeek
+import com.chalkboard.app.data.health.WorkoutEntry
+import com.chalkboard.app.data.health.WorkoutRepository
 import com.chalkboard.app.data.health.WeightEntry
 import com.chalkboard.app.data.health.WeightEntryDao
 import com.chalkboard.app.data.health.currentStreak
@@ -46,6 +48,7 @@ data class HealthUiState(
     val equipment: Equipment = Equipment.NONE,
     val focus: Focus = Focus.FULL_BODY,
     val workout: List<Exercise> = generateWorkout(Equipment.NONE, Focus.FULL_BODY),
+    val workoutLog: List<WorkoutEntry> = emptyList(),
     val today: TodaySteps? = null,
     val healthAvailable: Boolean = false,
     val healthGranted: Boolean = false,
@@ -58,6 +61,7 @@ class HealthViewModel(
     private val walkDao: WalkEntryDao,
     private val api: ChalkboardApi,
     private val syncRepository: SyncRepository,
+    private val workoutRepository: WorkoutRepository,
     val healthConnect: HealthConnectSource,
     locationClient: FusedLocationProviderClient,
 ) : ViewModel() {
@@ -75,9 +79,10 @@ class HealthViewModel(
     val uiState: StateFlow<HealthUiState> = combine(
         weightDao.observeRecent(30),
         walkDao.observeRecent(60),
+        workoutRepository.observeRecent(30),
         combine(equipment, focus, workout) { e, f, w -> Triple(e, f, w) },
         combine(today, available, granted) { t, a, g -> Triple(t, a, g) },
-    ) { weights, walks, efw, tag ->
+    ) { weights, walks, log, efw, tag ->
         val (e, f, w) = efw
         val (t, a, g) = tag
         val today = LocalDate.now(zone)
@@ -92,6 +97,7 @@ class HealthViewModel(
             equipment = e,
             focus = f,
             workout = w,
+            workoutLog = log,
             today = t,
             healthAvailable = a,
             healthGranted = g,
@@ -105,6 +111,19 @@ class HealthViewModel(
     init {
         available.value = healthConnect.isAvailable()
         viewModelScope.launch { granted.value = healthConnect.hasPermissions() }
+    }
+
+    fun addWorkout(name: String, minutes: Int, notes: String) {
+        if (name.isBlank()) return
+        viewModelScope.launch { workoutRepository.add(name, minutes, notes, LocalDate.now(zone).toString()) }
+    }
+
+    fun updateWorkout(id: String, name: String, minutes: Int, notes: String) {
+        viewModelScope.launch { workoutRepository.update(id, name, minutes, notes) }
+    }
+
+    fun removeWorkout(id: String) {
+        viewModelScope.launch { workoutRepository.remove(id) }
     }
 
     fun logWeight(lbs: Double) {
@@ -171,6 +190,7 @@ class HealthViewModel(
                     walkDao = app.database.walkEntryDao(),
                     api = app.api,
                     syncRepository = app.syncRepository,
+                    workoutRepository = app.workoutRepository,
                     healthConnect = HealthConnectSource(app),
                     locationClient = LocationServices.getFusedLocationProviderClient(app),
                 )
