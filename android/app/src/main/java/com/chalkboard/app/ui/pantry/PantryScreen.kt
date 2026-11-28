@@ -101,8 +101,11 @@ fun PantryScreen(
     var showAdd by remember { mutableStateOf(false) }
     var showStaples by rememberSaveable { mutableStateOf(false) }
 
+    val missing = missingStaples(items.map { it.name })
+
     if (showStaples) {
         StaplesDialog(
+            staples = missing,
             onDismiss = { showStaples = false },
             onAdd = {
                 viewModel.addStaples(it)
@@ -150,13 +153,15 @@ fun PantryScreen(
             )
             ChalkChipButton(text = "Add", onClick = { showAdd = true })
         }
+        if (missing.isNotEmpty()) {
+            ChalkChipButton(text = "Add the basics", onClick = { showStaples = true })
+        }
         if (items.isEmpty()) {
             Text(
                 text = "Nothing tracked yet. Add an item, or scan a receipt in Family to stock the pantry.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = ChalkPurpleText,
             )
-            ChalkChipButton(text = "Add the basics", onClick = { showStaples = true })
         } else if (shown.isEmpty()) {
             Text("No items match.", style = MaterialTheme.typography.bodyMedium, color = ChalkPurpleText)
         }
@@ -262,22 +267,24 @@ private fun PantryRow(item: PantryItemEntity, priceLabel: String?, onChange: (In
 }
 
 @Composable
-private fun StaplesDialog(onDismiss: () -> Unit, onAdd: (List<Staple>) -> Unit) {
+private fun StaplesDialog(staples: List<Staple>, onDismiss: () -> Unit, onAdd: (List<Staple>) -> Unit) {
     var picked by rememberSaveable { mutableStateOf(listOf<String>()) }
+    // A sync can add a ticked staple while the dialog is open.
+    val chosen = staples.filter { it.name in picked }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("What do you have?") },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                StarterStaples.groupBy { it.category }.forEach { (category, staples) ->
+                staples.groupBy { it.category }.forEach { (category, rows) ->
                     Text(
                         text = category.uppercase(),
                         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
                         color = ChalkPurpleText,
                         modifier = Modifier.padding(top = 10.dp),
                     )
-                    staples.forEach { staple ->
+                    rows.forEach { staple ->
                         val checked = staple.name in picked
                         Row(
                             modifier = Modifier
@@ -298,9 +305,9 @@ private fun StaplesDialog(onDismiss: () -> Unit, onAdd: (List<Staple>) -> Unit) 
         },
         confirmButton = {
             ChalkTextButton(
-                onClick = { onAdd(StarterStaples.filter { it.name in picked }) },
-                enabled = picked.isNotEmpty(),
-            ) { Text("Add ${picked.size}") }
+                onClick = { onAdd(chosen) },
+                enabled = chosen.isNotEmpty(),
+            ) { Text("Add ${chosen.size}") }
         },
         dismissButton = { ChalkTextButton(onClick = onDismiss) { Text("Cancel") } },
     )

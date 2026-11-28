@@ -35,6 +35,12 @@ val StarterStaples: List<Staple> = listOf(
     names.map { Staple(it, category, if (it == "Eggs") 12 else 1) }
 }
 
+// Exact name only: "peanut butter" must not hide "Butter".
+fun missingStaples(owned: List<String>): List<Staple> {
+    val have = owned.map { it.trim().lowercase() }.toSet()
+    return StarterStaples.filter { it.name.lowercase() !in have }
+}
+
 class PantryViewModel(
     private val pantryDao: PantryDao,
     private val pricingRepository: PricingRepository,

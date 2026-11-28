@@ -16,6 +16,14 @@ class StarterStaplesTest {
     }
 
     @Test
+    fun ownedStaplesAreLeftOutByExactName() {
+        val missing = missingStaples(listOf(" butter ", "Peanut butter", "Oat milk")).map { it.name }
+        assertFalse("Butter" in missing)
+        assertTrue("Milk" in missing)
+        assertEquals(StarterStaples.size - 1, missing.size)
+    }
+
+    @Test
     fun staplesNeverIncludeAlwaysStockedItems() {
         assertFalse(StarterStaples.any { hasEnough(it.name, 0.0, "", emptyList()) })
     }
