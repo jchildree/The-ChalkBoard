@@ -21,6 +21,7 @@ import (
 	"github.com/chalkboard/api/internal/healthlogs"
 	"github.com/chalkboard/api/internal/inbox"
 	"github.com/chalkboard/api/internal/mealplan"
+	"github.com/chalkboard/api/internal/pantry"
 	"github.com/chalkboard/api/internal/prefs"
 	"github.com/chalkboard/api/internal/pricing"
 	"github.com/chalkboard/api/internal/projects"
@@ -30,7 +31,6 @@ import (
 	"github.com/chalkboard/api/internal/shopping"
 	"github.com/chalkboard/api/internal/syncengine"
 	"github.com/chalkboard/api/internal/tasks"
-	"github.com/chalkboard/api/internal/pantry"
 	"github.com/chalkboard/api/internal/workouts"
 )
 
