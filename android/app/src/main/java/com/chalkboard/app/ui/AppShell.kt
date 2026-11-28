@@ -85,9 +85,9 @@ import com.chalkboard.app.ui.theme.ChalkOnMetalMuted
 import com.chalkboard.app.ui.theme.NavLabelStyle
 
 private enum class Tab(val route: String, val label: String, @DrawableRes val icon: Int) {
-    HOME("home", "Home", R.drawable.nav_home),
     INBOX("inbox", "Family", R.drawable.nav_inbox),
     COOKBOOK("cookbook", "Cookbook", R.drawable.nav_cookbook),
+    HOME("home", "Home", R.drawable.nav_home),
     CALENDAR("calendar", "Calendar", R.drawable.nav_calendar),
     HEALTH("health", "Health", R.drawable.nav_health),
     MORE("more", "More", R.drawable.nav_more),
