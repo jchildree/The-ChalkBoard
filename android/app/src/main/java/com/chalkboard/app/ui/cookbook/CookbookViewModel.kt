@@ -28,7 +28,6 @@ import com.chalkboard.app.data.cookbook.allergen.AllergenPrefs
 import com.chalkboard.app.data.cookbook.allergen.allAllergens
 import com.chalkboard.app.data.cookbook.allergen.avoidedInRecipe
 import com.chalkboard.app.data.cookbook.extractTimers
-import com.chalkboard.app.data.cookbook.pantryMatch
 import com.chalkboard.app.data.inbox.PantryDao
 import com.chalkboard.app.data.remote.ChalkboardApi
 import com.chalkboard.app.data.sync.SyncRepository
@@ -47,8 +46,9 @@ import kotlinx.coroutines.launch
 
 data class RecipeRow(
     val recipe: RecipeEntity,
-    val matched: Set<String>,
     val warnings: List<String> = emptyList(),
+    // Pantry name to count, for the per-ingredient check marks.
+    val stock: List<Pair<String, Int>> = emptyList(),
 )
 
 data class CookbookUiState(
@@ -153,9 +153,9 @@ class CookbookViewModel(
         allergenPrefs.avoided,
         allergenPrefs.hideFlagged,
     ) { recipes, pantry, pin, avoided, hideFlagged ->
-        val pantryNames = pantry.map { it.name }
+        val stock = pantry.map { it.name to it.quantity }
         val rows = recipes
-            .map { RecipeRow(it, pantryMatch(it.ingredients, pantryNames), avoidedInRecipe(it.allergens, avoided)) }
+            .map { RecipeRow(it, avoidedInRecipe(it.allergens, avoided), stock) }
             .filterNot { hideFlagged && it.warnings.isNotEmpty() }
         CookbookUiState(
             rows = rows,
