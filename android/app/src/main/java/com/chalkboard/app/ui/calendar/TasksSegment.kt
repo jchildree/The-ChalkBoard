@@ -42,6 +42,7 @@ import com.chalkboard.app.ui.theme.ChalkPurpleText
 import com.chalkboard.app.ui.theme.ChalkPurpleWash
 import com.chalkboard.app.ui.theme.ChalkWarn
 import com.chalkboard.app.ui.theme.MinTapTarget
+import com.chalkboard.app.ui.theme.ChalkOnPurple
 
 @Composable
 fun TasksSegment(modifier: Modifier = Modifier) {
@@ -90,7 +91,7 @@ fun TasksSegment(modifier: Modifier = Modifier) {
                 Text(
                     text = "Add",
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
+                    color = ChalkOnPurple,
                 )
             }
         }

@@ -44,6 +44,7 @@ import com.chalkboard.app.ui.theme.ChalkPurpleMid
 import com.chalkboard.app.ui.theme.ChalkPurpleText
 import com.chalkboard.app.ui.theme.ChalkPurpleWash
 import com.chalkboard.app.ui.theme.MinTapTarget
+import com.chalkboard.app.ui.theme.ChalkOnPurple
 
 @Composable
 fun ChalkyScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
@@ -155,7 +156,7 @@ private fun MessageBubble(message: ChatMessage) {
             Text(
                 text = message.text,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (message.fromUser) Color.White else ChalkInk,
+                color = if (message.fromUser) ChalkOnPurple else ChalkInk,
             )
         }
     }

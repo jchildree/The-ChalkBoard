@@ -56,6 +56,7 @@ import com.chalkboard.app.ui.theme.ChalkPurple
 import com.chalkboard.app.ui.theme.ChalkPurpleText
 import com.chalkboard.app.ui.theme.ChalkPurpleWash
 import com.chalkboard.app.ui.theme.MinTapTarget
+import com.chalkboard.app.ui.theme.ChalkOnPurple
 
 @Composable
 fun ImportRecipeScreen(
@@ -400,7 +401,7 @@ private fun CommunityRecipeCard(
                     Text(
                         text = "Add to My Cookbook",
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = if (isCloneLoading) ChalkPurpleText else Color.White,
+                        color = if (isCloneLoading) ChalkPurpleText else ChalkOnPurple,
                     )
                 }
             }
@@ -453,7 +454,7 @@ private fun PlusUpsellCard(onOpenSettings: () -> Unit) {
                 Text(
                     text = "Upgrade to Plus",
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
+                    color = ChalkOnPurple,
                 )
             }
         }
@@ -496,7 +497,7 @@ private fun FromUrlTab(
             Text(
                 text = if (isLoading) "Importing..." else "Import",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = if (!isLoading && url.isNotBlank()) Color.White else ChalkPurpleText,
+                color = if (!isLoading && url.isNotBlank()) ChalkOnPurple else ChalkPurpleText,
             )
         }
     }
@@ -580,7 +581,7 @@ private fun DedupBottomSheet(
                     Text(
                         text = "Keep mine",
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White,
+                        color = ChalkOnPurple,
                     )
                 }
                 Box(

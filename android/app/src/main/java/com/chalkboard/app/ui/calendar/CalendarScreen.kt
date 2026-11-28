@@ -66,6 +66,8 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Locale
+import com.chalkboard.app.ui.theme.ChalkOnPurple
+import com.chalkboard.app.ui.theme.ChalkSurface
 
 private val zone: ZoneId = ZoneId.systemDefault()
 
@@ -188,7 +190,7 @@ fun CalendarScreen(
                 Text(
                     text = if (showForm) "Close" else "Add event",
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
+                    color = ChalkOnPurple,
                 )
             }
 
@@ -380,7 +382,7 @@ private fun DayCell(
                 Text(
                     text = day.dayOfMonth.toString(),
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (selected) Color.White else ChalkInk,
+                    color = if (selected) ChalkOnPurple else ChalkInk,
                 )
                 Box(
                     modifier = Modifier
@@ -389,7 +391,7 @@ private fun DayCell(
                         .background(
                             when {
                                 !hasEvent -> Color.Transparent
-                                selected -> Color.White
+                                selected -> ChalkOnPurple
                                 else -> ChalkPurple
                             },
                         ),
@@ -510,7 +512,7 @@ private fun AutoShiftedPill() {
         Text(
             text = "AUTO-SHIFTED",
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
-            color = Color.White,
+            color = ChalkSurface,
         )
     }
 }
@@ -694,7 +696,7 @@ private fun AddEventForm(
                 Text(
                     text = if (initial == null) "Save event" else "Save changes",
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = if (valid) Color.White else ChalkPurpleText,
+                    color = if (valid) ChalkOnPurple else ChalkPurpleText,
                 )
             }
         }
@@ -755,7 +757,7 @@ private fun ToggleRow(label: String, checked: Boolean, onToggle: () -> Unit) {
                 .background(if (checked) ChalkPurple else ChalkPurpleWash),
             contentAlignment = Alignment.Center,
         ) {
-            if (checked) Text(text = "x", color = Color.White, fontWeight = FontWeight.Bold)
+            if (checked) Text(text = "x", color = ChalkOnPurple, fontWeight = FontWeight.Bold)
         }
         Text(
             text = label,

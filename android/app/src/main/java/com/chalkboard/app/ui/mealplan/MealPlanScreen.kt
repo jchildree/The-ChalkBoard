@@ -56,6 +56,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import com.chalkboard.app.ui.theme.ChalkSurface
 
 private val MEAL_TYPES = listOf("breakfast", "lunch", "dinner", "snack")
 private val DAY_LABELS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -281,7 +282,7 @@ private fun MealCell(
         modifier = modifier
             .border(1.dp, if (title != null) ChalkPurple.copy(alpha = 0.4f) else ChalkPurple, MaterialTheme.shapes.small)
             .background(
-                if (title != null) Color.White.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.5f),
+                if (title != null) ChalkSurface.copy(alpha = 0.75f) else ChalkSurface.copy(alpha = 0.5f),
                 MaterialTheme.shapes.small,
             )
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)

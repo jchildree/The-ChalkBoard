@@ -64,6 +64,11 @@ import com.chalkboard.app.ui.theme.ChalkPurple
 import com.chalkboard.app.ui.theme.ChalkPurpleText
 import com.chalkboard.app.ui.theme.ChalkPurpleWash
 import com.chalkboard.app.ui.theme.MinTapTarget
+import com.chalkboard.app.data.settings.THEME_DARK
+import com.chalkboard.app.data.settings.THEME_LIGHT
+import com.chalkboard.app.data.settings.THEME_SYSTEM
+import com.chalkboard.app.ui.theme.ChalkOnPurple
+import com.chalkboard.app.ui.theme.ChalkSurface
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -193,6 +198,27 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         Card {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
+                    text = "Light or dark",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(THEME_SYSTEM to "System", THEME_LIGHT to "Light", THEME_DARK to "Dark").forEach { (mode, label) ->
+                        ChalkChipButton(
+                            text = label,
+                            onClick = { viewModel.setThemeMode(mode) },
+                            selected = appearance.themeMode == mode,
+                            modifier = Modifier.weight(1f),
+                            large = true,
+                            compact = true,
+                        )
+                    }
+                }
+            }
+        }
+        Card {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
                     text = "Main color",
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     color = ChalkInk,
@@ -241,7 +267,7 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    listOf(1f to "Default", 1.15f to "Large", 1.3f to "Larger", 1.5f to "Largest").forEach { (scale, label) ->
+                    listOf(0.85f to "Small", 1f to "Default", 1.15f to "Large", 1.3f to "Larger", 1.5f to "Largest").forEach { (scale, label) ->
                         ChalkChipButton(
                             text = label,
                             onClick = { viewModel.setTextScale(scale) },
@@ -341,8 +367,8 @@ private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChang
 @Composable
 private fun chalkSwitchColors() = SwitchDefaults.colors(
     checkedTrackColor = ChalkPurple,
-    checkedThumbColor = Color.White,
-    uncheckedTrackColor = Color.White,
+    checkedThumbColor = ChalkOnPurple,
+    uncheckedTrackColor = ChalkSurface,
     uncheckedThumbColor = ChalkPurple,
     uncheckedBorderColor = ChalkPurple,
 )

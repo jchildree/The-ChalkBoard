@@ -69,6 +69,7 @@ import com.chalkboard.app.ui.theme.MinTapTarget
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.chalkboard.app.ui.theme.ChalkOnPurple
 
 private val scaleSteps = listOf(0.5, 1.0, 1.5, 2.0, 3.0, 4.0)
 
@@ -207,7 +208,7 @@ private fun Pill(label: String, selected: Boolean, modifier: Modifier = Modifier
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            color = if (selected) Color.White else ChalkPurpleText,
+            color = if (selected) ChalkOnPurple else ChalkPurpleText,
         )
     }
 }
@@ -332,7 +333,7 @@ private fun GenerateButton(enabled: Boolean, loading: Boolean, onClick: () -> Un
         Text(
             text = if (loading) "Working..." else "Generate list",
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            color = Color.White,
+            color = if (enabled) ChalkOnPurple else Color.White,
         )
     }
 }

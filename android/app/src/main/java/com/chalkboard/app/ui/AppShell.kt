@@ -31,6 +31,8 @@ import androidx.compose.material3.NavigationBarDefaults
 import com.chalkboard.app.ui.theme.Appearance
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -178,7 +180,7 @@ fun AppShell(onLogout: () -> Unit) {
                     .fillMaxWidth()
                     .windowInsetsPadding(NavigationBarDefaults.windowInsets)
                     .height(96.dp)
-                    .padding(horizontal = 10.dp)
+                    .padding(horizontal = 6.dp)
                     .selectableGroup(),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             ) {
@@ -195,7 +197,9 @@ fun AppShell(onLogout: () -> Unit) {
                         label = {
                             val d = LocalDensity.current
                             CompositionLocalProvider(LocalDensity provides Density(d.density, 1f)) {
-                                Text(tab.label, style = NavLabelStyle.copy(fontSize = 12.sp), maxLines = 1, softWrap = false)
+                                // Long labels borrow the spare width beside short ones instead of clipping.
+                                val size = if (LocalConfiguration.current.screenWidthDp >= 400) 14.sp else 12.5.sp
+                                Text(tab.label, style = NavLabelStyle.copy(fontSize = size), maxLines = 1, softWrap = false, modifier = Modifier.wrapContentWidth(unbounded = true))
                             }
                         },
                         colors = NavigationBarItemDefaults.colors(

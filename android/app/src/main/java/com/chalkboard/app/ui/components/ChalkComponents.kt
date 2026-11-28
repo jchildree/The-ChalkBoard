@@ -46,6 +46,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.chalkboard.app.ui.theme.CaveatDisplay
+import com.chalkboard.app.ui.theme.ChalkSurface
+import com.chalkboard.app.ui.theme.ChalkOnPurple
+import com.chalkboard.app.ui.theme.Appearance
 import com.chalkboard.app.ui.theme.ChalkBorder
 import com.chalkboard.app.ui.theme.ChalkPurple
 import com.chalkboard.app.ui.theme.ChalkPurpleLight
@@ -63,7 +66,7 @@ fun PrimaryButton(
 ) {
     val shape = RoundedCornerShape(28.dp)
     val fill = if (enabled) {
-        Brush.linearGradient(listOf(ChalkPurpleLight, ChalkPurple))
+        Brush.linearGradient(if (Appearance.dark) listOf(ChalkPurple, ChalkPurple) else listOf(ChalkPurpleLight, ChalkPurple))
     } else {
         Brush.linearGradient(listOf(ChalkBorder, ChalkBorder))
     }
@@ -106,12 +109,12 @@ fun ChalkChipButton(
     compact: Boolean = false,
     large: Boolean = false,
 ) {
-    val content = if (onDark || selected) Color.White else ChalkPurple
+    val content = if (onDark) Color.White else if (selected) ChalkOnPurple else ChalkPurple
     Surface(
         onClick = onClick,
         enabled = enabled,
         shape = RoundedCornerShape(22.dp),
-        color = if (selected) ChalkPurple else if (onDark) Color.White.copy(alpha = 0.16f) else Color.White,
+        color = if (selected) ChalkPurple else if (onDark) Color.White.copy(alpha = 0.16f) else ChalkSurface,
         border = BorderStroke(1.5.dp, if (onDark) Color.White else ChalkPurple),
         shadowElevation = if (onDark) 0.dp else 2.dp,
         modifier = modifier.heightIn(min = if (large) 56.dp else MinTapTarget),
@@ -144,7 +147,7 @@ fun ChalkTextButton(
         onClick = onClick,
         enabled = enabled,
         shape = RoundedCornerShape(22.dp),
-        color = Color.White,
+        color = ChalkSurface,
         contentColor = ChalkPurple,
         border = BorderStroke(1.5.dp, ChalkPurple),
         shadowElevation = 2.dp,
@@ -166,7 +169,7 @@ fun ChalkRoundIconButton(icon: ImageVector, description: String, onClick: () -> 
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = Color.White,
+        color = ChalkSurface,
         border = BorderStroke(1.5.dp, ChalkPurple),
         shadowElevation = 2.dp,
         modifier = modifier.size(MinTapTarget),
@@ -182,7 +185,7 @@ fun ChalkCloseButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = Color.White,
+        color = ChalkSurface,
         border = BorderStroke(1.5.dp, ChalkPurple),
         shadowElevation = 2.dp,
         modifier = modifier.size(MinTapTarget),
@@ -327,7 +330,7 @@ fun SegmentedControl(selected: Int, options: List<String>, onSelect: (Int) -> Un
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = if (active) Color.White else ChalkPurpleText,
+                    color = if (active) ChalkOnPurple else ChalkPurpleText,
                 )
             }
         }

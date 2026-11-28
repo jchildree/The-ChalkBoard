@@ -61,6 +61,8 @@ import com.chalkboard.app.ui.theme.ChalkPurpleText
 import com.chalkboard.app.ui.theme.ChalkPurpleWash
 import com.chalkboard.app.ui.theme.MinTapTarget
 import java.time.LocalTime
+import com.chalkboard.app.ui.theme.ChalkPurpleDeep
+import com.chalkboard.app.ui.theme.Appearance
 
 private data class Alert(val title: String, val subtitle: String)
 
@@ -168,7 +170,7 @@ private fun TonightCard(dinner: TonightDinner?, onViewRecipe: (String) -> Unit, 
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(Brush.linearGradient(listOf(ChalkPurpleMid, ChalkPurple)))
+            .background(Brush.linearGradient(listOf(ChalkPurpleMid, ChalkPurpleDeep)))
             .padding(20.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -229,7 +231,7 @@ private fun PillButton(
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = if (filled) ChalkPurpleText else Color.White,
+            color = if (filled) ChalkPurpleDeep else Color.White,
         )
     }
 }
@@ -240,7 +242,7 @@ private fun DinnerSpinnerCard(onClick: () -> Unit, modifier: Modifier = Modifier
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(Brush.linearGradient(listOf(ChalkPurpleMid, ChalkPurple)))
+            .background(Brush.linearGradient(listOf(ChalkPurpleMid, ChalkPurpleDeep)))
             .clickable(onClick = onClick)
             .heightIn(min = MinTapTarget)
             .padding(20.dp),
@@ -257,7 +259,7 @@ private fun DinnerSpinnerCard(onClick: () -> Unit, modifier: Modifier = Modifier
             Icon(
                 imageVector = Icons.Filled.Refresh,
                 contentDescription = null,
-                tint = ChalkPurple,
+                tint = ChalkPurpleDeep,
                 modifier = Modifier.size(32.dp),
             )
         }
@@ -366,7 +368,7 @@ private fun QuickActionButton(
         modifier = modifier
             .heightIn(min = 74.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(Brush.verticalGradient(listOf(ChalkPurpleWash, com.chalkboard.app.ui.theme.tint(0xFFC4AEDB))))
+            .background(Brush.verticalGradient(listOf(ChalkPurpleWash, if (Appearance.dark) ChalkPurpleWash else com.chalkboard.app.ui.theme.tint(0xFFC4AEDB))))
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp, horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
