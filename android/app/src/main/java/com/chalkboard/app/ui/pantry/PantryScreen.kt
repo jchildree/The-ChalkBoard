@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -166,6 +167,36 @@ fun PantryScreen(
 
 @Composable
 private fun PantryRow(item: PantryItemEntity, priceLabel: String?, onChange: (Int) -> Unit) {
+    var editing by remember { mutableStateOf(false) }
+    if (editing) {
+        // Starts empty so typing does not append to the old number.
+        var text by remember { mutableStateOf("") }
+        val entered = text.toIntOrNull() ?: 0
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text("Quantity for ${item.name}") },
+            text = {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { input -> text = input.filter { it.isDigit() }.take(6) },
+                    label = { Text("Quantity (now ${item.quantity})") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+            },
+            confirmButton = {
+                ChalkTextButton(
+                    onClick = {
+                        editing = false
+                        onChange(entered)
+                    },
+                    // 0 would delete the item; that stays on the minus button.
+                    enabled = entered >= 1,
+                ) { Text("Save") }
+            },
+            dismissButton = { ChalkTextButton(onClick = { editing = false }) { Text("Cancel") } },
+        )
+    }
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -190,11 +221,22 @@ private fun PantryRow(item: PantryItemEntity, priceLabel: String?, onChange: (In
             IconButton(onClick = { onChange(item.quantity - 1) }) {
                 Icon(Icons.Default.Remove, contentDescription = "Use one ${item.name}", tint = ChalkPurple)
             }
-            Text(
-                text = "${item.quantity}",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = ChalkInk,
-            )
+            Box(
+                modifier = Modifier
+                    .heightIn(min = MinTapTarget)
+                    .widthIn(min = MinTapTarget)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(ChalkPurpleWash)
+                    .clickable(onClickLabel = "Enter quantity for ${item.name}") { editing = true }
+                    .padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "${item.quantity}",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                )
+            }
             IconButton(onClick = { onChange(item.quantity + 1) }) {
                 Icon(Icons.Default.Add, contentDescription = "Add one ${item.name}", tint = ChalkPurple)
             }
