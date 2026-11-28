@@ -4,6 +4,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.horizontalScroll
 import com.chalkboard.app.ui.components.ChalkChipButton
+import android.graphics.BitmapFactory
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.print.PrintHelper
+import com.chalkboard.app.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -255,6 +265,25 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
         }
 
+        SectionLabel("PRINTABLE STICKERS")
+        Card {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "Print a full-page Chalky on sticker paper, then cut out your own stickers.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurpleText,
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    StickerOption("Classroom", R.drawable.sticker_classroom)
+                    StickerOption("Kitchen", R.drawable.sticker_kitchen)
+                }
+            }
+        }
+
         SectionLabel("PRIVACY")
         Card {
             Text(
@@ -317,3 +346,26 @@ private fun chalkSwitchColors() = SwitchDefaults.colors(
     uncheckedThumbColor = ChalkPurple,
     uncheckedBorderColor = ChalkPurple,
 )
+
+@Composable
+private fun StickerOption(name: String, @DrawableRes image: Int) {
+    val context = LocalContext.current
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Image(
+            painter = painterResource(image),
+            contentDescription = "Chalky in the $name, sticker preview",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(140.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, ChalkBorder, RoundedCornerShape(16.dp)),
+        )
+        ChalkChipButton(
+            text = "Print $name",
+            onClick = {
+                val bitmap = BitmapFactory.decodeResource(context.resources, image)
+                PrintHelper(context).apply { scaleMode = PrintHelper.SCALE_MODE_FIT }
+                    .printBitmap("Chalky $name sticker", bitmap)
+            },
+            icon = Icons.Filled.Print,
+            large = true,
+        )
+    }
+}
