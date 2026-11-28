@@ -33,7 +33,7 @@ fun SignupScreen(
     var password by remember { mutableStateOf("") }
     var validationError by remember { mutableStateOf<String?>(null) }
 
-    ScreenScaffold(title = "The Chalkboard", scrollable = true) {
+    ScreenScaffold(title = "The Chalkboard") {
         Text(text = "Create your household", style = MaterialTheme.typography.headlineMedium)
 
         Spacer(modifier = Modifier.height(24.dp))
