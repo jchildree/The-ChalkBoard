@@ -141,9 +141,9 @@ fun ImportRecipeScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = ChalkInk,
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            com.chalkboard.app.ui.components.ChalkChipButton(text = "Add anyway", onClick = { viewModel.cloneCommunity(s.id, force = true) })
-                            com.chalkboard.app.ui.components.ChalkChipButton(text = "Dismiss", onClick = { viewModel.resetToIdle() })
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            com.chalkboard.app.ui.components.ChalkChipButton(text = "Add anyway", onClick = { viewModel.cloneCommunity(s.id, force = true) }, modifier = Modifier.weight(1f), large = true)
+                            com.chalkboard.app.ui.components.ChalkChipButton(text = "Dismiss", onClick = { viewModel.resetToIdle() }, modifier = Modifier.weight(1f), large = true)
                         }
                     }
                 }

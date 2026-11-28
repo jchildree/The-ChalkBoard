@@ -175,9 +175,14 @@ fun InboxScreen(
         ShoppingCard(onClick = onOpenShopping)
 
         SectionLabel("PAPER PILE - ${state.drafts.size} DRAFTS TO CONFIRM")
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChalkChipButton(text = "Scan", enabled = !scanning, onClick = { pickImage.launch("image/*") }, icon = Icons.Outlined.PhotoCamera)
-            ChalkChipButton(text = "Add", onClick = { showAddPaper = true }, icon = Icons.Outlined.Add)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val half = Modifier.weight(1f)
+            ChalkChipButton(text = "Scan", enabled = !scanning, onClick = { pickImage.launch("image/*") }, icon = Icons.Outlined.PhotoCamera, modifier = half, large = true)
+            ChalkChipButton(text = "Add", onClick = { showAddPaper = true }, icon = Icons.Outlined.Add, modifier = half, large = true)
             if (scanning) {
                 CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
             }
@@ -474,13 +479,9 @@ private fun RequestRow(
                     style = MaterialTheme.typography.labelSmall,
                     color = ChalkPurpleText,
                 )
-            } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChalkTextButton(onClick = onDecline, modifier = Modifier.heightIn(min = MinTapTarget)) {
-                    Text("Decline", color = ChalkPurpleText)
-                }
-                ChalkTextButton(onClick = onApprove, modifier = Modifier.heightIn(min = MinTapTarget)) {
-                    Text("Approve", color = ChalkPurple)
-                }
+            } else Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChalkChipButton(text = "Decline", onClick = onDecline, modifier = Modifier.weight(1f), large = true)
+                ChalkChipButton(text = "Approve", onClick = onApprove, modifier = Modifier.weight(1f), large = true)
             }
         }
     }

@@ -155,20 +155,17 @@ fun ProjectsScreen(
             budgetTotalCents = project.budgetTotalCents,
         )
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            when (project.status) {
-                ProjectsViewModel.STATUS_ARCHIVED ->
-                    ChalkChipButton(text = "Restore", onClick = { viewModel.setStatus(project, ProjectsViewModel.STATUS_ACTIVE) })
-                ProjectsViewModel.STATUS_COMPLETED -> {
-                    ChalkChipButton(text = "Reopen", onClick = { viewModel.setStatus(project, ProjectsViewModel.STATUS_ACTIVE) })
-                    ChalkChipButton(text = "Archive", onClick = { viewModel.setStatus(project, ProjectsViewModel.STATUS_ARCHIVED) })
-                }
-                else -> {
-                    ChalkChipButton(text = "Mark complete", onClick = { viewModel.setStatus(project, ProjectsViewModel.STATUS_COMPLETED) })
-                    ChalkChipButton(text = "Archive", onClick = { viewModel.setStatus(project, ProjectsViewModel.STATUS_ARCHIVED) })
-                }
+        val (statusLabel, nextStatus) = when (project.status) {
+            ProjectsViewModel.STATUS_ARCHIVED -> "Restore" to ProjectsViewModel.STATUS_ACTIVE
+            ProjectsViewModel.STATUS_COMPLETED -> "Reopen" to ProjectsViewModel.STATUS_ACTIVE
+            else -> "Mark complete" to ProjectsViewModel.STATUS_COMPLETED
+        }
+        ChalkChipButton(text = statusLabel, onClick = { viewModel.setStatus(project, nextStatus) }, modifier = Modifier.fillMaxWidth(), large = true)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (project.status != ProjectsViewModel.STATUS_ARCHIVED) {
+                ChalkChipButton(text = "Archive", onClick = { viewModel.setStatus(project, ProjectsViewModel.STATUS_ARCHIVED) }, modifier = Modifier.weight(1f), large = true)
             }
-            ChalkChipButton(text = "Delete", onClick = { confirmDelete = true })
+            ChalkChipButton(text = "Delete", onClick = { confirmDelete = true }, modifier = Modifier.weight(1f), large = true)
         }
         if (confirmDelete) {
             AlertDialog(

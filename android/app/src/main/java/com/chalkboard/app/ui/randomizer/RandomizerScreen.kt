@@ -105,9 +105,9 @@ fun RandomizerScreen(
         val matches by viewModel.matches.collectAsState()
         val pick = filters.pickMode
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChalkChipButton(text = if (pick) "Spin" else "Spin (on)", onClick = { viewModel.setPickMode(false) })
-            ChalkChipButton(text = if (pick) "Pick (on)" else "Pick", onClick = { viewModel.setPickMode(true) })
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChalkChipButton(text = if (pick) "Spin" else "Spin (on)", onClick = { viewModel.setPickMode(false) }, modifier = Modifier.weight(1f), large = true)
+            ChalkChipButton(text = if (pick) "Pick (on)" else "Pick", onClick = { viewModel.setPickMode(true) }, modifier = Modifier.weight(1f), large = true)
         }
 
         Row(
