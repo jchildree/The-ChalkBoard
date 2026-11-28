@@ -139,4 +139,13 @@ private class FakePantryDao(private val names: List<String>) : PantryDao {
     )
     override suspend fun upsert(item: PantryItemEntity) {}
     override suspend fun delete(id: String) {}
+    override suspend fun save(item: PantryItemEntity) {}
+    override suspend fun markDeleted(id: String, now: Long) {}
+    override suspend fun get(id: String): PantryItemEntity? = null
+    override suspend fun getPending(): List<PantryItemEntity> = emptyList()
+    override fun observePendingCount(): Flow<Int> = flowOf(0)
+    override suspend fun cursor(): Long? = null
+    override suspend fun saveState(state: com.chalkboard.app.data.inbox.PantrySyncState) {}
+    override suspend fun clearItems() {}
+    override suspend fun clearState() {}
 }

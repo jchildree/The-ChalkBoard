@@ -109,6 +109,12 @@ class ShoppingListRepository(
         onLocalMutation()
     }
 
+    // On logout: an unsynced row must never upload into the next household.
+    suspend fun clearLocal() {
+        dao.clearItems()
+        dao.clearState()
+    }
+
     suspend fun sync(): Boolean {
         val cursor = dao.cursor() ?: 0L
         // The server sorts items that have no aisle; resend any that slipped through.

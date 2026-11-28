@@ -26,6 +26,10 @@ internal class FakeShoppingListDao : ShoppingListDao {
     override suspend fun upsertAll(items: List<ShoppingListItem>) = items.forEach { upsert(it) }
     override suspend fun cursor(): Long? = null
     override suspend fun saveState(state: ShoppingListSyncState) {}
+    override suspend fun clearItems() {
+        rows.value = emptyMap()
+    }
+    override suspend fun clearState() {}
 }
 
 internal val unusedApi: ChalkboardApi = Proxy.newProxyInstance(
@@ -86,6 +90,13 @@ class ShoppingListRepositoryTest {
         val moved = dao.get(id)!!
         assertEquals("Snacks", moved.aisle)
         assertEquals(0L, moved.rowVersion)
+    }
+
+    @Test
+    fun clearLocalLeavesNothingToUpload() = runBlocking {
+        repo.add("milk")
+        repo.clearLocal()
+        assertTrue(dao.getPending().isEmpty())
     }
 
     @Test

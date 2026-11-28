@@ -106,6 +106,7 @@ You can also add items by hand: **Add pantry item** with **Name**,
 **Category**, **Quantity**. Pantry rows can show price memory such as
 "usually $X" once a price has been recorded.
 Use **-** and **+** to change a count, or tap the number to type one.
+The pantry is shared by your household and syncs between members' phones.
 
 ### 6.3 Family projects
 **Projects** holds larger efforts (for example a backyard remodel) with

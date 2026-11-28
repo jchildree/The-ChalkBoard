@@ -31,6 +31,9 @@ class ChalkboardApp : Application() {
             override suspend fun clearAllPending() {
                 syncRepository.clearAllPending()
                 workoutRepository.clearLocal()
+                shoppingListRepository.clearLocal()
+                mealPlanRepository.clearLocal()
+                pantryRepository.clearLocal()
             }
         }
     }
@@ -55,6 +58,10 @@ class ChalkboardApp : Application() {
             dao = database.shoppingListDao(),
             onLocalMutation = { SyncWorker.syncNow(this) },
         )
+    }
+
+    val pantryRepository: com.chalkboard.app.data.inbox.PantryRepository by lazy {
+        com.chalkboard.app.data.inbox.PantryRepository(api, database.pantryDao())
     }
 
     val workoutRepository: WorkoutRepository by lazy {
@@ -112,6 +119,10 @@ class ChalkboardApp : Application() {
         val seedPrefs = getSharedPreferences("chalkboard_seed", Context.MODE_PRIVATE)
         CoroutineScope(Dispatchers.IO).launch {
             RecipeSeedLoader(this@ChalkboardApp, database.recipeDao()).seedIfNeeded(seedPrefs)
+        }
+        // Pantry is written from several screens; watching the table covers all of them.
+        CoroutineScope(Dispatchers.IO).launch {
+            database.pantryDao().observePendingCount().collect { if (it > 0) SyncWorker.syncNow(this@ChalkboardApp) }
         }
     }
 }
