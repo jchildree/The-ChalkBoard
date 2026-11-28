@@ -21,15 +21,16 @@ data class Staple(val name: String, val category: String, val quantity: Int = 1)
 
 // Specific names ("Black pepper") so the substring matcher does not count them as bell peppers.
 val StarterStaples: List<Staple> = listOf(
-    "Produce" to listOf("Onions", "Garlic", "Potatoes", "Lemons"),
+    "Produce" to listOf("Onions", "Garlic", "Potatoes", "Lemons", "Apples", "Bananas", "Oranges"),
     "Dairy" to listOf("Milk", "Butter", "Eggs", "Cheddar cheese"),
     "Bakery" to listOf("Bread"),
     "Pantry" to listOf(
         "Flour", "Sugar", "Brown sugar", "Rice", "Pasta", "Oats", "Olive oil",
-        "Vegetable oil", "Canned tomatoes", "Chicken broth", "Baking powder", "Baking soda",
+        "Vegetable oil", "Canned tomatoes", "Chicken broth", "Baking powder", "Baking soda", "Honey",
     ),
-    "Spices" to listOf("Salt", "Black pepper", "Cinnamon", "Chili powder", "Garlic powder"),
-    "Condiments" to listOf("Ketchup", "Mustard", "Mayonnaise", "Soy sauce", "Vinegar"),
+    "Spices" to listOf("Salt", "Black pepper", "Cinnamon", "Chili powder", "Garlic powder",
+        "Italian seasoning", "Oregano", "Parsley"),
+    "Condiments" to listOf("Ketchup", "Mustard", "Mayonnaise", "Soy sauce", "Vinegar", "BBQ sauce"),
 ).flatMap { (category, names) ->
     // Recipes count eggs without a unit, so one would not cover "2 eggs".
     names.map { Staple(it, category, if (it == "Eggs") 12 else 1) }
