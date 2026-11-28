@@ -9,7 +9,7 @@ import com.chalkboard.app.ChalkboardApp
 import com.chalkboard.app.data.cookbook.totalMinutes
 import com.chalkboard.app.data.cookbook.DinnerPinDao
 import com.chalkboard.app.data.cookbook.RecipeDao
-import com.chalkboard.app.data.cookbook.pantryMatch
+import com.chalkboard.app.data.cookbook.stockChecks
 import com.chalkboard.app.data.home.Reminder
 import com.chalkboard.app.data.home.buildReminders
 import com.chalkboard.app.data.inbox.PantryDao
@@ -71,9 +71,8 @@ class HomeViewModel(
         pantryDao.observeAll(),
     ) { pin, recipes, pantry ->
         val recipe = recipes.firstOrNull { it.id == pin?.recipeId } ?: return@combine null
-        val matched = pantryMatch(recipe.ingredients, pantry.map { it.name })
-        val percent = if (recipe.ingredients.isEmpty()) 0
-        else matched.size * 100 / recipe.ingredients.size
+        val checks = recipe.stockChecks(pantry.map { it.name to it.quantity })
+        val percent = if (checks.isEmpty()) 0 else checks.count { it } * 100 / checks.size
         TonightDinner(recipe.id, recipe.title, recipe.totalMinutes(), percent, recipe.allergens)
     }.stateIn(
         scope = viewModelScope,

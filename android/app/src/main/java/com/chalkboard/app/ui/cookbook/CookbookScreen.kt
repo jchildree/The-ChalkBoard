@@ -72,6 +72,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.chalkboard.app.data.cookbook.hasEnough
+import com.chalkboard.app.data.cookbook.stockChecks
 import com.chalkboard.app.data.cookbook.totalMinutes
 import com.chalkboard.app.data.cookbook.ParsedCookwareDto
 import com.chalkboard.app.data.cookbook.ParsedIngredientDto
@@ -481,10 +483,11 @@ private fun RecipeCard(row: RecipeRow, onClick: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = ChalkPurpleText,
                 )
-                val total = recipe.ingredients.size
-                val pct = if (total == 0) 0 else row.matched.size * 100 / total
+                val checks = recipe.stockChecks(row.stock)
+                val have = checks.count { it }
+                val pct = if (checks.isEmpty()) 0 else have * 100 / checks.size
                 Text(
-                    text = "$pct% in pantry (${row.matched.size}/$total)",
+                    text = "$pct% in pantry ($have/${checks.size})",
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                     color = ChalkPurple,
                 )
@@ -550,8 +553,10 @@ internal fun RecipeDetail(
                     style = MaterialTheme.typography.headlineMedium,
                     color = ChalkInk,
                 )
+                // Counts the same ingredients the check marks below are drawn from.
+                val checks = recipe.stockChecks(row.stock, servingsFactor)
                 Text(
-                    text = "${recipe.totalMinutes()} min - ${row.matched.size}/${recipe.ingredients.size} in pantry",
+                    text = "${recipe.totalMinutes()} min - ${checks.count { it }}/${checks.size} in pantry",
                     style = MaterialTheme.typography.labelMedium,
                     color = ChalkPurple,
                 )
@@ -622,9 +627,9 @@ internal fun RecipeDetail(
                     color = ChalkInk,
                 )
                 scaled.ingredients.forEach { ingredient ->
-                    val have = ingredient.name in row.matched
+                    val have = hasEnough(ingredient.name, ingredient.quantity, ingredient.unit, row.stock)
                     Text(
-                        text = "${if (have) "[x]" else "[ ]"} ${formatIngredient(ingredient)}",
+                        text = "${checkBox(have)} ${formatIngredient(ingredient)}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (have) ChalkInk else ChalkPurpleText,
                     )
@@ -670,9 +675,9 @@ internal fun RecipeDetail(
                     color = ChalkInk,
                 )
                 recipe.ingredients.forEach { ingredient ->
-                    val have = ingredient in row.matched
+                    val have = hasEnough(ingredient, 0.0, "", row.stock)
                     Text(
-                        text = "${if (have) "[x]" else "[ ]"} $ingredient",
+                        text = "${checkBox(have)} $ingredient",
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (have) ChalkInk else ChalkPurpleText,
                     )
@@ -1218,6 +1223,8 @@ internal fun effectiveSteps(recipe: RecipeEntity): List<String> {
 
 private fun formatQty(value: Double): String =
     if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
+
+private fun checkBox(have: Boolean) = if (have) "[\u2713]" else "[ ]"
 
 private fun formatIngredient(ingredient: ParsedIngredientDto): String {
     val qty = if (ingredient.quantity > 0.0) formatQty(ingredient.quantity) else ""

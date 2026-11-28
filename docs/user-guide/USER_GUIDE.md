@@ -131,6 +131,8 @@ Chalky is part of ChalkBoard Plus. See section 10.
   fish, shellfish, sesame.
 - **Edit** and **Delete** are on the recipe page.
 - **Export Cookbook** makes a PDF of your recipes.
+- **In pantry:** a check mark appears beside each ingredient you have enough
+  of. Counted items (3 eggs) need that many; measured items (2 cups) need one.
 
 ### 7.3 Import
 Tap **Import**:
