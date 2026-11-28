@@ -1,9 +1,11 @@
 package com.chalkboard.app
 
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +29,12 @@ class MainActivity : ComponentActivity() {
             val prefs = (application as ChalkboardApp).settingsPrefs
             LaunchedEffect(Unit) { prefs.appearance.collect { Appearance.apply(it) } }
             ChalkboardTheme {
+                // System bar icons follow the app's light or dark choice, not the phone's.
+                val dark = Appearance.dark
+                LaunchedEffect(dark) {
+                    val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                    enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                }
                 Surface(modifier = Modifier.fillMaxSize()) {
                     val authViewModel: AuthViewModel = viewModel(factory = AuthViewModel.Factory)
                     val isLoggedIn by authViewModel.isLoggedIn.collectAsState()
