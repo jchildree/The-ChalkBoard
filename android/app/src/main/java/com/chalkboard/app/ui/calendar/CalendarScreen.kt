@@ -534,6 +534,7 @@ private fun AppointmentDetail(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ChalkTopBar(
             title = event.title,
@@ -572,13 +573,15 @@ private fun AppointmentDetail(
                 documents = documents,
                 onChange = onLinkedChange,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ChalkChipButton(text = if (editing) "Cancel edit" else "Edit", onClick = { editing = !editing }, compact = true)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val half = Modifier.weight(1f)
+                // Two at a time, so large labels are not clipped.
                 if (confirmDelete) {
-                    ChalkChipButton(text = "Delete for good", onClick = onDelete, compact = true)
-                    ChalkChipButton(text = "Keep", onClick = { confirmDelete = false }, compact = true)
+                    ChalkChipButton(text = "Delete for good", onClick = onDelete, modifier = half, large = true)
+                    ChalkChipButton(text = "Keep", onClick = { confirmDelete = false }, modifier = half, large = true)
                 } else {
-                    ChalkChipButton(text = "Delete", onClick = { confirmDelete = true }, compact = true)
+                    ChalkChipButton(text = if (editing) "Cancel edit" else "Edit", onClick = { editing = !editing }, modifier = half, large = true)
+                    ChalkChipButton(text = "Delete", onClick = { confirmDelete = true }, modifier = half, large = true)
                 }
             }
         }
@@ -587,7 +590,7 @@ private fun AppointmentDetail(
 
 @Composable
 private fun DetailField(label: String, value: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = label.uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp),
@@ -635,6 +638,7 @@ private fun AddEventForm(
         Column(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = if (initial == null) "New event on ${day.monthValue}/${day.dayOfMonth}" else "Edit event",
@@ -704,7 +708,7 @@ private fun FormField(
     onChange: (String) -> Unit,
     keyboard: KeyboardType = KeyboardType.Text,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
@@ -724,7 +728,7 @@ private fun FormField(
                 value = value,
                 onValueChange = onChange,
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = ChalkInk),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = ChalkInk, textAlign = TextAlign.Center),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = keyboard),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -742,7 +746,7 @@ private fun ToggleRow(label: String, checked: Boolean, onToggle: () -> Unit) {
             .clickable(onClick = onToggle)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
     ) {
         Box(
             modifier = Modifier

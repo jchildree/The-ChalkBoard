@@ -52,7 +52,11 @@ fun LinkedDocuments(
     val candidates = documents.filter { it.status == PaperStatus.CONFIRMED && !it.deleted && it.id !in linkedSet }
     var picking by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Text(
             text = "DOCUMENTS",
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp),
