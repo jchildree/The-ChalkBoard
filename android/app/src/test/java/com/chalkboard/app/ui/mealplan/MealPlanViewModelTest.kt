@@ -55,6 +55,9 @@ class MealPlanViewModelTest {
             capturedDeletes += id
             entriesFlow.value = entriesFlow.value.filterNot { it.id == id }
         }
+        override suspend fun deleteAll() {
+            entriesFlow.value = emptyList()
+        }
     }
 
     private val syncStateDao = object : MealPlanSyncStateDao {

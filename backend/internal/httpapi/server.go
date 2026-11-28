@@ -30,6 +30,7 @@ import (
 	"github.com/chalkboard/api/internal/shopping"
 	"github.com/chalkboard/api/internal/syncengine"
 	"github.com/chalkboard/api/internal/tasks"
+	"github.com/chalkboard/api/internal/pantry"
 	"github.com/chalkboard/api/internal/workouts"
 )
 
@@ -48,6 +49,7 @@ type Server struct {
 	documents   *documents.Store
 	tasks       *tasks.Store
 	workouts    *workouts.Store
+	pantry      *pantry.Store
 	mealPlan    *mealplan.Store
 	shopList    *shoplist.Store
 	prefs       *prefs.Store
@@ -73,6 +75,7 @@ func NewServer(pool *pgxpool.Pool, store *auth.Store, sync *syncengine.Store) *S
 		documents:   documents.NewStore(pool),
 		tasks:       tasks.NewStore(pool),
 		workouts:    workouts.NewStore(pool),
+		pantry:      pantry.NewStore(pool),
 		mealPlan:    mealplan.NewStore(pool),
 		shopList:    shoplist.NewStore(pool),
 		prefs:       prefs.NewStore(pool),

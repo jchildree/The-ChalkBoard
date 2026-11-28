@@ -53,6 +53,12 @@ interface ShoppingListDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveState(state: ShoppingListSyncState)
+
+    @Query("DELETE FROM shopping_list_items")
+    suspend fun clearItems()
+
+    @Query("DELETE FROM shopping_list_sync_state")
+    suspend fun clearState()
 }
 
 @Serializable

@@ -47,6 +47,12 @@ class MealPlanRepository(
         )
     }
 
+    // On logout, for the same reason as the shopping list.
+    suspend fun clearLocal() {
+        entryDao.deleteAll()
+        syncStateDao.clear()
+    }
+
     suspend fun sync() {
         val cursor = syncStateDao.cursor() ?: 0L
         val pending = entryDao.getAll()
