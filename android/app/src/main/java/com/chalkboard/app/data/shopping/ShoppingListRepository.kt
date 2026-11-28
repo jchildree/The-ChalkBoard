@@ -92,6 +92,15 @@ class ShoppingListRepository(
         onLocalMutation()
     }
 
+    suspend fun live(): List<ShoppingListItem> = dao.getLive()
+
+    // Deletes the whole list (soft delete, so the removal syncs).
+    suspend fun removeAll() {
+        val now = System.currentTimeMillis()
+        dao.getLive().forEach { dao.upsert(it.copy(deleted = true, updatedTs = now, rowVersion = 0)) }
+        onLocalMutation()
+    }
+
     suspend fun clearChecked() {
         val now = System.currentTimeMillis()
         dao.getLive().filter { it.checked }.forEach {
