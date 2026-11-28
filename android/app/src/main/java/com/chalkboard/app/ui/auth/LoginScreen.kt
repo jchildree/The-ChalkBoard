@@ -108,12 +108,16 @@ fun LoginScreen(
             Text("Create an account")
         }
 
+        Spacer(modifier = Modifier.height(8.dp))
+
         ChalkTextButton(
             onClick = onGoToAcceptInvite,
             modifier = Modifier.heightIn(min = MinTapTarget),
         ) {
             Text("Have an invite? Enter code")
         }
+
+        Spacer(modifier = Modifier.height(8.dp))
 
         if (BuildConfig.DEBUG) {
             ChalkTextButton(
