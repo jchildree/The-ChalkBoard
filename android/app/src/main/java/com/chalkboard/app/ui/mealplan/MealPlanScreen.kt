@@ -1,5 +1,9 @@
 package com.chalkboard.app.ui.mealplan
 
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.font.FontWeight
+import com.chalkboard.app.data.mealplan.customMealName
+import com.chalkboard.app.ui.components.ChalkTextField
 import com.chalkboard.app.ui.components.ChalkChipButton
 import com.chalkboard.app.ui.components.ChalkRoundIconButton
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -128,7 +132,7 @@ fun MealPlanScreen(
                     val recipe = entry?.let { e -> state.recipes.firstOrNull { it.id == e.recipeId } }
 
                     MealCell(
-                        title = recipe?.title,
+                        title = recipe?.title ?: entry?.let { customMealName(it.recipeId) },
                         modifier = Modifier
                             .width(dayWidth)
                             .height(cellHeight)
@@ -274,6 +278,10 @@ fun MealPlanScreen(
                     vm.addEntry(recipeId, slotDate, slotMeal)
                     pickerTarget = null
                 },
+                onCustom = { name ->
+                    vm.addCustomEntry(name, slotDate, slotMeal)
+                    pickerTarget = null
+                },
             )
         }
     }
@@ -340,7 +348,25 @@ private fun RecipePickerSheet(
     onSpin: () -> Unit,
     onRemove: (() -> Unit)?,
     onPick: (String) -> Unit,
+    onCustom: (String) -> Unit,
 ) {
+    var customName by remember { mutableStateOf<String?>(null) }
+    customName?.let { name ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { customName = null },
+            title = { Text("Custom meal") },
+            text = {
+                ChalkTextField(
+                    value = name,
+                    onValueChange = { customName = it },
+                    label = "Meal name, like Sandwiches",
+                    imeAction = ImeAction.Done,
+                )
+            },
+            confirmButton = { ChalkChipButton(text = "Add", onClick = { onCustom(name) }, enabled = name.isNotBlank()) },
+            dismissButton = { ChalkChipButton(text = "Cancel", onClick = { customName = null }) },
+        )
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -361,6 +387,16 @@ private fun RecipePickerSheet(
                 ChalkChipButton(text = "Remove meal", onClick = onRemove, modifier = Modifier.weight(1f), large = true)
             }
         }
+        Text(
+            text = "+ Custom Meal",
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+            color = ChalkPurple,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = MinTapTarget)
+                .clickable { customName = "" }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        )
         recipes.forEach { recipe ->
             Text(
                 text = recipe.title,

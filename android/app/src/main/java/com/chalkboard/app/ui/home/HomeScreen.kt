@@ -1,5 +1,7 @@
 package com.chalkboard.app.ui.home
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.border
 import com.chalkboard.app.ui.components.ChalkChipButton
 import com.chalkboard.app.ui.components.ChalkCloseButton
@@ -143,6 +145,7 @@ fun HomeScreen(
                 ChalkChipButton(
                     text = if (remindersExpanded) "Show less" else "Show ${reminders.size - 3} more",
                     onClick = { remindersExpanded = !remindersExpanded },
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
                 )
             }
         }
@@ -297,6 +300,9 @@ private fun SectionLabel(text: String) {
 
 @Composable
 private fun AlertRow(alert: Alert, modifier: Modifier = Modifier) {
+    // Follows the text size setting so the row grows with its text.
+    val scale = LocalDensity.current.fontScale
+    val badge = 42.dp * scale
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -305,33 +311,38 @@ private fun AlertRow(alert: Alert, modifier: Modifier = Modifier) {
     ) {
         Row(
             modifier = Modifier
-                .heightIn(min = MinTapTarget)
+                .heightIn(min = 66.dp * scale)
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(badge)
                     .clip(RoundedCornerShape(10.dp))
                     .background(ChalkPurpleWash),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Outlined.NotificationsNone, contentDescription = null, tint = ChalkPurple, modifier = Modifier.size(22.dp))
+                Icon(Icons.Outlined.NotificationsNone, contentDescription = null, tint = ChalkPurple, modifier = Modifier.size(24.dp * scale))
             }
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = alert.title,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 22.sp),
                     color = ChalkInk,
+                    textAlign = TextAlign.Center,
                 )
-                Text(
-                    text = alert.subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ChalkPurpleText,
-                )
+                if (alert.subtitle.isNotEmpty()) {
+                    Text(
+                        text = alert.subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ChalkPurpleText,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
-            Text(text = ">", color = ChalkPurple, fontSize = 18.sp)
+            // Same width as the bell, so the text sits in the true centre.
+            Text(text = ">", color = ChalkPurple, fontSize = 21.sp, textAlign = TextAlign.Center, modifier = Modifier.width(badge))
         }
     }
 }

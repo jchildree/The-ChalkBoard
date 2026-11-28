@@ -8,6 +8,12 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
+// A meal with no recipe keeps its name in recipeId behind this prefix, so no schema change is needed.
+const val CUSTOM_MEAL_PREFIX = "custom:"
+
+fun customMealName(recipeId: String): String? =
+    if (recipeId.startsWith(CUSTOM_MEAL_PREFIX)) recipeId.removePrefix(CUSTOM_MEAL_PREFIX) else null
+
 @Entity(tableName = "meal_plan_entries")
 data class MealPlanEntry(
     @PrimaryKey val id: String,

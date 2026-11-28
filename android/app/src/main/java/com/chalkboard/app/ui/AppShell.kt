@@ -1,5 +1,9 @@
 package com.chalkboard.app.ui
 
+import com.chalkboard.app.ui.theme.MinTapTarget
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -110,7 +114,8 @@ private fun hueFilter(degrees: Float): ColorFilter? {
     )))
 }
 
-private val barTabs = Tab.entries.toList()
+// More sits in the top bar; the rest share the bottom bar.
+private val barTabs = Tab.entries - Tab.MORE
 
 // Kids get home, calendar, health and more; the server enforces the same limits.
 private val kidTabs = setOf(Tab.HOME, Tab.CALENDAR, Tab.HEALTH, Tab.MORE)
@@ -170,7 +175,30 @@ fun AppShell(onLogout: () -> Unit) {
     Box(modifier = Modifier.fillMaxSize().background(ChalkBackdropBrush)) {
     Scaffold(
         containerColor = Color.Transparent,
-        topBar = { ChalkBrandBar(onOpenChalky = chalkyNav, onOpenSettings = settingsNav) },
+        topBar = {
+            val entry by navController.currentBackStackEntryAsState()
+            val onMore = entry?.destination?.hierarchy?.any { it.route == Tab.MORE.route || it.route in moreRoutes } == true
+            ChalkBrandBar(
+                onOpenChalky = chalkyNav,
+                moreButton = {
+                    Box(
+                        modifier = Modifier
+                            .size(MinTapTarget)
+                            .clip(CircleShape)
+                            .background(if (onMore) ChalkMetalIndicator else Color.Transparent)
+                            .clickable { if (onMore) resetTab(Tab.MORE.route) else selectTab(Tab.MORE.route) },
+                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                    ) {
+                        Image(
+                            painterResource(Tab.MORE.icon),
+                            contentDescription = Tab.MORE.label,
+                            modifier = Modifier.requiredSize(48.dp),
+                            colorFilter = if (onMore) hueFilter(Appearance.hueShift) else UnselectedNavFilter,
+                        )
+                    }
+                },
+            )
+        },
         bottomBar = {
             val backStackEntry by navController.currentBackStackEntryAsState()
             val currentRoute = backStackEntry?.destination?.hierarchy
@@ -186,19 +214,19 @@ fun AppShell(onLogout: () -> Unit) {
             ) {
                 barTabs.filter { !isKid || it in kidTabs }.forEach { tab ->
                     val selected = currentRoute?.any {
-                        it.route == tab.route || (tab == Tab.MORE && it.route in moreRoutes) ||
+                        it.route == tab.route ||
                             (tab == Tab.COOKBOOK && it.route in cookbookRoutes)
                     } == true
                     NavigationBarItem(
                         selected = selected,
                         onClick = { selectTab(tab.route) },
                         modifier = Modifier.resetGestures { resetTab(tab.route) },
-                        icon = { Box(Modifier.size(32.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { Image(painterResource(tab.icon), contentDescription = tab.label, modifier = Modifier.requiredSize(if (tab == Tab.MORE) 48.dp else 38.dp), colorFilter = if (selected) hueFilter(Appearance.hueShift) else UnselectedNavFilter) } },
+                        icon = { Box(Modifier.size(40.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { Image(painterResource(tab.icon), contentDescription = tab.label, modifier = Modifier.requiredSize(50.dp), colorFilter = if (selected) hueFilter(Appearance.hueShift) else UnselectedNavFilter) } },
                         label = {
                             val d = LocalDensity.current
                             CompositionLocalProvider(LocalDensity provides Density(d.density, 1f)) {
                                 // Long labels borrow the spare width beside short ones instead of clipping.
-                                val size = if (LocalConfiguration.current.screenWidthDp >= 400) 14.sp else 12.5.sp
+                                val size = if (LocalConfiguration.current.screenWidthDp >= 400) 15.sp else 14.sp
                                 Text(tab.label, style = NavLabelStyle.copy(fontSize = size), maxLines = 1, softWrap = false, modifier = Modifier.wrapContentWidth(unbounded = true))
                             }
                         },

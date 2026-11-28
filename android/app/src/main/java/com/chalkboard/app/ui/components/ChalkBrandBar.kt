@@ -13,9 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,7 +33,7 @@ import com.chalkboard.app.ui.theme.MinTapTarget
 @Composable
 fun ChalkBrandBar(
     onOpenChalky: () -> Unit,
-    onOpenSettings: () -> Unit,
+    moreButton: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -70,15 +67,6 @@ fun ChalkBrandBar(
                 modifier = Modifier.size(MinTapTarget),
             )
         }
-        Box(
-            modifier = Modifier
-                .size(MinTapTarget)
-                .clip(CircleShape)
-                .clickable(onClick = onOpenSettings)
-                .semantics { contentDescription = "Settings" },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Outlined.Settings, contentDescription = null, tint = ChalkOnMetal)
-        }
+        moreButton()
     }
 }

@@ -5,14 +5,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountTree
 import androidx.compose.material.icons.outlined.Checklist
@@ -30,10 +28,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.chalkboard.app.ui.theme.ChalkBorder
 import com.chalkboard.app.ui.theme.ChalkInk
 import com.chalkboard.app.ui.theme.ChalkPurple
-import com.chalkboard.app.ui.theme.MinTapTarget
 
 @Composable
 fun MoreScreen(
@@ -49,37 +47,38 @@ fun MoreScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(text = "More", style = MaterialTheme.typography.headlineMedium, color = ChalkInk)
-        if (!isKid) MoreRow("Lists", Icons.Outlined.Checklist, onOpenLists)
-        if (!isKid) MoreRow("Pantry", Icons.Outlined.Kitchen, onOpenPantry)
-        MoreRow("Family projects", Icons.Outlined.AccountTree, onOpenProjects)
-        if (!isKid) MoreRow("Family members", Icons.Outlined.Group, onOpenFamily)
-        MoreRow("Settings", Icons.Outlined.Settings, onOpenSettings)
-        MoreRow("Log out", Icons.AutoMirrored.Outlined.Logout, onLogout)
+        if (!isKid) MoreRow("Lists", Icons.Outlined.Checklist, onOpenLists, Modifier.weight(1f))
+        if (!isKid) MoreRow("Pantry", Icons.Outlined.Kitchen, onOpenPantry, Modifier.weight(1f))
+        MoreRow("Family projects", Icons.Outlined.AccountTree, onOpenProjects, Modifier.weight(1f))
+        if (!isKid) MoreRow("Family members", Icons.Outlined.Group, onOpenFamily, Modifier.weight(1f))
+        MoreRow("Settings", Icons.Outlined.Settings, onOpenSettings, Modifier.weight(1f))
+        MoreRow("Log out", Icons.AutoMirrored.Outlined.Logout, onLogout, Modifier.weight(1f))
+        // Kids have fewer rows; keep theirs the same height as everyone else.
+        if (isKid) Spacer(Modifier.weight(3f))
     }
 }
 
 @Composable
-private fun MoreRow(label: String, icon: ImageVector, onClick: () -> Unit) {
+private fun MoreRow(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier) {
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, ChalkBorder),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
     ) {
         Row(
-            modifier = Modifier.heightIn(min = MinTapTarget).padding(14.dp),
+            modifier = Modifier.padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Icon(icon, contentDescription = null, tint = ChalkPurple, modifier = Modifier.size(26.dp))
+            Icon(icon, contentDescription = null, tint = ChalkPurple, modifier = Modifier.size(44.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 30.sp),
                 color = ChalkInk,
             )
         }
