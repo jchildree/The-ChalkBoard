@@ -6,18 +6,19 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -45,6 +46,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -74,7 +77,13 @@ fun MealPlanScreen(
     var confirmClear by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    Column(modifier = modifier.fillMaxSize()) {
+    // Day boxes grow with the text size; the page and the week scroll instead of squeezing them.
+    val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val dayWidth = ((LocalConfiguration.current.screenWidthDp - 8) / 7f).dp * scale
+    val cellHeight = 88.dp * scale
+    val weekScroll = rememberScrollState()
+
+    Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         WeekHeader(
             weekStart = state.weekStart,
             onPrev = vm::previousWeek,
@@ -84,6 +93,7 @@ fun MealPlanScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .horizontalScroll(weekScroll)
                 .padding(horizontal = 4.dp),
         ) {
             DAY_LABELS.forEach { label ->
@@ -91,7 +101,7 @@ fun MealPlanScreen(
                     text = label,
                     style = MaterialTheme.typography.titleSmall,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.width(dayWidth),
                 )
             }
         }
@@ -106,7 +116,7 @@ fun MealPlanScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
+                    .horizontalScroll(weekScroll)
                     .padding(horizontal = 4.dp),
             ) {
                 (0..6).forEach { dayOffset ->
@@ -120,8 +130,8 @@ fun MealPlanScreen(
                     MealCell(
                         title = recipe?.title,
                         modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
+                            .width(dayWidth)
+                            .height(cellHeight)
                             .padding(2.dp),
                         onClick = { pickerTarget = date to mealType },
                         onLongClick = { entry?.let { vm.removeEntry(it.id) } },
@@ -134,25 +144,25 @@ fun MealPlanScreen(
             it.plannedDate >= state.weekStart.format(DATE_FMT) &&
                 it.plannedDate <= state.weekStart.plusDays(6).format(DATE_FMT)
         }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        // Stacked so the labels fit at large text sizes.
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         ) {
             ChalkChipButton(
                 text = "Spin dinners",
                 onClick = { vm.spinDinners(state.weekStart) },
                 icon = Icons.Filled.Casino,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
                 large = true,
             )
             ChalkChipButton(
                 text = "Clear week",
                 onClick = { confirmClear = true },
                 enabled = weekHasMeals,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
                 large = true,
             )
         }
