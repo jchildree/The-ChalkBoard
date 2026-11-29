@@ -109,11 +109,9 @@ fun CookbookScreen(
 ) {
     val viewModel: CookbookViewModel = viewModel(factory = CookbookViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
-    val pendingImport by viewModel.pendingImport.collectAsState()
     var selectedId by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf(false) }
     var editingNew by remember { mutableStateOf(false) }
-    var importedPrefill by remember { mutableStateOf<com.chalkboard.app.data.cookbook.ImportedRecipeDto?>(null) }
     var cooking by remember { mutableStateOf<RecipeEntity?>(null) }
     var stepIndex by remember { mutableStateOf(0) }
     var pendingDelete by remember { mutableStateOf<RecipeEntity?>(null) }
@@ -144,14 +142,6 @@ fun CookbookScreen(
                 }
             }
         }
-    }
-
-    val consumed = pendingImport
-    if (consumed != null) {
-        importedPrefill = consumed
-        editingNew = true
-        editing = true
-        viewModel.consumePendingImport()
     }
 
     val selected = state.rows.firstOrNull { it.recipe.id == selectedId }
@@ -201,14 +191,9 @@ fun CookbookScreen(
 
     if (editing) {
         val editTarget = if (editingNew) null else selected?.recipe
-        val prefill = if (editingNew) importedPrefill else null
-        BackHandler {
-            editing = false
-            importedPrefill = null
-        }
+        BackHandler { editing = false }
         RecipeEditor(
             existing = editTarget,
-            prefill = prefill,
             onSave = { title, description, minutes, cuisine, protein, ingredients, steps, allergens, cookSource, imageUrl ->
                 if (editTarget == null) {
                     viewModel.addRecipe(title, description, minutes, cuisine, protein, ingredients, steps, allergens, cookSource, imageUrl)
@@ -229,12 +214,8 @@ fun CookbookScreen(
                     )
                 }
                 editing = false
-                importedPrefill = null
             },
-            onCancel = {
-                editing = false
-                importedPrefill = null
-            },
+            onCancel = { editing = false },
             onOpenChalky = onOpenChalky,
             onOpenSettings = onOpenSettings,
             onLogout = onLogout,
@@ -802,7 +783,6 @@ internal fun RecipeDetail(
 @Composable
 private fun RecipeEditor(
     existing: RecipeEntity?,
-    prefill: com.chalkboard.app.data.cookbook.ImportedRecipeDto? = null,
     onSave: (
         title: String,
         description: String,
@@ -821,22 +801,22 @@ private fun RecipeEditor(
     onLogout: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    var title by remember { mutableStateOf(existing?.title ?: prefill?.title ?: "") }
-    var description by remember { mutableStateOf(existing?.description ?: prefill?.description ?: "") }
+    var title by remember { mutableStateOf(existing?.title ?: "") }
+    var description by remember { mutableStateOf(existing?.description ?: "") }
     var minutes by remember {
-        mutableStateOf(existing?.minutes?.toString() ?: prefill?.minutes?.takeIf { it > 0 }?.toString() ?: "")
+        mutableStateOf(existing?.minutes?.toString() ?: "")
     }
-    var cuisine by remember { mutableStateOf(existing?.cuisine ?: prefill?.cuisine ?: "") }
+    var cuisine by remember { mutableStateOf(existing?.cuisine ?: "") }
     var protein by remember { mutableStateOf(existing?.protein ?: "") }
     var ingredients by remember {
-        mutableStateOf(existing?.ingredients?.joinToString("\n") ?: prefill?.ingredients?.joinToString("\n") ?: "")
+        mutableStateOf(existing?.ingredients?.joinToString("\n") ?: "")
     }
     var steps by remember {
-        mutableStateOf(existing?.steps?.joinToString("\n") ?: prefill?.steps?.joinToString("\n") ?: "")
+        mutableStateOf(existing?.steps?.joinToString("\n") ?: "")
     }
     var allergens by remember { mutableStateOf(existing?.allergens?.joinToString("\n") ?: "") }
-    var cookSource by remember { mutableStateOf(existing?.cookSource ?: prefill?.cookSource ?: "") }
-    var imageUrl by remember { mutableStateOf(existing?.imageUrl ?: prefill?.imageUrl ?: "") }
+    var cookSource by remember { mutableStateOf(existing?.cookSource ?: "") }
+    var imageUrl by remember { mutableStateOf(existing?.imageUrl ?: "") }
 
     Column(
         modifier = modifier

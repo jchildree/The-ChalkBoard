@@ -1,5 +1,9 @@
 package com.chalkboard.app.ui.cookbook
 
+import com.chalkboard.app.ui.components.PrimaryButton
+import com.chalkboard.app.ui.components.ChalkChipButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.key
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.BorderStroke
@@ -63,9 +67,8 @@ import com.chalkboard.app.ui.theme.ChalkOnPurple
 @Composable
 fun ImportRecipeScreen(
     onBack: () -> Unit,
-    onReady: (ImportedRecipeDto) -> Unit,
+    onAdd: (ImportedRecipeDto) -> Unit,
     onAdded: () -> Unit = {},
-    onViewExisting: (String) -> Unit,
     onOpenSettings: () -> Unit = {},
     onOpenChalky: () -> Unit = {},
     onLogout: () -> Unit = {},
@@ -75,12 +78,10 @@ fun ImportRecipeScreen(
     val importState by viewModel.state.collectAsState()
     val communityState by viewModel.communityState.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
+    val urlImports by viewModel.urlImports.collectAsState()
+    val urlLoading by viewModel.urlLoading.collectAsState()
 
-    when (val s = importState) {
-        is ImportRecipeState.Ready -> {
-            onReady(s.imported)
-            viewModel.resetToIdle()
-        }
+    when (importState) {
         is ImportRecipeState.Added -> {
             onAdded()
             viewModel.resetToIdle()
@@ -151,13 +152,6 @@ fun ImportRecipeScreen(
                     }
                 }
             }
-            is ImportRecipeState.DedupCheck -> {
-                DedupBottomSheet(
-                    candidates = s.candidates,
-                    onProceed = { viewModel.confirmImport(s.imported) },
-                    onViewExisting = onViewExisting,
-                )
-            }
             else -> Unit
         }
 
@@ -176,8 +170,14 @@ fun ImportRecipeScreen(
                 onOpenSettings = onOpenSettings,
             )
             1 -> FromUrlTab(
-                isLoading = isCloneLoading,
-                onImport = { viewModel.importFromUrl(it) },
+                isLoading = urlLoading,
+                results = urlImports,
+                onImport = { viewModel.importFromUrls(it) },
+                onAdd = { item ->
+                    item.recipe?.let(onAdd)
+                    viewModel.markAdded(item.url)
+                },
+                onSkip = { viewModel.skipImport(it) },
             )
         }
     }
@@ -466,143 +466,107 @@ private fun PlusUpsellCard(onOpenSettings: () -> Unit) {
 @Composable
 private fun FromUrlTab(
     isLoading: Boolean,
+    results: List<UrlImport>,
     onImport: (String) -> Unit,
+    onAdd: (UrlImport) -> Unit,
+    onSkip: (String) -> Unit,
 ) {
-    var url by remember { mutableStateOf("") }
+    var links by rememberSaveable { mutableStateOf("") }
 
     Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         OutlinedTextField(
-            value = url,
-            onValueChange = { url = it },
-            placeholder = { Text("Paste recipe URL") },
+            value = links,
+            onValueChange = { links = it },
+            placeholder = { Text("Paste recipe links, one per line (up to 10)") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            singleLine = true,
+            minLines = 3,
+            maxLines = 6,
             modifier = Modifier.fillMaxWidth(),
         )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = MinTapTarget)
-                .clip(RoundedCornerShape(22.dp))
-                .background(
-                    when {
-                        isLoading -> ChalkPurpleWash
-                        url.isBlank() -> ChalkPurpleWash
-                        else -> ChalkPurple
-                    }
-                )
-                .clickable(enabled = !isLoading && url.isNotBlank()) { onImport(url.trim()) }
-                .padding(vertical = 12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = if (isLoading) "Importing..." else "Import",
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = if (!isLoading && url.isNotBlank()) ChalkOnPurple else ChalkPurpleText,
-            )
+        PrimaryButton(
+            text = if (isLoading) "Importing..." else "Import",
+            onClick = { onImport(links) },
+            enabled = !isLoading && links.isNotBlank(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        results.forEach { item ->
+            key(item.url) {
+                ImportResultCard(item, onAdd = { onAdd(item) }, onSkip = { onSkip(item.url) })
+            }
         }
     }
 }
 
 @Composable
-private fun DedupBottomSheet(
-    candidates: List<DedupCandidate>,
-    onProceed: () -> Unit,
-    onViewExisting: (String) -> Unit,
-) {
+private fun ImportResultCard(item: UrlImport, onAdd: () -> Unit, onSkip: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val recipe = item.recipe
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = ChalkPurpleWash,
+        border = BorderStroke(1.dp, if (item.error != null) ChalkError else ChalkBorder),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                text = "Similar recipes found",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = ChalkInk,
-            )
-            candidates.forEach { candidate ->
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, ChalkBorder),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            text = candidate.title,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                            color = ChalkInk,
-                        )
-                        Text(
-                            text = "Title match: ${(candidate.titleSimilarity * 100).toInt()}%  |  Ingredients: ${(candidate.ingredientOverlap * 100).toInt()}%",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ChalkPurpleText,
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .heightIn(min = MinTapTarget)
-                                    .clip(RoundedCornerShape(22.dp))
-                                    .background(ChalkPurpleWash)
-                                    .clickable { onViewExisting(candidate.id) }
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = "View existing",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = ChalkPurpleText,
-                                )
-                            }
-                        }
-                    }
-                }
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (recipe == null) {
+                Text(text = item.url, style = MaterialTheme.typography.labelMedium, color = ChalkInk)
+                Text(text = item.error.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = ChalkError)
+                ChalkChipButton(text = "Dismiss", onClick = onSkip, large = true)
+                return@Column
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = MinTapTarget)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(ChalkPurple)
-                        .clickable(onClick = onProceed)
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                RecipeTile(id = item.url, title = recipe.title, imageUrl = recipe.imageUrl)
+                Column {
                     Text(
-                        text = "Keep mine",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = ChalkOnPurple,
+                        text = recipe.title,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = ChalkInk,
                     )
-                }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = MinTapTarget)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(ChalkPurpleWash)
-                        .clickable(onClick = onProceed)
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
+                    val time = if (recipe.minutes > 0) "${recipe.minutes} min - " else ""
                     Text(
-                        text = "Keep both",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        text = "$time${recipe.ingredients.size} ingredients - ${recipe.steps.size} steps",
+                        style = MaterialTheme.typography.labelSmall,
                         color = ChalkPurpleText,
                     )
                 }
+            }
+            if (item.duplicates.isNotEmpty() && !item.added) {
+                Text(
+                    text = "You may already have: " + item.duplicates.joinToString { it.title },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ChalkError,
+                )
+            }
+            if (expanded) {
+                Text(
+                    text = recipe.ingredients.joinToString("\n") { "- $it" },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ChalkInk,
+                )
+                recipe.steps.forEachIndexed { index, step ->
+                    Text(text = "${index + 1}. $step", style = MaterialTheme.typography.bodyMedium, color = ChalkInk)
+                }
+            }
+            ChalkChipButton(
+                text = if (expanded) "Hide details" else "Show details",
+                onClick = { expanded = !expanded },
+                large = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (item.added) {
+                Text(
+                    text = "Added to your cookbook.",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                )
+            } else {
+                PrimaryButton(text = "Add to cookbook", onClick = onAdd, modifier = Modifier.fillMaxWidth())
+                ChalkChipButton(text = "Skip", onClick = onSkip, large = true, modifier = Modifier.fillMaxWidth())
             }
         }
     }

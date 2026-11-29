@@ -362,19 +362,16 @@ fun AppShell(onLogout: () -> Unit) {
                 val cookbookViewModel: CookbookViewModel = viewModel(factory = CookbookViewModel.Factory)
                 ImportRecipeScreen(
                     onBack = { navController.popBackStack() },
-                    onReady = { imported ->
-                        cookbookViewModel.setPendingImport(imported)
-                        navController.navigate(Tab.COOKBOOK.route) {
-                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
+                    onAdd = { r ->
+                        cookbookViewModel.addRecipe(
+                            r.title, r.description, r.minutes, r.cuisine, "",
+                            r.ingredients, r.steps, emptyList(), r.cookSource, r.imageUrl,
+                        )
                     },
                     onAdded = {
                         cookbookViewModel.refresh()
                         navController.popBackStack()
                     },
-                    onViewExisting = { navController.popBackStack() },
                     onOpenChalky = chalkyNav,
                     onOpenSettings = settingsNav,
                     onLogout = onLogout,

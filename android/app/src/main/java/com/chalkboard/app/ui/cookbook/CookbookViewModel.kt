@@ -19,7 +19,6 @@ import com.chalkboard.app.ChalkboardApp
 import com.chalkboard.app.data.billing.EntitlementRepository
 import com.chalkboard.app.data.cookbook.DinnerPin
 import com.chalkboard.app.data.cookbook.DinnerPinDao
-import com.chalkboard.app.data.cookbook.ImportedRecipeDto
 import com.chalkboard.app.data.cookbook.RecipeDao
 import com.chalkboard.app.data.cookbook.RecipeEntity
 import com.chalkboard.app.data.cookbook.RecipeImportRepositoryImpl
@@ -262,17 +261,6 @@ class CookbookViewModel(
         viewModelScope.launch {
             syncRepository.deleteRecipe(id)
         }
-    }
-
-    private val _pendingImport = MutableStateFlow<ImportedRecipeDto?>(null)
-    val pendingImport: StateFlow<ImportedRecipeDto?> = _pendingImport
-
-    fun setPendingImport(imported: ImportedRecipeDto) {
-        _pendingImport.value = imported
-    }
-
-    fun consumePendingImport() {
-        _pendingImport.value = null
     }
 
     fun exportCookbook() {
