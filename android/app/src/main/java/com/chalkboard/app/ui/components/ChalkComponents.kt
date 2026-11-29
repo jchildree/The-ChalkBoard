@@ -1,5 +1,10 @@
 package com.chalkboard.app.ui.components
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -74,10 +79,11 @@ fun PrimaryButton(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .heightIn(min = 56.dp)
             .clip(shape)
             .background(fill)
-            .then(clickable),
+            .then(clickable)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         if (loading) {
@@ -91,6 +97,7 @@ fun PrimaryButton(
                 text = text,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onPrimary,
+                textAlign = TextAlign.Center,
             )
         }
     }
@@ -120,7 +127,7 @@ fun ChalkChipButton(
         modifier = modifier.heightIn(min = if (large) 56.dp else MinTapTarget),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = if (large) 22.dp else if (compact) 8.dp else 16.dp, vertical = if (large) 12.dp else 8.dp),
+            modifier = Modifier.padding(horizontal = if (compact) 8.dp else if (large) 22.dp else 16.dp, vertical = if (large) 12.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp, Alignment.CenterHorizontally),
         ) {
@@ -129,7 +136,7 @@ fun ChalkChipButton(
                 text = text,
                 style = (if (large) MaterialTheme.typography.titleMedium else if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge).copy(fontWeight = FontWeight.ExtraBold),
                 color = content,
-                maxLines = 1,
+                textAlign = TextAlign.Center,
             )
         }
     }
@@ -305,32 +312,39 @@ fun ScreenScaffold(
     }
 }
 
+// Segments move to a second line instead of breaking a word when the text is large.
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SegmentedControl(selected: Int, options: List<String>, onSelect: (Int) -> Unit) {
-    Row(
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
             .background(ChalkPurpleWash)
             .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         options.forEachIndexed { index, label ->
             val active = index == selected
             Box(
                 modifier = Modifier
-                    .weight(1f)
+                    // Full width of its label, so a segment that does not fit moves down whole.
+                    .width(IntrinsicSize.Max)
                     .heightIn(min = MinTapTarget)
                     .clip(RoundedCornerShape(18.dp))
                     .background(if (active) ChalkPurple else Color.Transparent)
                     .clickable { onSelect(index) }
-                    .padding(vertical = 10.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = label,
+                    maxLines = 1,
+                    softWrap = false,
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                     color = if (active) ChalkOnPurple else ChalkPurpleText,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
