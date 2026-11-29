@@ -151,7 +151,8 @@ fun AppShell(onLogout: () -> Unit) {
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
-            restoreState = true
+            // More always opens on its menu; restoring would reopen e.g. Pantry and trap the user there.
+            restoreState = route != Tab.MORE.route
         }
     }
 
