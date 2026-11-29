@@ -1,5 +1,7 @@
 package com.chalkboard.app.ui.settings
 
+import com.chalkboard.app.ui.components.pickDinnerTime
+import com.chalkboard.app.ui.components.formatDinnerTime
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -89,6 +91,8 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val greetingChoice by viewModel.greetingChoice.collectAsState()
     val greetingCustom by viewModel.greetingCustom.collectAsState()
     val appearance by viewModel.appearance.collectAsState()
+    val dinnerTime by viewModel.dinnerTime.collectAsState()
+    val context = LocalContext.current
 
     Column(
         modifier = modifier
@@ -139,6 +143,25 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
 
         SectionLabel("PREFERENCES")
+        Card {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Dinner time",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                )
+                Text(
+                    text = "Shown on tonight's dinner on Home, on this phone.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurpleText,
+                )
+                ChalkChipButton(
+                    text = formatDinnerTime(context, dinnerTime),
+                    onClick = { pickDinnerTime(context, dinnerTime, viewModel::setDinnerTime) },
+                    large = true,
+                )
+            }
+        }
         Card {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -286,7 +309,7 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     }
                 }
                 Text(
-                    text = "Preview: Dinner is at 7:15 tonight.",
+                    text = "Preview: Dinner is at ${formatDinnerTime(context, dinnerTime)} tonight.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = ChalkInk,
                 )

@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.home
 
+import kotlinx.coroutines.launch
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -40,7 +41,7 @@ class HomeViewModel(
     pantryDao: PantryDao,
     dinnerPinDao: DinnerPinDao,
     requestDao: RequestDao,
-    settingsPrefs: SettingsPrefs,
+    private val settingsPrefs: SettingsPrefs,
     displayName: kotlinx.coroutines.flow.Flow<String?>,
     mealPlan: Flow<List<MealPlanEntry>>,
 ) : ViewModel() {
@@ -54,6 +55,16 @@ class HomeViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = "there",
     )
+
+    val dinnerTime: StateFlow<Int> = settingsPrefs.dinnerTime.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = com.chalkboard.app.data.settings.DEFAULT_DINNER_TIME,
+    )
+
+    fun setDinnerTime(minutes: Int) {
+        viewModelScope.launch { settingsPrefs.setDinnerTime(minutes) }
+    }
 
     val tipsEnabled: StateFlow<Boolean> = settingsPrefs.tipsEnabled.stateIn(
         scope = viewModelScope,
