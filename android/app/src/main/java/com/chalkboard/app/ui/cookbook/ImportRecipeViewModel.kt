@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.cookbook
 
+import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -23,15 +24,21 @@ import kotlinx.coroutines.launch
 sealed interface ImportRecipeState {
     data object Idle : ImportRecipeState
     data object Loading : ImportRecipeState
-    data class DedupCheck(
-        val candidates: List<DedupCandidate>,
-        val imported: ImportedRecipeDto,
-    ) : ImportRecipeState
-    data class Ready(val imported: ImportedRecipeDto) : ImportRecipeState
     data class Added(val title: String) : ImportRecipeState
     data class Duplicate(val id: String, val title: String) : ImportRecipeState
     data class Error(val message: String) : ImportRecipeState
 }
+
+/** One link on the From URL tab, waiting for the user to add or skip it. */
+data class UrlImport(
+    val url: String,
+    val recipe: ImportedRecipeDto? = null,
+    val duplicates: List<DedupCandidate> = emptyList(),
+    val error: String? = null,
+    val added: Boolean = false,
+)
+
+private const val MAX_LINKS = 10
 
 sealed interface CommunityUiState {
     data object Loading : CommunityUiState
@@ -51,6 +58,12 @@ class ImportRecipeViewModel(
 
     private val _state = MutableStateFlow<ImportRecipeState>(ImportRecipeState.Idle)
     val state: StateFlow<ImportRecipeState> = _state
+
+    private val _urlImports = MutableStateFlow<List<UrlImport>>(emptyList())
+    val urlImports: StateFlow<List<UrlImport>> = _urlImports
+
+    private val _urlLoading = MutableStateFlow(false)
+    val urlLoading: StateFlow<Boolean> = _urlLoading
 
     private val _communityState = MutableStateFlow<CommunityUiState>(CommunityUiState.Loading)
     val communityState: StateFlow<CommunityUiState> = _communityState
@@ -124,28 +137,40 @@ class ImportRecipeViewModel(
         }
     }
 
-    fun importFromUrl(url: String) {
+    /** Reads each link in turn; results appear as they arrive. */
+    fun importFromUrls(text: String) {
+        if (_urlLoading.value) return
+        val urls = text.split(Regex("\\s+"))
+            .filter { it.isNotBlank() }
+            .map { if ("://" in it) it else "https://$it" }
+            .distinct()
+            .take(MAX_LINKS)
+        _urlLoading.value = true
+        _urlImports.value = emptyList()
         viewModelScope.launch {
-            _state.value = ImportRecipeState.Loading
-            try {
-                val resp = repository.importFromUrl(url)
-                _state.value = if (resp.duplicates.isEmpty()) {
-                    ImportRecipeState.Ready(resp.recipe)
-                } else {
-                    ImportRecipeState.DedupCheck(resp.duplicates, resp.recipe)
+            for (url in urls) {
+                val result = try {
+                    val resp = repository.importFromUrl(url)
+                    UrlImport(url, recipe = resp.recipe, duplicates = resp.duplicates)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: ForbiddenException) {
+                    UrlImport(url, error = "This site has no standard recipe data. Importing it needs ChalkBoard Plus.")
+                } catch (e: Exception) {
+                    UrlImport(url, error = "No recipe could be read from this link.")
                 }
-            } catch (e: ForbiddenException) {
-                _state.value = ImportRecipeState.Error(
-                    "This site has no standard recipe data. Importing it needs ChalkBoard Plus.",
-                )
-            } catch (e: Exception) {
-                _state.value = ImportRecipeState.Error(e.message ?: "Unknown error")
+                _urlImports.value = _urlImports.value + result
             }
+            _urlLoading.value = false
         }
     }
 
-    fun confirmImport(imported: ImportedRecipeDto) {
-        _state.value = ImportRecipeState.Ready(imported)
+    fun markAdded(url: String) {
+        _urlImports.value = _urlImports.value.map { if (it.url == url) it.copy(added = true) else it }
+    }
+
+    fun skipImport(url: String) {
+        _urlImports.value = _urlImports.value.filter { it.url != url }
     }
 
     // The server already files the copy in the household; the app only needs to sync.

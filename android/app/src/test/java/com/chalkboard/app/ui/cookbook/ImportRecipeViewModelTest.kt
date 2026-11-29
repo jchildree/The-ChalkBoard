@@ -3,7 +3,6 @@ package com.chalkboard.app.ui.cookbook
 import com.chalkboard.app.data.billing.EntitlementDto
 import com.chalkboard.app.data.cookbook.CommunityListResponse
 import com.chalkboard.app.data.cookbook.CommunityRecipeDto
-import com.chalkboard.app.data.cookbook.DedupCandidate
 import com.chalkboard.app.data.cookbook.DedupResponse
 import com.chalkboard.app.data.cookbook.DuplicateRecipeException
 import com.chalkboard.app.data.cookbook.FlagResponse
@@ -41,40 +40,26 @@ class ImportRecipeViewModelTest {
     }
 
     @Test
-    fun importFromUrlWithNoDuplicatesEmitsReady() = runBlocking {
-        val imported = ImportedRecipeDto(
-            cookSource = "https://example.com/recipe",
-            title = "Banana Bread",
-            ingredients = listOf("bananas", "flour", "sugar"),
-        )
-        val vm = makeVm(fakeRepo(importResult = ImportRecipeResponse(imported, emptyList())))
+    fun eachLinkGetsItsOwnResultToConfirm() {
+        val repo = object : RecipeImportRepository by fakeRepo() {
+            override suspend fun importFromUrl(url: String): ImportRecipeResponse {
+                if ("bad" in url) throw Exception("import failed: 422")
+                return ImportRecipeResponse(ImportedRecipeDto("", url, emptyList()), emptyList())
+            }
+        }
+        val vm = makeVm(repo)
 
-        vm.importFromUrl("https://example.com/recipe")
+        vm.importFromUrls("https://a.test/1\n\n  bad.test/2 https://a.test/1")
 
-        val state = vm.state.first { it !is ImportRecipeState.Loading && it !is ImportRecipeState.Idle }
-        assertTrue("expected Ready, got $state", state is ImportRecipeState.Ready)
-        assertEquals(imported, (state as ImportRecipeState.Ready).imported)
-    }
+        val results = vm.urlImports.value
+        assertEquals(listOf("https://a.test/1", "https://bad.test/2"), results.map { it.url })
+        assertTrue(results[0].recipe != null && !results[0].added)
+        assertTrue(results[1].recipe == null && results[1].error != null)
 
-    @Test
-    fun importFromUrlWithDuplicatesEmitsDedupCheck() = runBlocking {
-        val imported = ImportedRecipeDto(
-            cookSource = "https://example.com/recipe",
-            title = "Banana Bread",
-            ingredients = listOf("bananas", "flour", "sugar"),
-        )
-        val candidates = listOf(
-            DedupCandidate(id = "r1", title = "Banana Loaf", titleSimilarity = 0.85, ingredientOverlap = 0.90),
-        )
-        val vm = makeVm(fakeRepo(importResult = ImportRecipeResponse(imported, candidates)))
-
-        vm.importFromUrl("https://example.com/recipe")
-
-        val state = vm.state.first { it !is ImportRecipeState.Loading && it !is ImportRecipeState.Idle }
-        assertTrue("expected DedupCheck, got $state", state is ImportRecipeState.DedupCheck)
-        val dedup = state as ImportRecipeState.DedupCheck
-        assertEquals(candidates, dedup.candidates)
-        assertEquals(imported, dedup.imported)
+        vm.markAdded(results[0].url)
+        vm.skipImport(results[1].url)
+        assertEquals(listOf(true), vm.urlImports.value.map { it.added })
+        assertTrue(!vm.urlLoading.value)
     }
 
     @Test
@@ -110,16 +95,6 @@ class ImportRecipeViewModelTest {
         val state = vm.state.first { it !is ImportRecipeState.Loading && it !is ImportRecipeState.Idle }
         assertTrue("expected Added, got $state", state is ImportRecipeState.Added)
         assertEquals("Community Pasta", (state as ImportRecipeState.Added).title)
-    }
-
-    @Test
-    fun networkErrorEmitsError() = runBlocking {
-        val vm = makeVm(fakeRepo(shouldThrow = true))
-
-        vm.importFromUrl("https://example.com/recipe")
-
-        val state = vm.state.first { it !is ImportRecipeState.Loading && it !is ImportRecipeState.Idle }
-        assertTrue("expected Error, got $state", state is ImportRecipeState.Error)
     }
 
     @Test
