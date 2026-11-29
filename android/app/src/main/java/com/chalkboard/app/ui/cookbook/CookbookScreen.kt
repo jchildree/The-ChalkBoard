@@ -7,6 +7,8 @@ import com.chalkboard.app.data.cookbook.durationText
 import com.chalkboard.app.data.cookbook.StepTimer
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.Checklist
@@ -42,7 +44,6 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
-import androidx.compose.runtime.key
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -257,159 +258,160 @@ fun CookbookScreen(
     var showMenu by remember { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-        ChalkTopBar(
-            title = "Cookbook",
-            onOpenChalky = onOpenChalky,
-            onOpenSettings = onOpenSettings,
-            onLogout = onLogout,
-        )
-        Text(
-            text = "What's for dinner?",
-            style = MaterialTheme.typography.bodyMedium,
-            color = ChalkPurpleText,
-        )
-        com.chalkboard.app.ui.pantry.CookbookTabs(pantrySelected = false, onRecipes = {}, onPantry = onShowPantry)
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            ChalkChipButton(text = "Import", onClick = onNavigateImport, modifier = Modifier.weight(1f), large = true, compact = true)
-            ChalkChipButton(text = "Dinner spinner", onClick = onOpenRandomizer, modifier = Modifier.weight(1.8f), large = true)
-            Box {
-                IconButton(onClick = { showMenu = true }) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = "More options",
-                        tint = ChalkInk,
-                    )
-                }
-                DropdownMenu(
-                    expanded = showMenu,
-                    onDismissRequest = { showMenu = false },
+            item {
+                Column(
+                    modifier = Modifier.padding(bottom = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    DropdownMenuItem(
-                        text = { Text("Export Cookbook") },
-                        onClick = {
-                            showMenu = false
-                            viewModel.exportCookbook()
-                        },
+                    ChalkTopBar(
+                        title = "Cookbook",
+                        onOpenChalky = onOpenChalky,
+                        onOpenSettings = onOpenSettings,
+                        onLogout = onLogout,
                     )
-                }
-            }
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = MinTapTarget)
-                .clip(RoundedCornerShape(22.dp))
-                .background(ChalkPurple)
-                .clickable {
-                    editingNew = true
-                    editing = true
-                }
-                .padding(vertical = 12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = "Add recipe",
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = ChalkOnPurple,
-            )
-        }
-
-        if (allergens.isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                allergens.forEach { allergen ->
-                    AllergenChip(
-                        label = allergen,
-                        avoided = allergen in state.avoided,
-                        onClick = { viewModel.toggleAvoid(allergen) },
+                    Text(
+                        text = "What's for dinner?",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ChalkPurpleText,
                     )
-                }
-            }
-        }
+                    com.chalkboard.app.ui.pantry.CookbookTabs(pantrySelected = false, onRecipes = {}, onPantry = onShowPantry)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        ChalkChipButton(text = "Import", onClick = onNavigateImport, modifier = Modifier.weight(1f), large = true, compact = true)
+                        ChalkChipButton(text = "Dinner spinner", onClick = onOpenRandomizer, modifier = Modifier.weight(1.8f), large = true)
+                        Box {
+                            IconButton(onClick = { showMenu = true }) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = "More options",
+                                    tint = ChalkInk,
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showMenu,
+                                onDismissRequest = { showMenu = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Export Cookbook") },
+                                    onClick = {
+                                        showMenu = false
+                                        viewModel.exportCookbook()
+                                    },
+                                )
+                            }
+                        }
+                    }
 
-        if (state.avoided.isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = MinTapTarget)
-                    .clickable { viewModel.setHideFlagged(!state.hideFlagged) },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = "Hide recipes with avoided allergens",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ChalkInk,
-                )
-                Text(
-                    text = if (state.hideFlagged) "ON" else "OFF",
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = if (state.hideFlagged) ChalkPurple else ChalkPurpleText,
-                )
-            }
-        }
-
-        if (visible.isEmpty()) {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, ChalkBorder),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = if (state.rows.isEmpty()) "No recipes yet." else "No recipes match your filters.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ChalkPurpleText,
-                    modifier = Modifier.padding(16.dp),
-                )
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                visible.forEach { row ->
-                    key(row.recipe.id) {
-                        val dismissState = rememberSwipeToDismissBoxState(
-                            confirmValueChange = {
-                                if (it == SwipeToDismissBoxValue.EndToStart) pendingDelete = row.recipe
-                                false
-                            },
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = MinTapTarget)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(ChalkPurple)
+                            .clickable {
+                                editingNew = true
+                                editing = true
+                            }
+                            .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "Add recipe",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = ChalkOnPurple,
                         )
-                        SwipeToDismissBox(
-                            state = dismissState,
-                            enableDismissFromStartToEnd = false,
-                            backgroundContent = {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(ChalkErrorWash)
-                                        .padding(horizontal = 20.dp),
-                                    contentAlignment = Alignment.CenterEnd,
-                                ) {
-                                    Text("Delete", color = ChalkError, fontWeight = FontWeight.Bold)
-                                }
-                            },
+                    }
+
+                    if (allergens.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            RecipeCard(row = row, onClick = { selectedId = row.recipe.id })
+                            allergens.forEach { allergen ->
+                                AllergenChip(
+                                    label = allergen,
+                                    avoided = allergen in state.avoided,
+                                    onClick = { viewModel.toggleAvoid(allergen) },
+                                )
+                            }
+                        }
+                    }
+
+                    if (state.avoided.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = MinTapTarget)
+                                .clickable { viewModel.setHideFlagged(!state.hideFlagged) },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = "Hide recipes with avoided allergens",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = ChalkInk,
+                            )
+                            Text(
+                                text = if (state.hideFlagged) "ON" else "OFF",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = if (state.hideFlagged) ChalkPurple else ChalkPurpleText,
+                            )
                         }
                     }
                 }
             }
-        }
+            if (visible.isEmpty() && state.loaded) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, ChalkBorder),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = if (state.hideFlagged && state.avoided.isNotEmpty()) "No recipes match your filters." else "No recipes yet.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ChalkPurpleText,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                }
+            }
+            items(visible, key = { it.recipe.id }) { row ->
+                val dismissState = rememberSwipeToDismissBoxState(
+                    confirmValueChange = {
+                        if (it == SwipeToDismissBoxValue.EndToStart) pendingDelete = row.recipe
+                        false
+                    },
+                )
+                SwipeToDismissBox(
+                    state = dismissState,
+                    enableDismissFromStartToEnd = false,
+                    backgroundContent = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(ChalkErrorWash)
+                                .padding(horizontal = 20.dp),
+                            contentAlignment = Alignment.CenterEnd,
+                        ) {
+                            Text("Delete", color = ChalkError, fontWeight = FontWeight.Bold)
+                        }
+                    },
+                ) {
+                    RecipeCard(row = row, onClick = { selectedId = row.recipe.id })
+                }
+            }
         }
         SnackbarHost(
             hostState = snackbarHostState,
@@ -473,7 +475,7 @@ private fun RecipeCard(row: RecipeRow, onClick: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = ChalkPurpleText,
                 )
-                val checks = recipe.stockChecks(row.stock)
+                val checks = row.checks
                 val have = checks.count { it }
                 val pct = if (checks.isEmpty()) 0 else have * 100 / checks.size
                 Text(
