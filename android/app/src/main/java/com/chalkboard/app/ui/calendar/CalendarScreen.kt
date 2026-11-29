@@ -168,10 +168,12 @@ fun CalendarScreen(
 
             GoogleSyncRow(viewModel = viewModel)
 
+            val meals by viewModel.meals.collectAsState()
+
             MonthGrid(
                 month = visibleMonth,
                 selectedDay = selectedDay,
-                eventDays = state.events.map { dateOf(it.startsAt) }.toSet(),
+                eventDays = state.events.map { dateOf(it.startsAt) }.toSet() + meals.map { it.date },
                 onPrev = { visibleMonth = visibleMonth.minusMonths(1) },
                 onNext = { visibleMonth = visibleMonth.plusMonths(1) },
                 onSelectDay = { selectedDay = it },
@@ -216,7 +218,9 @@ fun CalendarScreen(
 
             Agenda(
                 events = state.events,
+                meals = meals,
                 onOpen = { detailId = it },
+                onOpenMeals = { tab = 2 },
             )
         }
     }
@@ -402,12 +406,20 @@ private fun DayCell(
 }
 
 @Composable
-private fun Agenda(events: List<CalendarEvent>, onOpen: (String) -> Unit) {
+private fun Agenda(
+    events: List<CalendarEvent>,
+    meals: List<PlannedMeal>,
+    onOpen: (String) -> Unit,
+    onOpenMeals: () -> Unit,
+) {
     val today = LocalDate.now()
     val tomorrow = today.plusDays(1)
     val grouped = events.sortedBy { it.startsAt }.groupBy { dateOf(it.startsAt) }
 
-    if (grouped.isEmpty()) {
+    val mealsByDay = meals.groupBy { it.date }
+    val days = (grouped.keys + mealsByDay.keys).sorted()
+
+    if (days.isEmpty()) {
         Surface(
             shape = RoundedCornerShape(14.dp),
             color = MaterialTheme.colorScheme.surface,
@@ -425,7 +437,7 @@ private fun Agenda(events: List<CalendarEvent>, onOpen: (String) -> Unit) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        grouped.toSortedMap().forEach { (day, dayEvents) ->
+        days.forEach { day ->
             val header = when (day) {
                 today -> "TODAY"
                 tomorrow -> "TOMORROW"
@@ -439,9 +451,38 @@ private fun Agenda(events: List<CalendarEvent>, onOpen: (String) -> Unit) {
                 ),
                 color = ChalkInk,
             )
-            dayEvents.forEach { event ->
+            grouped[day].orEmpty().forEach { event ->
                 EventRow(event = event, onClick = { onOpen(event.id) })
             }
+            mealsByDay[day].orEmpty().forEach { meal -> MealRow(meal = meal, onClick = onOpenMeals) }
+        }
+    }
+}
+
+@Composable
+private fun MealRow(meal: PlannedMeal, onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, ChalkBorder),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+    ) {
+        Column(
+            modifier = Modifier.heightIn(min = MinTapTarget).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = meal.name,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                color = ChalkInk,
+            )
+            Text(
+                text = meal.mealType.replaceFirstChar { it.uppercase() } + " - meal plan",
+                style = MaterialTheme.typography.labelSmall,
+                color = ChalkPurple,
+            )
         }
     }
 }

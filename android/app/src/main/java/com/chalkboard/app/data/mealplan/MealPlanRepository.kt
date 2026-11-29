@@ -26,6 +26,13 @@ class MealPlanRepository(
         onLocalMutation()
     }
 
+    // A spin or pin changes tonight's dinner, so a planned one has to follow it.
+    suspend fun replacePlannedDinner(date: String, recipeId: String) {
+        val planned = entryDao.getRange(date, date).firstOrNull { it.mealType == "dinner" } ?: return
+        entryDao.upsert(planned.copy(recipeId = recipeId, updatedTs = System.currentTimeMillis(), rowVersion = 0L))
+        onLocalMutation()
+    }
+
     // Soft delete so the removal syncs; a hard delete would let the server copy
     // come back on the next pull.
     suspend fun deleteLocal(id: String) {

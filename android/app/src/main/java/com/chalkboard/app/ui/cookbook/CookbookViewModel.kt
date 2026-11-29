@@ -73,6 +73,7 @@ class CookbookViewModel(
     private val recipeDao: RecipeDao,
     private val pantryDao: PantryDao,
     private val dinnerPinDao: DinnerPinDao,
+    private val onPinned: suspend (String) -> Unit = {},
     private val syncRepository: SyncRepository,
     private val allergenPrefs: AllergenPrefs,
     private val api: ChalkboardApi,
@@ -327,6 +328,7 @@ class CookbookViewModel(
                 dinnerPinDao.clear()
             } else {
                 dinnerPinDao.set(DinnerPin(recipeId = recipeId))
+                onPinned(recipeId)
             }
         }
     }
@@ -413,6 +415,7 @@ class CookbookViewModel(
                     recipeDao = app.database.recipeDao(),
                     pantryDao = app.database.pantryDao(),
                     dinnerPinDao = app.database.dinnerPinDao(),
+                    onPinned = { app.mealPlanRepository.replacePlannedDinner(java.time.LocalDate.now().toString(), it) },
                     syncRepository = app.syncRepository,
                     allergenPrefs = AllergenPrefs(app),
                     api = app.api,

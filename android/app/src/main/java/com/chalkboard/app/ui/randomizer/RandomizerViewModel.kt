@@ -66,6 +66,7 @@ private fun RecipeEntity.matches(f: SpinFilters) =
 class RandomizerViewModel(
     private val syncRepository: SyncRepository,
     private val dinnerPinDao: DinnerPinDao,
+    private val onPinned: suspend (String) -> Unit = {},
 ) : ViewModel() {
 
     private val recipes: StateFlow<List<RecipeEntity>> = syncRepository.recipes.stateIn(
@@ -123,7 +124,10 @@ class RandomizerViewModel(
     fun selectCooktime(v: Cooktime?) { _filters.value = _filters.value.copy(cooktime = v, pickMode = true) }
 
     fun pinRecipe(id: String) {
-        viewModelScope.launch { dinnerPinDao.set(DinnerPin(recipeId = id)) }
+        viewModelScope.launch {
+            dinnerPinDao.set(DinnerPin(recipeId = id))
+            onPinned(id)
+        }
     }
 
     fun spinNow() {
@@ -160,6 +164,7 @@ class RandomizerViewModel(
         val winner = _uiState.value.winner ?: return
         viewModelScope.launch {
             dinnerPinDao.set(DinnerPin(recipeId = winner.id))
+            onPinned(winner.id)
         }
     }
 
@@ -170,6 +175,7 @@ class RandomizerViewModel(
                 RandomizerViewModel(
                     syncRepository = app.syncRepository,
                     dinnerPinDao = app.database.dinnerPinDao(),
+                    onPinned = { app.mealPlanRepository.replacePlannedDinner(java.time.LocalDate.now().toString(), it) },
                 )
             }
         }

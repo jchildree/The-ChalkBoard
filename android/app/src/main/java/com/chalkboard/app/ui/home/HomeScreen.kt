@@ -162,7 +162,10 @@ fun HomeScreen(
 @Composable
 private fun TonightCard(dinner: TonightDinner?, onViewRecipe: (String) -> Unit, onSwap: () -> Unit, modifier: Modifier = Modifier) {
     val title = dinner?.title ?: "Nothing picked yet"
-    val subtitle = if (dinner != null) {
+    val recipeId = dinner?.takeUnless { it.custom }?.recipeId
+    val subtitle = if (dinner?.custom == true) {
+        "From your meal plan"
+    } else if (dinner != null) {
         val allergenNote = if (dinner.allergens.isEmpty()) "allergen-free"
         else "contains ${dinner.allergens.joinToString(", ")}"
         "${dinner.matchPercent}% pantry match - ${dinner.minutes} min - $allergenNote"
@@ -196,12 +199,14 @@ private fun TonightCard(dinner: TonightDinner?, onViewRecipe: (String) -> Unit, 
                 modifier = Modifier.padding(top = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                PillButton(
-                    text = if (dinner != null) "View recipe" else "Pick a dinner",
-                    filled = true,
-                    onClick = { if (dinner != null) onViewRecipe(dinner.recipeId) else onSwap() },
-                    modifier = Modifier.weight(1f),
-                )
+                if (dinner?.custom != true) {
+                    PillButton(
+                        text = if (recipeId != null) "View recipe" else "Pick a dinner",
+                        filled = true,
+                        onClick = { if (recipeId != null) onViewRecipe(recipeId) else onSwap() },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 if (dinner != null) {
                     PillButton(
                         text = "Swap",
