@@ -1,5 +1,7 @@
 package com.chalkboard.app.ui.shopping
 
+import com.chalkboard.app.data.cookbook.tidyQuantity
+import com.chalkboard.app.data.cookbook.formatAmount
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -431,13 +433,9 @@ private fun LazyListScope.resultList(
     }
 }
 
-internal fun formatQuantity(quantity: Double): String =
-    if (quantity == quantity.toLong().toDouble()) quantity.toLong().toString()
-    else quantity.toString()
-
 internal fun formatLine(line: LineItemDto): String {
     if (line.quantity <= 0.0) return line.name
-    val qty = formatQuantity(line.quantity)
+    val qty = formatAmount(line.quantity)
     val unit = line.unit.trim()
     return if (unit.isEmpty()) "$qty ${line.name}" else "$qty $unit ${line.name}"
 }
@@ -613,7 +611,7 @@ private fun ListItemRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ChalkChipButton(
-                text = item.quantity.ifBlank { "Qty" },
+                text = tidyQuantity(item.quantity).ifBlank { "Qty" },
                 onClick = { editing = true },
                 modifier = Modifier.padding(end = 4.dp),
             )

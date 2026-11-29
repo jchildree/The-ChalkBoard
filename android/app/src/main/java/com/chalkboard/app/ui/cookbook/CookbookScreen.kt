@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.cookbook
 
+import com.chalkboard.app.data.cookbook.formatAmount
 import com.chalkboard.app.data.cookbook.rangeChoices
 import com.chalkboard.app.data.cookbook.extractTimers
 import com.chalkboard.app.data.cookbook.durationText
@@ -1270,13 +1271,13 @@ private fun formatQty(value: Double): String =
 private fun checkBox(have: Boolean) = if (have) "[\u2713]" else "[ ]"
 
 private fun formatIngredient(ingredient: ParsedIngredientDto): String {
-    val qty = if (ingredient.quantity > 0.0) formatQty(ingredient.quantity) else ""
+    val qty = if (ingredient.quantity > 0.0) formatAmount(ingredient.quantity) else ""
     val amount = listOf(qty, ingredient.unit).filter { it.isNotBlank() }.joinToString(" ")
     return if (amount.isBlank()) ingredient.name else "${ingredient.name} - $amount"
 }
 
 private fun formatCookware(cookware: ParsedCookwareDto): String {
-    val qty = if (cookware.quantity > 0.0) formatQty(cookware.quantity) else ""
+    val qty = if (cookware.quantity > 0.0) formatAmount(cookware.quantity) else ""
     return if (qty.isBlank()) cookware.name else "${cookware.name} - $qty"
 }
 
@@ -1288,7 +1289,7 @@ private fun ServingsStepper(
 ) {
     val label = if (baseServings > 0) {
         val scaled = baseServings * factor
-        "Serves $baseServings -> ${formatQty(scaled)}"
+        "Serves $baseServings -> ${formatAmount(scaled)}"
     } else {
         "Servings ${formatQty(factor)}x"
     }
