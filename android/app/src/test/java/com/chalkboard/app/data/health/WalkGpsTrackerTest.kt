@@ -1,9 +1,19 @@
 package com.chalkboard.app.data.health
 
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class WalkGpsTrackerTest {
+
+    @Test
+    fun poorFixesAndStandingJitterAreIgnored() {
+        assertTrue(isUsableFix(8f))
+        assertFalse(isUsableFix(60f))
+        assertFalse(isRealMove(3f))
+        assertTrue(isRealMove(6f))
+    }
 
     @Test
     fun `zero meters is zero miles`() {

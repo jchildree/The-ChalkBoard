@@ -1,5 +1,7 @@
 package com.chalkboard.app.ui.home
 
+import com.chalkboard.app.ui.components.pickDinnerTime
+import com.chalkboard.app.ui.components.formatDinnerTime
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.border
@@ -101,6 +103,7 @@ fun HomeScreen(
     }
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
     val tonight by viewModel.tonight.collectAsState()
+    val dinnerTime by viewModel.dinnerTime.collectAsState()
     val reminders by viewModel.reminders.collectAsState()
     val tipsEnabled by viewModel.tipsEnabled.collectAsState()
     var remindersExpanded by remember { mutableStateOf(false) }
@@ -130,7 +133,7 @@ fun HomeScreen(
         if (!isKid) {
             DinnerSpinnerCard(onClick = onOpenRandomizer)
 
-            TonightCard(dinner = tonight, onViewRecipe = { id -> onViewRecipe(id) }, onSwap = onOpenRandomizer)
+            TonightCard(dinner = tonight, dinnerTime = dinnerTime, onDinnerTime = viewModel::setDinnerTime, onViewRecipe = { id -> onViewRecipe(id) }, onSwap = onOpenRandomizer)
         }
 
         SectionLabel("KEEP AN EYE ON")
@@ -160,7 +163,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun TonightCard(dinner: TonightDinner?, onViewRecipe: (String) -> Unit, onSwap: () -> Unit, modifier: Modifier = Modifier) {
+private fun TonightCard(dinner: TonightDinner?, dinnerTime: Int, onDinnerTime: (Int) -> Unit, onViewRecipe: (String) -> Unit, onSwap: () -> Unit, modifier: Modifier = Modifier) {
     val title = dinner?.title ?: "Nothing picked yet"
     val recipeId = dinner?.takeUnless { it.custom }?.recipeId
     val subtitle = if (dinner?.custom == true) {
@@ -172,6 +175,7 @@ private fun TonightCard(dinner: TonightDinner?, onViewRecipe: (String) -> Unit, 
     } else {
         "Spin for a recipe, or pin one in the Cookbook"
     }
+    val context = androidx.compose.ui.platform.LocalContext.current
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -180,11 +184,20 @@ private fun TonightCard(dinner: TonightDinner?, onViewRecipe: (String) -> Unit, 
             .padding(20.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "TONIGHT - 7:15 DINNER",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-                color = Color.White.copy(alpha = 0.85f),
-            )
+            Box(
+                modifier = Modifier
+                    .heightIn(min = MinTapTarget)
+                    .clickable(onClickLabel = "Change dinner time") {
+                        pickDinnerTime(context, dinnerTime, onDinnerTime)
+                    },
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    text = "TONIGHT - ${formatDinnerTime(context, dinnerTime)} DINNER (CHANGE)",
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
+                    color = Color.White.copy(alpha = 0.85f),
+                )
+            }
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,

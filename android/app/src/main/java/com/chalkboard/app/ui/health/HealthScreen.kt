@@ -1,5 +1,10 @@
 package com.chalkboard.app.ui.health
 
+import com.chalkboard.app.data.health.WalkService
+import androidx.core.location.LocationManagerCompat
+import androidx.compose.ui.platform.LocalContext
+import android.os.Build
+import android.location.LocationManager
 import android.Manifest
 import com.chalkboard.app.ui.components.ChalkChipButton
 import com.chalkboard.app.ui.components.ChalkTextButton
@@ -79,7 +84,6 @@ fun HealthScreen(
 ) {
     val viewModel: HealthViewModel = viewModel(factory = HealthViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
-    val liveMiles by viewModel.liveWalkMiles.collectAsState()
 
     val permissionLauncher = rememberLauncherForActivityResult(
         PermissionController.createRequestPermissionResultContract(),
@@ -112,7 +116,7 @@ fun HealthScreen(
         ) {
             when (tab) {
                 0 -> WeightTabContent(weights = state.weights, onLog = viewModel::logWeight)
-                1 -> WalksTabContent(state = state, liveMiles = liveMiles, viewModel = viewModel)
+                1 -> WalksTabContent(state = state, viewModel = viewModel)
                 2 -> WorkoutsTabContent(state = state, viewModel = viewModel)
                 3 -> StatsTabContent(
                     state = state,
@@ -131,15 +135,12 @@ private fun WeightTabContent(weights: List<WeightEntry>, onLog: (Double) -> Unit
 }
 
 @Composable
-private fun WalksTabContent(state: HealthUiState, liveMiles: Double, viewModel: HealthViewModel) {
+private fun WalksTabContent(state: HealthUiState, viewModel: HealthViewModel) {
     WalksCard(
         walks = state.week.walks,
         miles = state.week.totalMiles,
         streak = state.streak,
         onLog = viewModel::logWalk,
-        liveMiles = liveMiles,
-        onStartGpsWalk = viewModel::startGpsWalk,
-        onStopGpsWalk = viewModel::stopGpsWalk,
     )
 }
 
@@ -524,19 +525,27 @@ private fun WalksCard(
     miles: Double,
     streak: Int,
     onLog: (Double) -> Unit,
-    liveMiles: Double,
-    onStartGpsWalk: () -> Unit,
-    onStopGpsWalk: () -> Unit,
 ) {
-    var tracking by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val walk by WalkService.state.collectAsState()
     val locationLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
+        ActivityResultContracts.RequestMultiplePermissions(),
     ) { granted ->
-        if (granted) {
-            onStartGpsWalk()
-            tracking = true
+        val locations = context.getSystemService(LocationManager::class.java)
+        when {
+            granted[Manifest.permission.ACCESS_FINE_LOCATION] != true ->
+                WalkService.report("Allow precise location for Chalkboard in the phone's settings.")
+            !LocationManagerCompat.isLocationEnabled(locations) ->
+                WalkService.report("Turn on Location on your phone, then start again.")
+            else -> WalkService.start(context)
         }
     }
+    // Notifications are asked for too, so the walk shows while the screen is off.
+    val permissions = buildList {
+        add(Manifest.permission.ACCESS_FINE_LOCATION)
+        add(Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+    }.toTypedArray()
     CardSurface {
         SectionTitle("Walks")
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -544,24 +553,28 @@ private fun WalksCard(
             StatCell("Distance", "${(miles * 10).roundToInt() / 10.0} mi")
             StatCell("Streak", "$streak days")
         }
-        if (tracking) {
+        if (walk.active) {
             Text(
-                text = "Tracking: ${(liveMiles * 100).roundToInt() / 100.0} mi",
+                text = if (walk.hasFix) {
+                    "Tracking: ${(walk.miles * 100).roundToInt() / 100.0} mi"
+                } else {
+                    "Waiting for GPS. Step outside for a clear signal."
+                },
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                 color = ChalkPurple,
             )
             PrimaryButton(
                 label = "Stop walk",
-                onClick = {
-                    onStopGpsWalk()
-                    tracking = false
-                },
+                onClick = { WalkService.stop(context) },
             )
         } else {
             PrimaryButton(
                 label = "Start GPS walk",
-                onClick = { locationLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION) },
+                onClick = { locationLauncher.launch(permissions) },
             )
+        }
+        walk.message?.let {
+            Text(text = it, style = MaterialTheme.typography.bodyMedium, color = ChalkInk)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(0.5, 1.0, 2.0).forEach { quick ->

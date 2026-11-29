@@ -1,5 +1,10 @@
 package com.chalkboard.app.ui.randomizer
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import android.content.Context
 import com.chalkboard.app.ui.components.ChalkTopBar
 import android.hardware.Sensor
@@ -65,6 +70,7 @@ private val cooktimeFaces = listOf("Quick", "Medium", "Long")
 @Composable
 fun RandomizerScreen(
     onBack: () -> Unit,
+    onViewRecipe: (String) -> Unit,
     onOpenChalky: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onLogout: () -> Unit = {},
@@ -155,7 +161,7 @@ fun RandomizerScreen(
 
         if (pick) {
             Text(
-                text = "${matches.size} recipe(s) match. Tap one to make it tonight's dinner.",
+                text = "${matches.size} recipe(s) match. Tap for tonight's dinner, double tap to open.",
                 style = MaterialTheme.typography.labelMedium,
                 color = ChalkPurpleText,
             )
@@ -168,7 +174,10 @@ fun RandomizerScreen(
                         shape = RoundedCornerShape(14.dp),
                         color = ChalkPurpleWash,
                         border = BorderStroke(1.dp, ChalkBorder),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = MinTapTarget).clickable { viewModel.pinRecipe(m.id) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = MinTapTarget).dinnerTaps(
+                            onAdd = { viewModel.pinRecipe(m.id) },
+                            onOpen = { onViewRecipe(m.id) },
+                        ),
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Text(m.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = ChalkInk)
@@ -193,6 +202,7 @@ fun RandomizerScreen(
                     protein = winner.protein,
                     pinned = winner.id == pinnedId,
                     onPin = { viewModel.pinWinner() },
+                    onOpen = { onViewRecipe(winner.id) },
                 )
             }
         }
@@ -352,6 +362,7 @@ private fun WinnerCard(
     protein: String,
     pinned: Boolean,
     onPin: () -> Unit,
+    onOpen: () -> Unit,
 ) {
     Surface(
         shape = RoundedCornerShape(20.dp),
@@ -362,7 +373,7 @@ private fun WinnerCard(
         Column(
             modifier = Modifier
                 .heightIn(min = MinTapTarget)
-                .clickable(enabled = !pinned, onClick = onPin)
+                .dinnerTaps(onAdd = { if (!pinned) onPin() }, onOpen = onOpen)
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -382,13 +393,23 @@ private fun WinnerCard(
                 color = ChalkPurpleText,
             )
             Text(
-                text = if (pinned) "Pinned as tonight's dinner" else "Tap to make tonight's dinner",
+                text = if (pinned) {
+                    "Pinned as tonight's dinner. Double tap to open."
+                } else {
+                    "Tap for tonight's dinner. Double tap to open."
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = ChalkPurple,
             )
         }
     }
 }
+
+// Screen readers use double tap to activate, so "Open recipe" is also a named action.
+@OptIn(ExperimentalFoundationApi::class)
+private fun Modifier.dinnerTaps(onAdd: () -> Unit, onOpen: () -> Unit): Modifier =
+    combinedClickable(onClickLabel = "Make tonight's dinner", onClick = onAdd, onDoubleClick = onOpen)
+        .semantics { customActions = listOf(CustomAccessibilityAction("Open recipe") { onOpen(); true }) }
 
 @Composable
 private fun EmptyPool() {

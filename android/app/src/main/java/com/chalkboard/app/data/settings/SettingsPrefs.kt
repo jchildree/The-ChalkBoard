@@ -23,6 +23,7 @@ private object Keys {
     val HIGH_CONTRAST = booleanPreferencesKey("high_contrast")
     val LARGE_TARGETS = booleanPreferencesKey("large_targets")
     val THEME_MODE = stringPreferencesKey("theme_mode")
+    val DINNER_TIME = intPreferencesKey("dinner_time_minutes")
 }
 
 data class AppearanceSettings(
@@ -32,6 +33,9 @@ data class AppearanceSettings(
     val largeTargets: Boolean = false,
     val themeMode: String = THEME_SYSTEM,
 )
+
+/** Minutes after midnight: 7:15 PM. */
+const val DEFAULT_DINNER_TIME = 19 * 60 + 15
 
 const val THEME_SYSTEM = "system"
 const val THEME_LIGHT = "light"
@@ -66,6 +70,10 @@ class SettingsPrefs(private val context: Context) {
     suspend fun setGreetingCustom(name: String) {
         context.settingsDataStore.edit { it[Keys.GREETING_CUSTOM] = name.trim().take(30) }
     }
+
+    val dinnerTime: Flow<Int> = context.settingsDataStore.data.map { it[Keys.DINNER_TIME] ?: DEFAULT_DINNER_TIME }
+
+    suspend fun setDinnerTime(minutes: Int) { context.settingsDataStore.edit { it[Keys.DINNER_TIME] = minutes } }
 
     val appearance: Flow<AppearanceSettings> = context.settingsDataStore.data.map {
         AppearanceSettings(

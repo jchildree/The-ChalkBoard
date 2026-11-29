@@ -84,6 +84,16 @@ class SettingsViewModel(
     fun setHighContrast(v: Boolean) { viewModelScope.launch { settingsPrefs.setHighContrast(v) } }
     fun setLargeTargets(v: Boolean) { viewModelScope.launch { settingsPrefs.setLargeTargets(v) } }
 
+    val dinnerTime: StateFlow<Int> = settingsPrefs.dinnerTime.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = com.chalkboard.app.data.settings.DEFAULT_DINNER_TIME,
+    )
+
+    fun setDinnerTime(minutes: Int) {
+        viewModelScope.launch { settingsPrefs.setDinnerTime(minutes) }
+    }
+
     fun setTipsEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsPrefs.setTipsEnabled(enabled) }
     }
