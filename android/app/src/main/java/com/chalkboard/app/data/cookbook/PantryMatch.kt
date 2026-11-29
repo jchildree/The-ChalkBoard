@@ -57,17 +57,22 @@ private fun singular(word: String) = when {
     else -> word
 }
 
+// Compiled once: matching runs for every ingredient against every pantry item.
+private val parenthetical = Regex("""\([^)]*\)""")
+private val whitespace = Regex("""\s+""")
+private val gluedAmount = Regex("""[\d./-]+(g|kg|ml|l|oz|lb)""")
+
 private fun canonical(raw: String): String {
     val words = raw.lowercase()
-        .replace(Regex("""\([^)]*\)"""), " ")
+        .replace(parenthetical, " ")
         .substringBefore(",")
         .replace("all purpose", "all-purpose")
         .replace("to taste", " ")
-        .split(Regex("""\s+"""))
+        .split(whitespace)
         .map { singular(it.trim('.')) }
         .filter { it.isNotEmpty() }
         // Quantities have no ASCII letters, apart from forms like "500g".
-        .filterNot { word -> word.none { it in 'a'..'z' } || word.matches(Regex("""[\d./-]+(g|kg|ml|l|oz|lb)""")) }
+        .filterNot { word -> word.none { it in 'a'..'z' } || word.matches(gluedAmount) }
     var start = 0
     while (start < words.lastIndex && (words[start] in measures || words[start] in descriptors)) start++
     val name = words.drop(start).filterNot { it in descriptors }.joinToString(" ")

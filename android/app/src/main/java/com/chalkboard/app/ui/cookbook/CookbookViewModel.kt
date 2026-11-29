@@ -27,9 +27,11 @@ import com.chalkboard.app.data.cookbook.allergen.AllergenPrefs
 import com.chalkboard.app.data.cookbook.allergen.allAllergens
 import com.chalkboard.app.data.cookbook.allergen.avoidedInRecipe
 import com.chalkboard.app.data.cookbook.extractTimers
+import com.chalkboard.app.data.cookbook.stockChecks
 import com.chalkboard.app.data.inbox.PantryDao
 import com.chalkboard.app.data.remote.ChalkboardApi
 import com.chalkboard.app.data.sync.SyncRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -48,9 +51,12 @@ data class RecipeRow(
     val warnings: List<String> = emptyList(),
     // Pantry name to count, for the per-ingredient check marks.
     val stock: List<Pair<String, Int>> = emptyList(),
+    // Matched once here, off the main thread, not while the list draws.
+    val checks: List<Boolean> = recipe.stockChecks(stock),
 )
 
 data class CookbookUiState(
+    val loaded: Boolean = false,
     val rows: List<RecipeRow> = emptyList(),
     val pinnedId: String? = null,
     val allAllergens: List<String> = emptyList(),
@@ -167,13 +173,14 @@ class CookbookViewModel(
             .map { RecipeRow(it, avoidedInRecipe(it.allergens, avoided), stock) }
             .filterNot { hideFlagged && it.warnings.isNotEmpty() }
         CookbookUiState(
+            loaded = true,
             rows = rows,
             pinnedId = pin?.recipeId,
             allAllergens = allAllergens(recipes.map { it.allergens }),
             avoided = avoided,
             hideFlagged = hideFlagged,
         )
-    }.stateIn(
+    }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = CookbookUiState(),
