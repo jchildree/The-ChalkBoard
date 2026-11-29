@@ -85,6 +85,7 @@ func (s *Server) mountV1(r chi.Router) {
 			r.Post("/health/steps", s.handleHealthStepsUpsert)
 			r.Get("/health/steps", s.handleHealthStepsList)
 			r.Get("/me", s.handleMe)
+			r.With(s.contactRL.Middleware).Post("/contact", s.handleContact)
 			r.Get("/entitlement", s.handleEntitlementGet)
 			r.With(s.requireRole("admin")).Post("/entitlement/verify", s.handleEntitlementVerify)
 

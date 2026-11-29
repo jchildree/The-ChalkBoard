@@ -1,5 +1,11 @@
 package com.chalkboard.app.ui.shopping
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
@@ -125,7 +131,7 @@ fun ShoppingScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                     Pill(label = "My list", selected = tab == 0, modifier = Modifier.weight(1f)) { tab = 0; viewModel.clearAddedNote() }
                     Pill(label = "Build from recipes", selected = tab == 1, modifier = Modifier.weight(1f)) { tab = 1; viewModel.clearAddedNote() }
                 }
@@ -232,7 +238,7 @@ fun ShoppingScreen(
 
 @Composable
 private fun ModeToggle(mode: SourceMode, onSelect: (SourceMode) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         Pill(label = "Recipes", selected = mode == SourceMode.AdHoc, modifier = Modifier.weight(1f)) {
             onSelect(SourceMode.AdHoc)
         }
@@ -246,17 +252,19 @@ private fun ModeToggle(mode: SourceMode, onSelect: (SourceMode) -> Unit) {
 private fun Pill(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
         modifier = modifier
+            .fillMaxHeight()
             .heightIn(min = MinTapTarget)
             .clip(RoundedCornerShape(20.dp))
             .background(if (selected) ChalkPurple else ChalkPurpleWash)
             .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
+            .padding(horizontal = 8.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
             color = if (selected) ChalkOnPurple else ChalkPurpleText,
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -350,16 +358,20 @@ private fun DateField(label: String, ts: Long?, modifier: Modifier = Modifier, o
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ScaleStepper(scale: Double, onSelect: (Double) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(text = "Scale", style = MaterialTheme.typography.labelSmall, color = ChalkPurpleText)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             scaleSteps.forEach { step ->
                 Pill(
                     label = "${formatScale(step)}x",
                     selected = step == scale,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.width(IntrinsicSize.Max).widthIn(min = 52.dp),
                 ) { onSelect(step) }
             }
         }
@@ -574,47 +586,56 @@ private fun ListItemRow(
             dismissButton = { TextButton(onClick = { editing = false }) { Text("Cancel") } },
         )
     }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = MinTapTarget),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ChalkCheckBox(checked = item.checked, onClick = { onChecked(item.id, !item.checked) })
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = item.name,
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (item.checked) ChalkPurpleText else ChalkInk,
-            textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None,
+    // The name has its own line so the buttons below never squeeze it.
+    Column {
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .clickable { onChecked(item.id, !item.checked) }
-                .padding(vertical = 12.dp),
-        )
-        ChalkChipButton(
-            text = item.quantity.ifBlank { "Qty" },
-            onClick = { editing = true },
-            modifier = Modifier.padding(end = 4.dp),
-        )
-        Box {
-            ChalkChipButton(
-                text = item.aisle.ifBlank { "Sort" },
-                onClick = { menuOpen = true },
-                modifier = Modifier.padding(end = 8.dp),
+                .fillMaxWidth()
+                .heightIn(min = MinTapTarget),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ChalkCheckBox(checked = item.checked, onClick = { onChecked(item.id, !item.checked) })
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = item.name,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (item.checked) ChalkPurpleText else ChalkInk,
+                textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None,
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onChecked(item.id, !item.checked) }
+                    .padding(vertical = 12.dp),
             )
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                aisleChoices.forEach { aisle ->
-                    DropdownMenuItem(
-                        text = { Text(aisle) },
-                        onClick = {
-                            menuOpen = false
-                            onMove(item.id, aisle)
-                        },
-                    )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ChalkChipButton(
+                text = item.quantity.ifBlank { "Qty" },
+                onClick = { editing = true },
+                modifier = Modifier.padding(end = 4.dp),
+            )
+            Box {
+                ChalkChipButton(
+                    text = item.aisle.ifBlank { "Sort" },
+                    onClick = { menuOpen = true },
+                    modifier = Modifier.padding(end = 8.dp),
+                )
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    aisleChoices.forEach { aisle ->
+                        DropdownMenuItem(
+                            text = { Text(aisle) },
+                            onClick = {
+                                menuOpen = false
+                                onMove(item.id, aisle)
+                            },
+                        )
+                    }
                 }
             }
+            ChalkRoundIconButton(icon = Icons.Filled.Close, description = "Remove " + item.name, onClick = { onRemove(item.id) })
         }
-        ChalkRoundIconButton(icon = Icons.Filled.Close, description = "Remove " + item.name, onClick = { onRemove(item.id) })
     }
 }

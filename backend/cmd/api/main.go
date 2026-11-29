@@ -17,6 +17,7 @@ import (
 	"github.com/chalkboard/api/internal/google"
 	"github.com/chalkboard/api/internal/httpapi"
 	"github.com/chalkboard/api/internal/inbox"
+	"github.com/chalkboard/api/internal/mail"
 	"github.com/chalkboard/api/internal/recipes"
 	"github.com/chalkboard/api/internal/syncengine"
 )
@@ -67,6 +68,14 @@ func run() error {
 		poller := google.NewPoller(accounts, syncStore, oauthCfg, key, cfg.GooglePollInterval)
 		go poller.Run(ctx)
 		log.Printf("google calendar poll worker started (interval %s)", cfg.GooglePollInterval)
+	}
+
+	if cfg.ContactEnabled() {
+		apiServer.WithContact(mail.SMTP{
+			Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser,
+			Password: cfg.SMTPPassword, To: cfg.ContactTo,
+		}.Send)
+		log.Printf("contact form email enabled")
 	}
 
 	if cfg.ChalkyEnabled() {

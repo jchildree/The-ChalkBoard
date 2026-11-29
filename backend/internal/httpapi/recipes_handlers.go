@@ -95,7 +95,7 @@ func (s *Server) handleDedupCheck(w http.ResponseWriter, r *http.Request) {
 }
 
 type importRecipeRequest struct {
-	CookSource string `json:"cookSource"`
+	URL string `json:"url"`
 }
 
 type importRecipeResponse struct {
@@ -114,7 +114,7 @@ func (s *Server) handleImportRecipe(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &req) {
 		return
 	}
-	if req.CookSource == "" {
+	if req.URL == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "url is required"})
 		return
 	}
@@ -130,7 +130,7 @@ func (s *Server) handleImportRecipe(w http.ResponseWriter, r *http.Request) {
 		cc = s.chalky
 	}
 
-	imported, err := recipes.ImportFromURL(r.Context(), req.CookSource, cc)
+	imported, err := recipes.ImportFromURL(r.Context(), req.URL, cc)
 	if err != nil {
 		if !plus && errors.Is(err, recipes.ErrNoStructuredData) {
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "plus subscription required"})

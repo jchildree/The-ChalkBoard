@@ -91,17 +91,27 @@ func titleSimilarity(normA, normB string) float64 {
 
 var nonAlnumFirst = regexp.MustCompile(`[^a-z0-9]+`)
 
+var measureWords = map[string]bool{
+	"cup": true, "cups": true, "tbsp": true, "tablespoon": true, "tablespoons": true,
+	"tsp": true, "teaspoon": true, "teaspoons": true, "g": true, "kg": true, "ml": true,
+	"l": true, "oz": true, "ounce": true, "ounces": true, "lb": true, "lbs": true,
+	"pound": true, "pounds": true, "pinch": true, "can": true, "cans": true,
+	"clove": true, "cloves": true, "large": true, "medium": true, "small": true,
+	"and": true, "of": true, "a": true,
+}
+
 func ingredientTokens(ingredients []string) map[string]bool {
 	tokens := make(map[string]bool, len(ingredients))
 	for _, ing := range ingredients {
 		ing = strings.ToLower(ing)
-		words := strings.Fields(ing)
-		if len(words) == 0 {
-			continue
-		}
-		tok := nonAlnumFirst.ReplaceAllString(words[0], "")
-		if tok != "" {
+		// The first word that is not an amount or a unit.
+		for _, word := range strings.Fields(ing) {
+			tok := nonAlnumFirst.ReplaceAllString(word, "")
+			if tok == "" || strings.ContainsAny(tok, "0123456789") || measureWords[tok] {
+				continue
+			}
 			tokens[tok] = true
+			break
 		}
 	}
 	return tokens

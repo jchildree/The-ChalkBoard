@@ -1,5 +1,14 @@
 package com.chalkboard.app.ui.settings
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.launch
+import com.chalkboard.app.data.cookbook.ContactRequest
+import com.chalkboard.app.ChalkboardApp
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.horizontalScroll
@@ -310,6 +319,9 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
         }
 
+        SectionLabel("CONTACT US")
+        Card { ContactForm() }
+
         SectionLabel("PRIVACY")
         Card {
             Text(
@@ -318,6 +330,54 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 color = ChalkPurpleText,
             )
         }
+    }
+}
+
+@Composable
+private fun ContactForm() {
+    val app = LocalContext.current.applicationContext as ChalkboardApp
+    val scope = rememberCoroutineScope()
+    var message by rememberSaveable { mutableStateOf("") }
+    var status by remember { mutableStateOf<String?>(null) }
+    var sending by remember { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = "Send us a message. We may reply to your account email.",
+            style = MaterialTheme.typography.labelSmall,
+            color = ChalkPurpleText,
+        )
+        OutlinedTextField(
+            value = message,
+            onValueChange = {
+                message = it.take(4000)
+                status = null
+            },
+            placeholder = { Text("Your message") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 120.dp),
+        )
+        ChalkChipButton(
+            text = if (sending) "Sending..." else "Send message",
+            enabled = !sending && message.isNotBlank(),
+            large = true,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                sending = true
+                scope.launch {
+                    val code = runCatching { app.api.contact(ContactRequest(message.trim())).code() }.getOrNull()
+                    status = when (code) {
+                        204 -> "Sent. Thank you!"
+                        429 -> "Too many messages. Try again in an hour."
+                        else -> "Could not send. Your message is still here, so try again later."
+                    }
+                    if (code == 204) message = ""
+                    sending = false
+                }
+            },
+        )
+        status?.let { Text(text = it, style = MaterialTheme.typography.bodyMedium, color = ChalkInk) }
     }
 }
 

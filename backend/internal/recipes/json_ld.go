@@ -2,119 +2,187 @@ package recipes
 
 import (
 	"encoding/json"
+	"html"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
-var scriptTagRe = regexp.MustCompile(`(?i)<script[^>]+type=["']application/ld\+json["'][^>]*>([\s\S]*?)</script>`)
+var scriptTagRe = regexp.MustCompile(`(?i)<script[^>]+type=["']?application/ld\+json["']?[^>]*>([\s\S]*?)</script>`)
 
 // ExtractJSONLD parses schema.org/Recipe from JSON-LD script tags in HTML.
 // Returns nil if no Recipe schema is found.
-func ExtractJSONLD(html string) *ImportedRecipe {
-	matches := scriptTagRe.FindAllStringSubmatch(html, -1)
-	for _, m := range matches {
-		raw := strings.TrimSpace(m[1])
-		r := tryParseRecipeJSON([]byte(raw))
-		if r != nil {
+func ExtractJSONLD(page string) *ImportedRecipe {
+	for _, m := range scriptTagRe.FindAllStringSubmatch(page, -1) {
+		var doc any
+		if err := json.Unmarshal([]byte(strings.TrimSpace(m[1])), &doc); err != nil {
+			continue
+		}
+		if r := findRecipe(doc); r != nil {
 			return r
 		}
 	}
 	return nil
 }
 
-func tryParseRecipeJSON(data []byte) *ImportedRecipe {
-	// schema.org documents may be a single object or an array.
-	var single map[string]any
-	if err := json.Unmarshal(data, &single); err == nil {
-		return extractFromObject(single)
-	}
-	var arr []map[string]any
-	if err := json.Unmarshal(data, &arr); err == nil {
-		for _, obj := range arr {
-			if r := extractFromObject(obj); r != nil {
+// findRecipe looks through arrays and "@graph" wrappers for a Recipe object.
+func findRecipe(node any) *ImportedRecipe {
+	switch n := node.(type) {
+	case []any:
+		for _, v := range n {
+			if r := findRecipe(v); r != nil {
 				return r
 			}
 		}
+	case map[string]any:
+		if isType(n["@type"], "Recipe") {
+			return extractFromObject(n)
+		}
+		return findRecipe(n["@graph"])
 	}
 	return nil
 }
 
-func extractFromObject(obj map[string]any) *ImportedRecipe {
-	t, _ := obj["@type"].(string)
-	if !strings.EqualFold(t, "Recipe") {
-		// @type may be an array
-		types, ok := obj["@type"].([]any)
-		if !ok {
-			return nil
-		}
-		found := false
-		for _, v := range types {
-			if s, _ := v.(string); strings.EqualFold(s, "Recipe") {
-				found = true
-				break
-			}
-		}
-		if !found {
-			return nil
+// isType matches "@type", which may be a string or an array of strings.
+func isType(t any, want string) bool {
+	for _, s := range stringList(t) {
+		if strings.EqualFold(s, want) {
+			return true
 		}
 	}
+	return false
+}
 
-	title, _ := obj["name"].(string)
+func stringList(v any) []string {
+	switch x := v.(type) {
+	case string:
+		return []string{x}
+	case []any:
+		var out []string
+		for _, item := range x {
+			if s, ok := item.(string); ok {
+				out = append(out, s)
+			}
+		}
+		return out
+	}
+	return nil
+}
+
+// cleanText turns a JSON-LD string into one line of plain text.
+func cleanText(s string) string {
+	s = stripTags(html.UnescapeString(s))
+	return strings.Join(strings.Fields(s), " ")
+}
+
+func extractFromObject(obj map[string]any) *ImportedRecipe {
+	name, _ := obj["name"].(string)
+	title := cleanText(name)
 	if title == "" {
 		return nil
 	}
 
-	var ingredientLines []string
-	if raw, ok := obj["recipeIngredient"].([]any); ok {
-		for _, v := range raw {
-			if s, _ := v.(string); s != "" {
-				ingredientLines = append(ingredientLines, s)
-			}
+	ingredients := []string{}
+	for _, s := range stringList(obj["recipeIngredient"]) {
+		if line := cleanText(s); line != "" {
+			ingredients = append(ingredients, line)
 		}
 	}
-
-	var steps []string
-	switch iv := obj["recipeInstructions"].(type) {
-	case []any:
-		for _, v := range iv {
-			switch step := v.(type) {
-			case string:
-				if step != "" {
-					steps = append(steps, step)
-				}
-			case map[string]any:
-				if text, _ := step["text"].(string); text != "" {
-					steps = append(steps, text)
-				}
-			}
-		}
-	case string:
-		if iv != "" {
-			steps = append(steps, iv)
-		}
-	}
+	steps := instructionSteps(obj["recipeInstructions"])
 
 	servings := ""
-	switch sv := obj["recipeYield"].(type) {
-	case string:
-		servings = sv
-	case []any:
-		if len(sv) > 0 {
-			switch first := sv[0].(type) {
-			case string:
-				servings = first
-			}
-		}
+	if yields := stringList(obj["recipeYield"]); len(yields) > 0 {
+		servings = cleanText(yields[0])
 	}
 
-	cookSrc := buildCookSource(servings, ingredientLines, steps)
+	minutes := isoMinutes(obj["totalTime"])
+	if minutes == 0 {
+		minutes = isoMinutes(obj["prepTime"]) + isoMinutes(obj["cookTime"])
+	}
+
+	description, _ := obj["description"].(string)
+	cuisine := ""
+	if c := stringList(obj["recipeCuisine"]); len(c) > 0 {
+		cuisine = cleanText(c[0])
+	}
+
 	return &ImportedRecipe{
-		CookSource:  cookSrc,
+		CookSource:  buildCookSource(servings, ingredients, steps),
 		Title:       title,
-		Ingredients: ingredientLines,
+		Ingredients: ingredients,
+		Steps:       steps,
+		Description: cleanText(description),
+		Minutes:     minutes,
+		Cuisine:     cuisine,
+		ImageURL:    imageURL(obj["image"]),
 	}
 }
 
+// instructionSteps flattens strings, HowToStep and HowToSection entries.
+func instructionSteps(v any) []string {
+	steps := []string{}
+	switch x := v.(type) {
+	case string:
+		for _, line := range strings.Split(x, "\n") {
+			if s := cleanText(line); s != "" {
+				steps = append(steps, s)
+			}
+		}
+	case []any:
+		for _, item := range x {
+			steps = append(steps, instructionSteps(item)...)
+		}
+	case map[string]any:
+		if nested, ok := x["itemListElement"]; ok {
+			return instructionSteps(nested)
+		}
+		text, _ := x["text"].(string)
+		if s := cleanText(text); s != "" {
+			steps = append(steps, s)
+		}
+	}
+	return steps
+}
+
+// imageURL accepts a URL, an ImageObject, or a list of either.
+func imageURL(v any) string {
+	switch x := v.(type) {
+	case string:
+		if strings.HasPrefix(x, "https://") || strings.HasPrefix(x, "http://") {
+			return x
+		}
+	case []any:
+		for _, item := range x {
+			if u := imageURL(item); u != "" {
+				return u
+			}
+		}
+	case map[string]any:
+		return imageURL(x["url"])
+	}
+	return ""
+}
+
+var isoDurationRe = regexp.MustCompile(`^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:\d+S)?)?$`)
+
+// isoMinutes reads an ISO 8601 duration such as "PT1H15M"; 0 if unreadable.
+func isoMinutes(v any) int {
+	s, _ := v.(string)
+	m := isoDurationRe.FindStringSubmatch(strings.ToUpper(strings.TrimSpace(s)))
+	if m == nil {
+		return 0
+	}
+	days, _ := strconv.Atoi(m[1])
+	hours, _ := strconv.Atoi(m[2])
+	mins, _ := strconv.Atoi(m[3])
+	return days*24*60 + hours*60 + mins
+}
+
+// Characters that would be read as Cooklang markup inside an ingredient line.
+var cooklangMarkup = strings.NewReplacer("@", "", "#", "", "~", "", "{", "(", "}", ")")
+
+// buildCookSource puts the ingredients in one "Gather" step, so the parsed
+// recipe has no step made of bare ingredient lines.
 func buildCookSource(servings string, ingredients, steps []string) string {
 	var b strings.Builder
 	if servings != "" {
@@ -122,13 +190,12 @@ func buildCookSource(servings string, ingredients, steps []string) string {
 		b.WriteString(servings)
 		b.WriteString("\n\n")
 	}
-	for _, ing := range ingredients {
-		b.WriteString("@")
-		b.WriteString(ing)
-		b.WriteString("{}\n")
-	}
-	if len(ingredients) > 0 && len(steps) > 0 {
-		b.WriteString("\n")
+	if len(ingredients) > 0 {
+		marked := make([]string, len(ingredients))
+		for i, ing := range ingredients {
+			marked[i] = "@" + cooklangMarkup.Replace(ing) + "{}"
+		}
+		b.WriteString("Gather " + strings.Join(marked, ", ") + ".\n\n")
 	}
 	for _, step := range steps {
 		b.WriteString(step)

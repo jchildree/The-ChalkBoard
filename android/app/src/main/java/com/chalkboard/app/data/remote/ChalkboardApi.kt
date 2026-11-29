@@ -102,6 +102,9 @@ interface ChalkboardApi {
     @POST("v1/inbox/ocr")
     suspend fun scanReceipt(@Body request: OcrRequest): Response<OcrResponse>
 
+    @POST("v1/contact")
+    suspend fun contact(@Body request: com.chalkboard.app.data.cookbook.ContactRequest): Response<Unit>
+
     @GET("v1/me")
     suspend fun me(): Response<MeDto>
 

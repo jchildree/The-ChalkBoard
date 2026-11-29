@@ -1,5 +1,7 @@
 package com.chalkboard.app.ui.cookbook
 
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -475,6 +477,7 @@ private fun FromUrlTab(
             value = url,
             onValueChange = { url = it },
             placeholder = { Text("Paste recipe URL") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )

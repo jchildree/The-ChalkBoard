@@ -14,6 +14,11 @@ func TestImportWithoutStructuredDataAndNoClient(t *testing.T) {
 	}))
 	defer srv.Close()
 
+	// The real client refuses loopback addresses, which the test server uses.
+	real := importHTTPClient
+	importHTTPClient = srv.Client()
+	defer func() { importHTTPClient = real }()
+
 	_, err := ImportFromURL(context.Background(), srv.URL, nil)
 	if !errors.Is(err, ErrNoStructuredData) {
 		t.Fatalf("err = %v, want ErrNoStructuredData", err)

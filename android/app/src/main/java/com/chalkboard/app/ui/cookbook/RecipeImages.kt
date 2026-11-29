@@ -1,5 +1,15 @@
 package com.chalkboard.app.ui.cookbook
 
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
+import com.chalkboard.app.ui.theme.ChalkPurpleText
+import com.chalkboard.app.data.cookbook.RecipeImportRepositoryImpl
+import com.chalkboard.app.data.cookbook.ImportedRecipeDto
+import com.chalkboard.app.ChalkboardApp
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.LaunchedEffect
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -102,6 +112,8 @@ internal fun RecipePhoto(imageUrl: String, modifier: Modifier = Modifier) {
     }
 }
 
+private val IMAGE_FILE = Regex("""\.(jpe?g|png|webp|gif)(\?.*)?$""", RegexOption.IGNORE_CASE)
+
 @Composable
 internal fun PhotoField(
     id: String,
@@ -109,12 +121,34 @@ internal fun PhotoField(
     imageUrl: String,
     onChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onRecipe: (ImportedRecipeDto) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var linkOpen by remember { mutableStateOf(false) }
     var link by remember { mutableStateOf(if (isWebImage(imageUrl)) imageUrl else "") }
     var error by remember { mutableStateOf<String?>(null) }
+    var note by remember { mutableStateOf<String?>(null) }
+    val openedWith = remember { link }
+    val fill by rememberUpdatedState(onRecipe)
+
+    // A link to a recipe page fills the form. Waits for typing to stop.
+    LaunchedEffect(link) {
+        val url = link.trim()
+        note = null
+        if (url == openedWith || !isWebImage(url) || IMAGE_FILE.containsMatchIn(url)) return@LaunchedEffect
+        delay(1_200)
+        note = "Reading the recipe..."
+        val api = (context.applicationContext as ChalkboardApp).api
+        try {
+            fill(RecipeImportRepositoryImpl(api).importFromUrl(url).recipe)
+            note = "Filled in what the page had. Check it before saving."
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            note = "No recipe found at that link."
+        }
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             scope.launch {
@@ -159,11 +193,13 @@ internal fun PhotoField(
                     link = it
                     if (isWebImage(it.trim())) onChange(it.trim())
                 },
-                placeholder = { Text("https://... image link") },
+                placeholder = { Text("https://... recipe or image link") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        note?.let { Text(text = it, style = MaterialTheme.typography.labelMedium, color = ChalkPurpleText) }
         error?.let { Text(text = it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error) }
     }
 }
