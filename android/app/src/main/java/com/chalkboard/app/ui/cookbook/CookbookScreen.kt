@@ -88,6 +88,7 @@ import com.chalkboard.app.data.cookbook.ParsedCookwareDto
 import com.chalkboard.app.data.cookbook.ParsedIngredientDto
 import com.chalkboard.app.data.cookbook.RecipeEntity
 import com.chalkboard.app.data.cookbook.scaleParsed
+import com.chalkboard.app.data.shopping.LineItemDto
 import com.chalkboard.app.ui.components.ChalkTopBar
 import com.chalkboard.app.ui.theme.ChalkBorder
 import com.chalkboard.app.ui.theme.ChalkError
@@ -244,6 +245,7 @@ fun CookbookScreen(
                 stepIndex = 0
             },
             onShareToCommunity = { viewModel.publishToCommunity(selected.recipe.id) },
+            onAddMissing = viewModel::addToShoppingList,
             onBack = { selectedId = null },
             onOpenChalky = onOpenChalky,
             onOpenSettings = onOpenSettings,
@@ -515,6 +517,7 @@ internal fun RecipeDetail(
     onDelete: () -> Unit,
     onStartCooking: () -> Unit,
     onShareToCommunity: () -> Unit = {},
+    onAddMissing: (List<LineItemDto>) -> Unit,
     onBack: () -> Unit,
     onOpenChalky: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
@@ -626,6 +629,12 @@ internal fun RecipeDetail(
                         color = if (have) ChalkInk else ChalkPurpleText,
                     )
                 }
+                AddMissingButton(
+                    missing = scaled.ingredients
+                        .filterNot { hasEnough(it.name, it.quantity, it.unit, row.stock) }
+                        .map { LineItemDto(it.name, it.quantity, it.unit) },
+                    onAdd = onAddMissing,
+                )
             }
             if (scaled.cookware.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -679,6 +688,12 @@ internal fun RecipeDetail(
                         color = if (have) ChalkInk else ChalkPurpleText,
                     )
                 }
+                AddMissingButton(
+                    missing = recipe.ingredients
+                        .filterNot { hasEnough(it, 0.0, "", row.stock) }
+                        .map { LineItemDto(it, 0.0) },
+                    onAdd = onAddMissing,
+                )
             }
         }
 
@@ -781,6 +796,26 @@ internal fun RecipeDetail(
             }
         }
     }
+}
+
+// Adds what the pantry lacks. Disabled after one tap, since adding again would double the amounts.
+@Composable
+private fun AddMissingButton(missing: List<LineItemDto>, onAdd: (List<LineItemDto>) -> Unit) {
+    var added by remember(missing) { mutableStateOf(false) }
+    ChalkChipButton(
+        text = when {
+            added -> "Added to shopping list"
+            missing.isEmpty() -> "You have everything"
+            else -> "Add ${missing.size} missing to shopping list"
+        },
+        onClick = {
+            added = true
+            onAdd(missing)
+        },
+        enabled = !added && missing.isNotEmpty(),
+        modifier = Modifier.fillMaxWidth(),
+        large = true,
+    )
 }
 
 @Composable

@@ -45,7 +45,9 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"")
+            // 10.0.2.2 only works in the emulator; phones need CHALKBOARD_DEBUG_API_URL.
+            val debugApiUrl = releaseSetting("CHALKBOARD_DEBUG_API_URL") ?: "http://10.0.2.2:8080/"
+            buildConfigField("String", "API_BASE_URL", "\"$debugApiUrl\"")
         }
         release {
             val apiUrl = releaseSetting("CHALKBOARD_API_URL")
