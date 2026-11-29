@@ -305,6 +305,7 @@ fun AppShell(onLogout: () -> Unit) {
             composable("randomizer") {
                 RandomizerScreen(
                     onBack = { navController.popBackStack() },
+                    onViewRecipe = { id -> navController.navigate("view-recipe/$id") },
                     onOpenChalky = chalkyNav,
                     onOpenSettings = settingsNav,
                     onLogout = onLogout,
