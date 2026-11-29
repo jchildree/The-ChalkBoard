@@ -13,6 +13,11 @@ import com.chalkboard.app.data.calendar.ScheduledEvent
 import com.chalkboard.app.data.calendar.resolveConflicts
 import com.chalkboard.app.data.sync.SyncRepository
 import com.chalkboard.app.data.remote.ChalkboardApi
+import com.chalkboard.app.data.cookbook.RecipeEntity
+import com.chalkboard.app.data.mealplan.MealPlanEntry
+import com.chalkboard.app.data.mealplan.customMealName
+import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,11 +31,36 @@ data class CalendarUiState(
     val googleConnected: Boolean? = null,
 )
 
+data class PlannedMeal(val date: LocalDate, val mealType: String, val name: String)
+
+private val MEAL_ORDER = listOf("breakfast", "lunch", "dinner")
+
+/** Meal plan entries from today on, as the calendar lists them. */
+internal fun plannedMeals(
+    entries: List<MealPlanEntry>,
+    titles: Map<String, String>,
+    today: LocalDate,
+): List<PlannedMeal> = entries.mapNotNull { e ->
+    val date = runCatching { LocalDate.parse(e.plannedDate) }.getOrNull() ?: return@mapNotNull null
+    val name = customMealName(e.recipeId) ?: titles[e.recipeId] ?: return@mapNotNull null
+    if (e.deleted || date < today) null else PlannedMeal(date, e.mealType, name)
+}.sortedWith(compareBy<PlannedMeal> { it.date }.thenBy { MEAL_ORDER.indexOf(it.mealType) })
+
 class CalendarViewModel(
     private val syncRepository: SyncRepository,
     private val api: ChalkboardApi,
     paperDao: PaperDao,
+    mealPlan: Flow<List<MealPlanEntry>>,
+    recipes: Flow<List<RecipeEntity>>,
 ) : ViewModel() {
+
+    val meals: StateFlow<List<PlannedMeal>> = combine(mealPlan, recipes) { entries, all ->
+        plannedMeals(entries, all.associate { it.id to it.title }, LocalDate.now())
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList(),
+    )
 
     val documents: StateFlow<List<PaperEntity>> = paperDao.observeAll().stateIn(
         scope = viewModelScope,
@@ -159,7 +189,10 @@ class CalendarViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as ChalkboardApp
-                CalendarViewModel(syncRepository = app.syncRepository, api = app.api, paperDao = app.database.paperDao())
+                CalendarViewModel(syncRepository = app.syncRepository, api = app.api, paperDao = app.database.paperDao(),
+                    mealPlan = app.mealPlanRepository.observeAll(),
+                    recipes = app.database.recipeDao().observeAll(),
+                )
             }
         }
     }

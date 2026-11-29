@@ -14,6 +14,11 @@ const val CUSTOM_MEAL_PREFIX = "custom:"
 fun customMealName(recipeId: String): String? =
     if (recipeId.startsWith(CUSTOM_MEAL_PREFIX)) recipeId.removePrefix(CUSTOM_MEAL_PREFIX) else null
 
+/** Today's planned dinner wins over the pin. */
+fun tonightId(entries: List<MealPlanEntry>, today: String, pinnedId: String?): String? =
+    entries.firstOrNull { !it.deleted && it.plannedDate == today && it.mealType == "dinner" }?.recipeId
+        ?: pinnedId
+
 @Entity(tableName = "meal_plan_entries")
 data class MealPlanEntry(
     @PrimaryKey val id: String,

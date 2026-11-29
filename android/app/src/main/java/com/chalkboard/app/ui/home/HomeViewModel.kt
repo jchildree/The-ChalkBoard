@@ -16,6 +16,11 @@ import com.chalkboard.app.data.inbox.PantryDao
 import com.chalkboard.app.data.inbox.RequestDao
 import com.chalkboard.app.data.inbox.RequestStatus
 import com.chalkboard.app.data.settings.SettingsPrefs
+import com.chalkboard.app.data.mealplan.MealPlanEntry
+import com.chalkboard.app.data.mealplan.customMealName
+import com.chalkboard.app.data.mealplan.tonightId
+import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -27,6 +32,7 @@ data class TonightDinner(
     val minutes: Int,
     val matchPercent: Int,
     val allergens: List<String>,
+    val custom: Boolean = false,
 )
 
 class HomeViewModel(
@@ -36,6 +42,7 @@ class HomeViewModel(
     requestDao: RequestDao,
     settingsPrefs: SettingsPrefs,
     displayName: kotlinx.coroutines.flow.Flow<String?>,
+    mealPlan: Flow<List<MealPlanEntry>>,
 ) : ViewModel() {
 
     val greetingName: StateFlow<String> = combine(
@@ -69,8 +76,11 @@ class HomeViewModel(
         dinnerPinDao.observe(),
         recipeDao.observeAll(),
         pantryDao.observeAll(),
-    ) { pin, recipes, pantry ->
-        val recipe = recipes.firstOrNull { it.id == pin?.recipeId } ?: return@combine null
+        mealPlan,
+    ) { pin, recipes, pantry, planned ->
+        val id = tonightId(planned, LocalDate.now().toString(), pin?.recipeId) ?: return@combine null
+        customMealName(id)?.let { return@combine TonightDinner(id, it, 0, 0, emptyList(), custom = true) }
+        val recipe = recipes.firstOrNull { it.id == id } ?: return@combine null
         val checks = recipe.stockChecks(pantry.map { it.name to it.quantity })
         val percent = if (checks.isEmpty()) 0 else checks.count { it } * 100 / checks.size
         TonightDinner(recipe.id, recipe.title, recipe.totalMinutes(), percent, recipe.allergens)
@@ -91,6 +101,7 @@ class HomeViewModel(
                     requestDao = app.database.requestDao(),
                     settingsPrefs = app.settingsPrefs,
                     displayName = app.authRepository.displayName,
+                    mealPlan = app.mealPlanRepository.observeAll(),
                 )
             }
         }

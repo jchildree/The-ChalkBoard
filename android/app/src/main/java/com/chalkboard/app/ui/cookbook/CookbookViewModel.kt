@@ -73,6 +73,7 @@ class CookbookViewModel(
     private val recipeDao: RecipeDao,
     private val pantryDao: PantryDao,
     private val dinnerPinDao: DinnerPinDao,
+    private val onPinned: suspend (String) -> Unit = {},
     private val syncRepository: SyncRepository,
     private val allergenPrefs: AllergenPrefs,
     private val api: ChalkboardApi,
@@ -101,6 +102,14 @@ class CookbookViewModel(
         _timerState.value = CookTimerState(timers = extractTimers(stepText))
     }
 
+    /** Picks the time to run for a range timer that has not started yet. */
+    fun setTimerSeconds(index: Int, seconds: Long) {
+        _timerState.update { state ->
+            if (index <= state.activeIndex) return@update state
+            state.copy(timers = state.timers.mapIndexed { i, t -> if (i == index) t.copy(seconds = seconds) else t })
+        }
+    }
+
     fun startNextTimer(context: Context) {
         val state = _timerState.value
         val nextIndex = if (state.activeIndex == -1) 0 else state.activeIndex + 1
@@ -117,8 +126,9 @@ class CookbookViewModel(
             }
             _timerState.update { it.copy(finished = true) }
             postTimerNotification(context, timer)
-            val hasNext = nextIndex + 1 < _timerState.value.timers.size
-            if (hasNext) startNextTimer(context)
+            // A range waits for the cook to choose its time and press Start.
+            val next = _timerState.value.timers.getOrNull(nextIndex + 1)
+            if (next != null && !next.isRange) startNextTimer(context)
         }
     }
 
@@ -318,6 +328,7 @@ class CookbookViewModel(
                 dinnerPinDao.clear()
             } else {
                 dinnerPinDao.set(DinnerPin(recipeId = recipeId))
+                onPinned(recipeId)
             }
         }
     }
@@ -404,6 +415,7 @@ class CookbookViewModel(
                     recipeDao = app.database.recipeDao(),
                     pantryDao = app.database.pantryDao(),
                     dinnerPinDao = app.database.dinnerPinDao(),
+                    onPinned = { app.mealPlanRepository.replacePlannedDinner(java.time.LocalDate.now().toString(), it) },
                     syncRepository = app.syncRepository,
                     allergenPrefs = AllergenPrefs(app),
                     api = app.api,

@@ -29,6 +29,28 @@ class TimerExtractorTest {
     }
 
     @Test
+    fun `a range is one timer`() {
+        listOf(
+            "Bake for 45 minutes to 55 minutes, until golden" to (2700L to 3300L),
+            "cookies just begin to brown, 20-22 minutes" to (1200L to 1320L),
+            "cook 45 seconds to 1 minute or until done" to (45L to 60L),
+            "Refrigerate 45 minutes to 1 hour" to (2700L to 3600L),
+        ).forEach { (text, range) ->
+            val timer = extractTimers(text).single()
+            assertTrue(text, timer.isRange)
+            assertEquals(text, range, timer.minSeconds to timer.maxSeconds)
+            assertEquals(text, range.first, timer.seconds)
+        }
+    }
+
+    @Test
+    fun `range choices include both ends`() {
+        assertEquals((45..55).map { it * 60L }, rangeChoices(2700, 3300))
+        assertEquals(listOf(60L, 75L, 90L, 105L, 120L), rangeChoices(60, 120))
+        assertEquals(50400L, rangeChoices(14400, 50400).last())
+    }
+
+    @Test
     fun `no duration`() {
         val result = extractTimers("No duration here")
         assertTrue(result.isEmpty())
