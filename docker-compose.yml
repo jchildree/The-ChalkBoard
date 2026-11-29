@@ -22,6 +22,12 @@ services:
       # backend/db/migrations/0002_auth.sql. SET ROLE wiring is Task 2 (Go).
       DATABASE_URL: postgres://${POSTGRES_USER:-chalkboard}:${POSTGRES_PASSWORD:-chalkboard}@db:5432/${POSTGRES_DB:-chalkboard}?sslmode=disable
       DB_APP_ROLE: chalkboard_app
+      # Contact form email; all but the port must be set (see .env.example).
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      CONTACT_TO: ${CONTACT_TO:-}
     depends_on:
       db:
         condition: service_healthy

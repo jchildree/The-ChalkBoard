@@ -63,6 +63,8 @@ type Server struct {
 	ocrQuota    inbox.Limiter
 	corsOrigin  string
 	authRL      *ipRateLimiter
+	contact     ContactSender
+	contactRL   *ipRateLimiter
 }
 
 func NewServer(pool *pgxpool.Pool, store *auth.Store, sync *syncengine.Store) *Server {
@@ -85,6 +87,7 @@ func NewServer(pool *pgxpool.Pool, store *auth.Store, sync *syncengine.Store) *S
 		pricing:     pricing.NewStore(pool),
 		corsOrigin:  "*",
 		authRL:      newIPRateLimiter(10, time.Minute),
+		contactRL:   newIPRateLimiter(5, time.Hour),
 	}
 }
 

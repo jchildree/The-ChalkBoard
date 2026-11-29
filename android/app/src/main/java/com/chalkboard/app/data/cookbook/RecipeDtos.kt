@@ -67,9 +67,14 @@ data class RecipeSyncResponse(
 
 @Serializable
 data class ImportedRecipeDto(
-    @SerialName("cook_source") val cookSource: String,
+    @SerialName("cookSource") val cookSource: String,
     @SerialName("title") val title: String,
-    @SerialName("ingredients") val ingredients: List<String>,
+    @SerialName("ingredients") val ingredients: List<String> = emptyList(),
+    @SerialName("steps") val steps: List<String> = emptyList(),
+    @SerialName("description") val description: String = "",
+    @SerialName("minutes") val minutes: Int = 0,
+    @SerialName("cuisine") val cuisine: String = "",
+    @SerialName("imageUrl") val imageUrl: String = "",
 )
 
 @Serializable
@@ -94,6 +99,11 @@ data class DedupResponse(
 @Serializable
 data class ImportUrlRequest(
     @SerialName("url") val url: String,
+)
+
+@Serializable
+data class ContactRequest(
+    @SerialName("message") val message: String,
 )
 
 @Serializable

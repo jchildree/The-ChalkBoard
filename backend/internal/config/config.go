@@ -21,6 +21,12 @@ type Config struct {
 
 	AnthropicApiKey string
 
+	SMTPHost     string
+	SMTPPort     string
+	SMTPUser     string
+	SMTPPassword string
+	ContactTo    string
+
 	OCRDailyLimit  int
 	OCRWeeklyLimit int
 }
@@ -38,6 +44,12 @@ func Load() (Config, error) {
 		GoogleTokenKey:     os.Getenv("GOOGLE_TOKEN_KEY"),
 
 		AnthropicApiKey: os.Getenv("ANTHROPIC_API_KEY"),
+
+		SMTPHost:     os.Getenv("SMTP_HOST"),
+		SMTPPort:     getenv("SMTP_PORT", "587"),
+		SMTPUser:     os.Getenv("SMTP_USER"),
+		SMTPPassword: os.Getenv("SMTP_PASSWORD"),
+		ContactTo:    os.Getenv("CONTACT_TO"),
 	}
 	if c.DatabaseURL == "" {
 		return Config{}, fmt.Errorf("DATABASE_URL is required")
@@ -70,6 +82,11 @@ func (c Config) GoogleEnabled() bool {
 // When false the /v1/chalky/chat route stays unregistered.
 func (c Config) ChalkyEnabled() bool {
 	return c.AnthropicApiKey != ""
+}
+
+// ContactEnabled reports whether the contact form can send email.
+func (c Config) ContactEnabled() bool {
+	return c.SMTPHost != "" && c.SMTPUser != "" && c.SMTPPassword != "" && c.ContactTo != ""
 }
 
 func getenvInt(key string, fallback int) (int, error) {

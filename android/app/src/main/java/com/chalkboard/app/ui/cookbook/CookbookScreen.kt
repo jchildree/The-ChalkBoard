@@ -822,17 +822,21 @@ private fun RecipeEditor(
     modifier: Modifier = Modifier,
 ) {
     var title by remember { mutableStateOf(existing?.title ?: prefill?.title ?: "") }
-    var description by remember { mutableStateOf(existing?.description ?: "") }
-    var minutes by remember { mutableStateOf(existing?.minutes?.toString() ?: "") }
-    var cuisine by remember { mutableStateOf(existing?.cuisine ?: "") }
+    var description by remember { mutableStateOf(existing?.description ?: prefill?.description ?: "") }
+    var minutes by remember {
+        mutableStateOf(existing?.minutes?.toString() ?: prefill?.minutes?.takeIf { it > 0 }?.toString() ?: "")
+    }
+    var cuisine by remember { mutableStateOf(existing?.cuisine ?: prefill?.cuisine ?: "") }
     var protein by remember { mutableStateOf(existing?.protein ?: "") }
     var ingredients by remember {
         mutableStateOf(existing?.ingredients?.joinToString("\n") ?: prefill?.ingredients?.joinToString("\n") ?: "")
     }
-    var steps by remember { mutableStateOf(existing?.steps?.joinToString("\n") ?: "") }
+    var steps by remember {
+        mutableStateOf(existing?.steps?.joinToString("\n") ?: prefill?.steps?.joinToString("\n") ?: "")
+    }
     var allergens by remember { mutableStateOf(existing?.allergens?.joinToString("\n") ?: "") }
     var cookSource by remember { mutableStateOf(existing?.cookSource ?: prefill?.cookSource ?: "") }
-    var imageUrl by remember { mutableStateOf(existing?.imageUrl ?: "") }
+    var imageUrl by remember { mutableStateOf(existing?.imageUrl ?: prefill?.imageUrl ?: "") }
 
     Column(
         modifier = modifier
@@ -849,7 +853,24 @@ private fun RecipeEditor(
             onLogout = onLogout,
         )
 
-        PhotoField(id = existing?.id ?: "new", title = title, imageUrl = imageUrl, onChange = { imageUrl = it })
+        PhotoField(
+            id = existing?.id ?: "new",
+            title = title,
+            imageUrl = imageUrl,
+            onChange = { imageUrl = it },
+            // Only empty fields are filled, so nothing already typed is lost.
+            onRecipe = { found ->
+                if (title.isBlank()) title = found.title
+                if (description.isBlank()) description = found.description
+                if (minutes.isBlank() && found.minutes > 0) minutes = found.minutes.toString()
+                if (cuisine.isBlank()) cuisine = found.cuisine
+                if (ingredients.isBlank()) ingredients = found.ingredients.joinToString("\n")
+                if (steps.isBlank()) steps = found.steps.joinToString("\n")
+                if (cookSource.isBlank()) cookSource = found.cookSource
+                // The link was a page, not a picture: use the page's picture.
+                imageUrl = found.imageUrl
+            },
+        )
         OutlinedTextField(
             value = title,
             onValueChange = { title = it },
@@ -931,7 +952,7 @@ private fun RecipeEditor(
                         minutes.toIntOrNull() ?: 0,
                         cuisine.trim(),
                         protein.trim(),
-                        splitLines(ingredients),
+                        splitStepLines(ingredients),
                         splitStepLines(steps),
                         splitLines(allergens),
                         cookSource.trim(),

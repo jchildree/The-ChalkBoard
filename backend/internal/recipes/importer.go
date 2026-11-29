@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"regexp"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -16,6 +18,11 @@ type ImportedRecipe struct {
 	CookSource  string   `json:"cookSource"`
 	Title       string   `json:"title"`
 	Ingredients []string `json:"ingredients"`
+	Steps       []string `json:"steps,omitempty"`
+	Description string   `json:"description,omitempty"`
+	Minutes     int      `json:"minutes,omitempty"`
+	Cuisine     string   `json:"cuisine,omitempty"`
+	ImageURL    string   `json:"imageUrl,omitempty"`
 }
 
 // ChalkyClient is the subset of chalky.Client used by the importer.
@@ -26,7 +33,26 @@ type ChalkyClient interface {
 // ErrNoStructuredData means the page had no recipe data and no AI fallback ran.
 var ErrNoStructuredData = errors.New("no structured recipe data found")
 
-var importHTTPClient = &http.Client{Timeout: 10 * time.Second}
+// The URL comes from the user, so the server must not reach its own network
+// with it. Control runs on the resolved address, redirects included.
+var importHTTPClient = &http.Client{
+	Timeout: 10 * time.Second,
+	Transport: &http.Transport{
+		DialContext: (&net.Dialer{Timeout: 5 * time.Second, Control: publicOnly}).DialContext,
+	},
+}
+
+func publicOnly(_, address string, _ syscall.RawConn) error {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		return err
+	}
+	ip := net.ParseIP(host)
+	if ip == nil || !ip.IsGlobalUnicast() || ip.IsPrivate() {
+		return fmt.Errorf("address %s is not public", host)
+	}
+	return nil
+}
 
 // ImportFromURL fetches a recipe URL and converts it to Cooklang.
 // Tries JSON-LD first, then heuristic HTML, then Claude fallback.
@@ -42,6 +68,9 @@ func ImportFromURL(ctx context.Context, rawURL string, claudeClient ChalkyClient
 		return nil, fmt.Errorf("fetch url: %w", err)
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("the site answered %d", resp.StatusCode)
+	}
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
 	if err != nil {
@@ -50,12 +79,10 @@ func ImportFromURL(ctx context.Context, rawURL string, claudeClient ChalkyClient
 	html := string(body)
 
 	if r := ExtractJSONLD(html); r != nil {
-		attachParsedIngredients(r)
 		return r, nil
 	}
 
 	if r := extractHeuristic(html); r != nil {
-		attachParsedIngredients(r)
 		return r, nil
 	}
 
@@ -157,6 +184,7 @@ func extractHeuristic(html string) *ImportedRecipe {
 		CookSource:  cookSrc,
 		Title:       title,
 		Ingredients: ingredients,
+		Steps:       steps,
 	}
 }
 

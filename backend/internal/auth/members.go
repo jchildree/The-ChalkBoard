@@ -181,6 +181,13 @@ func (s *Store) RevokeInvite(ctx context.Context, householdID, inviteID string) 
 	})
 }
 
+func (s *Store) NameAndEmail(ctx context.Context, householdID, userID string) (name, email string, err error) {
+	err = db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, "SELECT display_name, email FROM users WHERE id = $1", userID).Scan(&name, &email)
+	})
+	return name, email, err
+}
+
 func (s *Store) DisplayName(ctx context.Context, householdID, userID string) (string, error) {
 	var name string
 	err := db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
