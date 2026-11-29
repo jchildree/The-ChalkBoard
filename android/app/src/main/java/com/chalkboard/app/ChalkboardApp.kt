@@ -1,5 +1,6 @@
 package com.chalkboard.app
 
+import kotlinx.coroutines.withContext
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -28,13 +29,14 @@ class ChalkboardApp : Application() {
     val tokenStore: TokenStore by lazy { TokenStore(this) }
     private val lazyCleaner by lazy {
         object : com.chalkboard.app.data.sync.PendingMutationCleaner {
-            override suspend fun clearAllPending() {
-                syncRepository.clearAllPending()
+            // Runs at logout and on a 401. Everything local belongs to the household leaving,
+            // so none of it may be shown to, or pushed by, the next one.
+            override suspend fun clearAllPending() = withContext(Dispatchers.IO) {
+                database.clearAllTables()
                 documentFiles.clear()
-                workoutRepository.clearLocal()
-                shoppingListRepository.clearLocal()
-                mealPlanRepository.clearLocal()
-                pantryRepository.clearLocal()
+                AllergenPrefs(this@ChalkboardApp).clear()
+                seedPrefs.edit().clear().commit()
+                seedRecipes()
             }
         }
     }
@@ -113,6 +115,11 @@ class ChalkboardApp : Application() {
         )
     }
 
+    private val seedPrefs by lazy { getSharedPreferences("chalkboard_seed", Context.MODE_PRIVATE) }
+
+    private suspend fun seedRecipes() =
+        RecipeSeedLoader(this, database.recipeDao()).seedIfNeeded(seedPrefs)
+
     override fun onCreate() {
         super.onCreate()
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -120,10 +127,7 @@ class ChalkboardApp : Application() {
             NotificationChannel("cook_timers", "Cooking Timers", NotificationManager.IMPORTANCE_HIGH)
         )
         SyncWorker.schedulePeriodic(this)
-        val seedPrefs = getSharedPreferences("chalkboard_seed", Context.MODE_PRIVATE)
-        CoroutineScope(Dispatchers.IO).launch {
-            RecipeSeedLoader(this@ChalkboardApp, database.recipeDao()).seedIfNeeded(seedPrefs)
-        }
+        CoroutineScope(Dispatchers.IO).launch { seedRecipes() }
         // Pantry is written from several screens; watching the table covers all of them.
         CoroutineScope(Dispatchers.IO).launch {
             database.pantryDao().observePendingCount().collect { if (it > 0) SyncWorker.syncNow(this@ChalkboardApp) }
