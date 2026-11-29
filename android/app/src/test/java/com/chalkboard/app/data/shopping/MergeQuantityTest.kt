@@ -9,7 +9,8 @@ class MergeQuantityTest {
     fun sumsMatchingUnits() {
         assertEquals("3 tbsp", mergeQuantity("2 tbsp", "1 tbsp"))
         assertEquals("5", mergeQuantity("4", "1"))
-        assertEquals("1.5 cup", mergeQuantity("1 cup", "0.5 cup"))
+        assertEquals("1 1/2 cup", mergeQuantity("1 cup", "0.5 cup"))
+        assertEquals("1 cup", mergeQuantity("2/3 cup", "1/3 cup"))
     }
 
     @Test

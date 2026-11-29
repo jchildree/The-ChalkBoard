@@ -1,5 +1,7 @@
 package com.chalkboard.app.data.shopping
 
+import com.chalkboard.app.data.cookbook.parseAmount
+import com.chalkboard.app.data.cookbook.formatAmount
 import com.chalkboard.app.data.remote.ChalkboardApi
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
@@ -162,23 +164,21 @@ internal fun mergeQuantity(existing: String, incoming: String): String? {
     if (a.unit.lowercase().removeSuffix("s") != b.unit.lowercase().removeSuffix("s")) return null
     val unit = if (b.unit.length > a.unit.length) b.unit else a.unit
     val total = a.amount + b.amount
-    val amount = if (total == total.toLong().toDouble()) total.toLong().toString() else total.toString()
+    val amount = formatAmount(total)
     return if (unit.isEmpty()) amount else "$amount $unit"
 }
 
 private class Qty(val amount: Double, val unit: String)
 
 private fun parseQuantity(text: String): Qty? {
-    val trimmed = text.trim()
-    if (trimmed.isEmpty()) return null
-    val amount = trimmed.substringBefore(' ').toDoubleOrNull() ?: return null
-    return Qty(amount, trimmed.substringAfter(' ', "").trim())
+    val (amount, unit) = parseAmount(text) ?: return null
+    return Qty(amount, unit)
 }
 
 internal fun formatQuantity(line: LineItemDto): String {
     val q = line.quantity
     if (q <= 0.0) return line.unit.trim()
-    val qty = if (q == q.toLong().toDouble()) q.toLong().toString() else q.toString()
+    val qty = formatAmount(q)
     val unit = line.unit.trim()
     return if (unit.isEmpty()) qty else "$qty $unit"
 }
