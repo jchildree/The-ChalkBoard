@@ -1,0 +1,56 @@
+package com.chalkboard.app.ui.documents
+
+import android.content.ContentResolver
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.chalkboard.app.ChalkboardApp
+import com.chalkboard.app.data.inbox.Attachment
+import com.chalkboard.app.data.inbox.DocumentFiles
+import com.chalkboard.app.data.inbox.PaperDao
+import com.chalkboard.app.data.inbox.PaperEntity
+import com.chalkboard.app.data.inbox.PaperKind
+import com.chalkboard.app.data.sync.SyncRepository
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+class DocumentsViewModel(
+    paperDao: PaperDao,
+    private val syncRepository: SyncRepository,
+    val files: DocumentFiles,
+) : ViewModel() {
+
+    /** Null until the first read, so a screen can tell "loading" from "none". */
+    val documents: StateFlow<List<PaperEntity>?> =
+        paperDao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    suspend fun addFile(resolver: ContentResolver, uri: Uri): Attachment? = files.add(resolver, uri)
+
+    /** Creates the document when id is null. */
+    fun save(id: String?, title: String, description: String, kind: PaperKind, filesJson: String, confirm: Boolean) {
+        viewModelScope.launch {
+            val target = id ?: syncRepository.createDocument(title.trim(), kind, UUID.randomUUID().toString())
+            syncRepository.saveDocument(target, title.trim(), description.trim(), kind, filesJson)
+            if (confirm) syncRepository.confirmDocument(target)
+        }
+    }
+
+    fun delete(id: String) {
+        viewModelScope.launch { syncRepository.deleteDocument(id) }
+    }
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as ChalkboardApp
+                DocumentsViewModel(app.database.paperDao(), app.syncRepository, app.documentFiles)
+            }
+        }
+    }
+}

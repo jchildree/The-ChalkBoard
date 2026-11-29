@@ -73,6 +73,9 @@ import com.chalkboard.app.ui.theme.MinTapTarget
 fun InboxScreen(
     onOpenProjects: () -> Unit,
     onOpenShopping: () -> Unit,
+    onOpenDocuments: () -> Unit,
+    onOpenDocument: (String) -> Unit,
+    onNewDocument: () -> Unit,
     onOpenChalky: () -> Unit,
     onOpenSettings: () -> Unit,
     onLogout: () -> Unit,
@@ -93,18 +96,7 @@ fun InboxScreen(
             if (bytes != null) viewModel.scanReceipt(bytes, mediaType)
         }
     }
-    var showAddPaper by remember { mutableStateOf(false) }
     var showAddRequest by remember { mutableStateOf(false) }
-
-    if (showAddPaper) {
-        AddPaperDialog(
-            onDismiss = { showAddPaper = false },
-            onAdd = { title, kind ->
-                viewModel.addPaper(title, kind)
-                showAddPaper = false
-            },
-        )
-    }
 
     if (showAddRequest) {
         AddRequestDialog(
@@ -182,7 +174,7 @@ fun InboxScreen(
         ) {
             val half = Modifier.weight(1f)
             ChalkChipButton(text = "Scan", enabled = !scanning, onClick = { pickImage.launch("image/*") }, icon = Icons.Outlined.PhotoCamera, modifier = half, large = true)
-            ChalkChipButton(text = "Add", onClick = { showAddPaper = true }, icon = Icons.Outlined.Add, modifier = half, large = true)
+            ChalkChipButton(text = "Add", onClick = onNewDocument, icon = Icons.Outlined.Add, modifier = half, large = true)
             if (scanning) {
                 CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
             }
@@ -192,10 +184,12 @@ fun InboxScreen(
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.drafts.forEach { paper ->
-                    PaperRow(paper = paper, onConfirm = { viewModel.confirmPaper(paper) })
+                    PaperRow(paper = paper, onOpen = { onOpenDocument(paper.id) }, onConfirm = { viewModel.confirmPaper(paper) })
                 }
             }
         }
+
+        ChalkChipButton(text = "All documents and history", onClick = onOpenDocuments, modifier = Modifier.fillMaxWidth(), large = true)
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -413,12 +407,12 @@ private fun LaneRow(title: String, subtitle: String, trailing: String) {
 }
 
 @Composable
-private fun PaperRow(paper: PaperEntity, onConfirm: () -> Unit) {
+private fun PaperRow(paper: PaperEntity, onOpen: () -> Unit, onConfirm: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, ChalkBorder),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
     ) {
         Row(
             modifier = Modifier
@@ -485,44 +479,6 @@ private fun RequestRow(
             }
         }
     }
-}
-
-@Composable
-private fun AddPaperDialog(
-    onDismiss: () -> Unit,
-    onAdd: (title: String, kind: PaperKind) -> Unit,
-) {
-    var title by remember { mutableStateOf("") }
-    var kind by remember { mutableStateOf(PaperKind.RECEIPT) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Add to paper pile") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text("Title") },
-                    singleLine = true,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PaperKind.entries.forEach { option ->
-                        ChalkChipButton(text = option.name.lowercase(), selected = option == kind, onClick = { kind = option })
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            ChalkTextButton(
-                onClick = { onAdd(title, kind) },
-                enabled = title.isNotBlank(),
-            ) { Text("Add") }
-        },
-        dismissButton = {
-            ChalkTextButton(onClick = onDismiss) { Text("Cancel") }
-        },
-    )
 }
 
 @Composable

@@ -118,7 +118,7 @@ import com.chalkboard.app.data.tasks.TaskEntity
         WorkoutEntry::class,
         WorkoutSyncState::class,
     ],
-    version = 25,
+    version = 26,
     exportSchema = false,
 )
 @TypeConverters(InboxConverters::class, CookbookConverters::class)
@@ -229,6 +229,13 @@ abstract class ChalkboardDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_25_26 = object : androidx.room.migration.Migration(25, 26) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `paper_pile` ADD COLUMN `description` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `paper_pile` ADD COLUMN `files` TEXT NOT NULL DEFAULT '[]'")
+            }
+        }
+
         @Volatile
         private var instance: ChalkboardDatabase? = null
 
@@ -239,7 +246,7 @@ abstract class ChalkboardDatabase : RoomDatabase() {
                     ChalkboardDatabase::class.java,
                     "chalkboard.db",
                 )
-                    .addMigrations(MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25)
+                    .addMigrations(MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26)
                     // Pre-release app: no migration path maintained yet. Drop and
                     // recreate on schema bump; local data is disposable pre-launch.
                     .fallbackToDestructiveMigration()

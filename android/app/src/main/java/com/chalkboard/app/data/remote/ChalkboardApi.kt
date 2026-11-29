@@ -68,6 +68,13 @@ interface ChalkboardApi {
     @POST("v1/documents/sync")
     suspend fun syncDocuments(@Body request: com.chalkboard.app.data.inbox.DocumentSyncRequest): Response<com.chalkboard.app.data.inbox.DocumentSyncResponse>
 
+    @retrofit2.http.PUT("v1/documents/files/{id}")
+    suspend fun uploadDocumentFile(@retrofit2.http.Path("id") id: String, @Body body: okhttp3.RequestBody): Response<Unit>
+
+    @retrofit2.http.Streaming
+    @retrofit2.http.GET("v1/documents/files/{id}")
+    suspend fun downloadDocumentFile(@retrofit2.http.Path("id") id: String): Response<okhttp3.ResponseBody>
+
     @POST("v1/pantry/sync")
     suspend fun syncPantry(@Body request: com.chalkboard.app.data.inbox.PantrySyncRequest): Response<com.chalkboard.app.data.inbox.PantrySyncResponse>
 

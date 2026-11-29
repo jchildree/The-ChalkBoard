@@ -706,6 +706,12 @@ class SyncRepository(
         return id
     }
 
+    suspend fun saveDocument(id: String, title: String, description: String, kind: PaperKind, files: String) {
+        val current = paperDao.findById(id) ?: return
+        paperDao.upsert(current.copy(title = title, description = description, kind = kind, files = files, updatedTs = now()))
+        markDocumentPending(id)
+    }
+
     suspend fun confirmDocument(id: String) {
         val current = paperDao.findById(id) ?: return
         paperDao.upsert(current.copy(status = PaperStatus.CONFIRMED, updatedTs = now()))

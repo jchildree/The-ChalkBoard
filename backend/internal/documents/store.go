@@ -27,17 +27,20 @@ type Document struct {
 	UpdatedTs  int64  `json:"updated_ts"`
 	Deleted    bool   `json:"deleted"`
 	RowVersion int64  `json:"row_version"`
+	// Pointers: a client that predates these fields omits them, which keeps the stored value.
+	Description *string `json:"description,omitempty"`
+	Files       *string `json:"files,omitempty"`
 }
 
-const documentCols = `id, kind, status, title, captured_at, updated_ts, deleted, row_version`
+const documentCols = `id, kind, status, title, captured_at, updated_ts, deleted, row_version, description, files`
 
 const selectDocumentForUpdate = `
 SELECT ` + documentCols + `
 FROM documents WHERE id = $1 FOR UPDATE`
 
 const upsertDocument = `
-INSERT INTO documents (id, household_id, kind, status, title, captured_at, updated_ts, deleted, row_version)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, nextval('document_row_version_seq'))
+INSERT INTO documents (id, household_id, kind, status, title, captured_at, updated_ts, deleted, row_version, description, files)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, nextval('document_row_version_seq'), COALESCE($9, ''), COALESCE($10, '[]'))
 ON CONFLICT (id) DO UPDATE SET
     kind = EXCLUDED.kind,
     status = EXCLUDED.status,
@@ -45,7 +48,9 @@ ON CONFLICT (id) DO UPDATE SET
     captured_at = EXCLUDED.captured_at,
     updated_ts = EXCLUDED.updated_ts,
     deleted = EXCLUDED.deleted,
-    row_version = EXCLUDED.row_version`
+    row_version = EXCLUDED.row_version,
+    description = COALESCE($9, documents.description),
+    files = COALESCE($10, documents.files)`
 
 const selectDocumentsSinceSQL = `
 SELECT ` + documentCols + `
@@ -92,7 +97,7 @@ func applyMutations(ctx context.Context, tx pgx.Tx, householdID string, muts []D
 			continue
 		}
 		if _, err := tx.Exec(ctx, upsertDocument,
-			m.ID, householdID, m.Kind, m.Status, m.Title, m.CapturedAt, m.UpdatedTs, m.Deleted,
+			m.ID, householdID, m.Kind, m.Status, m.Title, m.CapturedAt, m.UpdatedTs, m.Deleted, m.Description, m.Files,
 		); err != nil {
 			return err
 		}
@@ -139,6 +144,6 @@ type scanner interface {
 
 func scan(row scanner) (Document, error) {
 	var d Document
-	err := row.Scan(&d.ID, &d.Kind, &d.Status, &d.Title, &d.CapturedAt, &d.UpdatedTs, &d.Deleted, &d.RowVersion)
+	err := row.Scan(&d.ID, &d.Kind, &d.Status, &d.Title, &d.CapturedAt, &d.UpdatedTs, &d.Deleted, &d.RowVersion, &d.Description, &d.Files)
 	return d, err
 }

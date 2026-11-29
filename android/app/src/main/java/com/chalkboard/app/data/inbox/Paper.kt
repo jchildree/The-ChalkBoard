@@ -22,6 +22,9 @@ data class PaperEntity(
     val updatedTs: Long = 0,
     val deleted: Boolean = false,
     val rowVersion: Long = 0,
+    val description: String = "",
+    // JSON array of Attachment.
+    val files: String = "[]",
 )
 
 @Dao

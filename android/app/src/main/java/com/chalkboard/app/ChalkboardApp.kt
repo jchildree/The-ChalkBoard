@@ -30,6 +30,7 @@ class ChalkboardApp : Application() {
         object : com.chalkboard.app.data.sync.PendingMutationCleaner {
             override suspend fun clearAllPending() {
                 syncRepository.clearAllPending()
+                documentFiles.clear()
                 workoutRepository.clearLocal()
                 shoppingListRepository.clearLocal()
                 mealPlanRepository.clearLocal()
@@ -39,6 +40,9 @@ class ChalkboardApp : Application() {
     }
     val api: ChalkboardApi by lazy { buildApi(tokenStore, lazyCleaner) }
     val authRepository: AuthRepository by lazy { AuthRepository(api, tokenStore, lazyCleaner) }
+    val documentFiles: com.chalkboard.app.data.inbox.DocumentFiles by lazy {
+        com.chalkboard.app.data.inbox.DocumentFiles(java.io.File(noBackupFilesDir, "doc_files"), java.io.File(cacheDir, "share"), api)
+    }
     val pricingRepository: PricingRepository by lazy { PricingRepository(api) }
     val familyRepository: com.chalkboard.app.data.family.FamilyRepository by lazy { com.chalkboard.app.data.family.FamilyRepository(api) }
     val entitlementRepository: EntitlementRepository by lazy { EntitlementRepository(api) }
