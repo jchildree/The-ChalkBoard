@@ -1,5 +1,9 @@
 package com.chalkboard.app.ui.shopping
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -105,18 +109,32 @@ fun ShoppingScreen(
             onLogout = onLogout,
         )
 
+        val listState = rememberLazyListState()
+        val scope = rememberCoroutineScope()
+        // A fresh result brings "Add all to my list" to the top of the screen.
+        LaunchedEffect(state.loading, state.result) {
+            if (tab == 1 && !state.loading && state.result != null) {
+                // Four rows sit above the notes: tabs, mode, scale, picker.
+                listState.animateScrollToItem(4 + listOfNotNull(state.calendarNote, state.error).size)
+            }
+        }
+
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    Pill(label = "My list", selected = tab == 0, modifier = Modifier.weight(1f)) { tab = 0 }
-                    Pill(label = "Build from recipes", selected = tab == 1, modifier = Modifier.weight(1f)) { tab = 1 }
+                    Pill(label = "My list", selected = tab == 0, modifier = Modifier.weight(1f)) { tab = 0; viewModel.clearAddedNote() }
+                    Pill(label = "Build from recipes", selected = tab == 1, modifier = Modifier.weight(1f)) { tab = 1; viewModel.clearAddedNote() }
                 }
             }
 
             if (tab == 0) {
+                state.addedNote?.let {
+                    item { Text(text = it, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = ChalkPurple) }
+                }
                 myList(
                     items = listItems,
                     onAdd = viewModel::addItem,
@@ -131,6 +149,8 @@ fun ShoppingScreen(
             }
 
             item { ModeToggle(mode = state.mode, onSelect = viewModel::setMode) }
+
+            item { ScaleStepper(scale = state.scale, onSelect = viewModel::setScale) }
 
             item {
                 when (state.mode) {
@@ -147,10 +167,6 @@ fun ShoppingScreen(
                 }
             }
 
-            item { ScaleStepper(scale = state.scale, onSelect = viewModel::setScale) }
-
-            item { GenerateButton(enabled = !state.loading, loading = state.loading) { viewModel.generate() } }
-
             state.calendarNote?.let {
                 item { Text(text = it, style = MaterialTheme.typography.labelSmall, color = ChalkPurpleText) }
             }
@@ -158,14 +174,30 @@ fun ShoppingScreen(
                 item { Text(text = it, style = MaterialTheme.typography.bodyMedium, color = ChalkError) }
             }
 
-            state.addedNote?.let {
-                item { Text(text = it, style = MaterialTheme.typography.bodyMedium, color = ChalkPurpleText) }
-            }
-
             val result = state.result
             if (result != null && !state.loading) {
                 item {
-                    ChalkChipButton(text = "Add all to my list", onClick = viewModel::addResultToList, icon = Icons.Filled.Add)
+                    val count = linesToAdd(result, state.struckThrough)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        PrimaryButton(
+                            text = when (count) {
+                                0 -> "Nothing to add"
+                                1 -> "Add 1 item to my list"
+                                else -> "Add $count items to my list"
+                            },
+                            enabled = count > 0,
+                            onClick = {
+                                viewModel.addResultToList()
+                                tab = 0
+                                scope.launch { listState.scrollToItem(0) }
+                            },
+                        )
+                        Text(
+                            text = "Crossed-off items are skipped. Tap an item to cross it off or put it back.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ChalkInk,
+                        )
+                    }
                 }
             }
             if (state.loading) {
@@ -177,7 +209,23 @@ fun ShoppingScreen(
                     struckThrough = state.struckThrough,
                     onToggleStruck = viewModel::toggleStruck,
                 )
+                // Room below a short result, so the button can still reach the top.
+                item { Spacer(Modifier.fillParentMaxHeight(0.8f)) }
             }
+        }
+
+        // Pinned, so it is reachable without scrolling past every recipe.
+        if (tab == 1) {
+            val picked = state.selectedRecipeIds.size
+            GenerateButton(
+                label = when {
+                    state.mode != SourceMode.AdHoc || picked == 0 -> "Generate list"
+                    picked == 1 -> "Generate list (1 recipe)"
+                    else -> "Generate list ($picked recipes)"
+                },
+                enabled = !state.loading,
+                loading = state.loading,
+            ) { viewModel.generate() }
         }
     }
 }
@@ -319,7 +367,7 @@ private fun ScaleStepper(scale: Double, onSelect: (Double) -> Unit) {
 }
 
 @Composable
-private fun GenerateButton(enabled: Boolean, loading: Boolean, onClick: () -> Unit) {
+private fun GenerateButton(label: String, enabled: Boolean, loading: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -331,7 +379,7 @@ private fun GenerateButton(enabled: Boolean, loading: Boolean, onClick: () -> Un
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = if (loading) "Working..." else "Generate list",
+            text = if (loading) "Working..." else label,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
             color = if (enabled) ChalkOnPurple else Color.White,
         )
