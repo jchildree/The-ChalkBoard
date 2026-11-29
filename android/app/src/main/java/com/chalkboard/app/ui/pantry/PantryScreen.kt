@@ -144,18 +144,18 @@ fun PantryScreen(
             color = ChalkPurpleText,
         )
         CookbookTabs(pantrySelected = true, onRecipes = onShowRecipes, onPantry = {})
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text("Search ${items.size} items") },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-            ChalkChipButton(text = "Add", onClick = { showAdd = true })
-        }
-        if (missing.isNotEmpty()) {
-            ChalkChipButton(text = "Add the basics", onClick = { showStaples = true })
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = { Text("Search ${items.size} items") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChalkChipButton(text = "Add", onClick = { showAdd = true }, modifier = Modifier.weight(1f), large = true)
+            if (missing.isNotEmpty()) {
+                ChalkChipButton(text = "Add the basics", onClick = { showStaples = true }, modifier = Modifier.weight(1f), large = true)
+            }
         }
         if (items.isEmpty()) {
             Text(
