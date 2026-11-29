@@ -1,5 +1,12 @@
 package com.chalkboard.app.ui.cookbook
 
+import com.chalkboard.app.data.cookbook.rangeChoices
+import com.chalkboard.app.data.cookbook.extractTimers
+import com.chalkboard.app.data.cookbook.durationText
+import com.chalkboard.app.data.cookbook.StepTimer
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.FileDownload
@@ -652,16 +659,21 @@ internal fun RecipeDetail(
                     }
                 }
             }
-            if (scaled.timers.isNotEmpty()) {
+            val timers = detailSteps.flatMap { extractTimers(it) }
+            if (timers.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "Timers",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = ChalkInk,
                     )
-                    scaled.timers.forEach { timer ->
+                    timers.forEach { timer ->
                         Text(
-                            text = timer.raw.ifBlank { timer.name },
+                            text = if (timer.isRange) {
+                                "${durationText(timer.minSeconds)} to ${durationText(timer.maxSeconds)}"
+                            } else {
+                                durationText(timer.seconds)
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = ChalkPurpleText,
                         )
@@ -1036,6 +1048,7 @@ internal fun CookModeSheet(
                 viewModel.startNextTimer(context)
             },
             onReset = { viewModel.resetTimers() },
+            onPick = viewModel::setTimerSeconds,
         )
 
         Row(
@@ -1109,10 +1122,42 @@ private fun CookBuddy(finished: Boolean) {
 }
 
 @Composable
+private fun RangePicker(timer: StepTimer, onPick: (Long) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = "Scroll to choose: ${durationText(timer.minSeconds)} to ${durationText(timer.maxSeconds)}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = ChalkInk,
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(rangeChoices(timer.minSeconds, timer.maxSeconds)) { seconds ->
+                val selected = seconds == timer.seconds
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = MinTapTarget)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(if (selected) ChalkPurple else ChalkPurpleWash)
+                        .selectable(selected = selected, onClick = { onPick(seconds) })
+                        .padding(horizontal = 18.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = durationText(seconds),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = if (selected) ChalkOnPurple else ChalkPurpleText,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun StepTimerSection(
     state: CookTimerState,
     onStart: () -> Unit,
     onReset: () -> Unit,
+    onPick: (Int, Long) -> Unit,
 ) {
     if (state.timers.isEmpty()) return
 
@@ -1121,8 +1166,8 @@ private fun StepTimerSection(
             val isActive = state.activeIndex == index
             val isDone = state.finished && index < state.activeIndex ||
                 state.finished && index == state.activeIndex
-            val isStartable = state.activeIndex == -1 && index == 0 ||
-                !state.finished && state.activeIndex == index - 1 && state.remainingSeconds == 0L
+            val isStartable = index == state.activeIndex + 1 &&
+                (state.activeIndex == -1 || state.remainingSeconds == 0L)
 
             val chipColor = when {
                 isDone -> Color(0xFF4CAF50)
@@ -1156,15 +1201,8 @@ private fun StepTimerSection(
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             color = ChalkInk,
                         )
-                        val totalM = timer.seconds / 60
-                        val totalS = timer.seconds % 60
-                        val durationText = when {
-                            totalM > 0 && totalS > 0 -> "${totalM}m ${totalS}s"
-                            totalM > 0 -> "${totalM}m"
-                            else -> "${totalS}s"
-                        }
                         Text(
-                            text = durationText,
+                            text = durationText(timer.seconds),
                             style = MaterialTheme.typography.labelSmall,
                             color = ChalkPurpleText,
                         )
@@ -1201,6 +1239,9 @@ private fun StepTimerSection(
                         }
                     }
                 }
+            }
+            if (timer.isRange && index > state.activeIndex) {
+                RangePicker(timer = timer, onPick = { onPick(index, it) })
             }
         }
 
