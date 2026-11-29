@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.more
 
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +41,7 @@ fun MoreScreen(
     onOpenProjects: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenFamily: () -> Unit,
+    onOpenDocuments: () -> Unit,
     onLogout: () -> Unit,
     isKid: Boolean = false,
     modifier: Modifier = Modifier,
@@ -53,12 +55,13 @@ fun MoreScreen(
         Text(text = "More", style = MaterialTheme.typography.headlineMedium, color = ChalkInk)
         if (!isKid) MoreRow("Lists", Icons.Outlined.Checklist, onOpenLists, Modifier.weight(1f))
         if (!isKid) MoreRow("Pantry", Icons.Outlined.Kitchen, onOpenPantry, Modifier.weight(1f))
+        if (!isKid) MoreRow("Documents", Icons.Outlined.Description, onOpenDocuments, Modifier.weight(1f))
         MoreRow("Family projects", Icons.Outlined.AccountTree, onOpenProjects, Modifier.weight(1f))
         if (!isKid) MoreRow("Family members", Icons.Outlined.Group, onOpenFamily, Modifier.weight(1f))
         MoreRow("Settings", Icons.Outlined.Settings, onOpenSettings, Modifier.weight(1f))
         MoreRow("Log out", Icons.AutoMirrored.Outlined.Logout, onLogout, Modifier.weight(1f))
         // Kids have fewer rows; keep theirs the same height as everyone else.
-        if (isKid) Spacer(Modifier.weight(3f))
+        if (isKid) Spacer(Modifier.weight(4f))
     }
 }
 

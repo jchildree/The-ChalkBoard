@@ -121,7 +121,7 @@ private val barTabs = Tab.entries - Tab.MORE
 private val kidTabs = setOf(Tab.HOME, Tab.CALENDAR, Tab.HEALTH, Tab.MORE)
 
 // Screens reached from the More tab keep More highlighted.
-private val moreRoutes = setOf("more", "shopping", "projects", "settings", "family")
+private val moreRoutes = setOf("more", "shopping", "projects", "settings", "family", "documents", "document/{id}")
 
 // Screens reached from the Cookbook tab keep Cookbook highlighted.
 private val overlayRoutes = setOf("settings", "chalky")
@@ -256,7 +256,7 @@ fun AppShell(onLogout: () -> Unit) {
                     onOpenSettings = settingsNav,
                     onViewRecipe = { id -> navController.navigate("view-recipe/$id") },
                     onScanReceipt = { selectTab(Tab.INBOX.route) },
-                    onAddDoc = { selectTab(Tab.INBOX.route) },
+                    onAddDoc = { navController.navigate("document/new") },
                     onAddTask = { selectTab(Tab.CALENDAR.route) },
                     onPlanMeal = { selectTab(Tab.CALENDAR.route) },
                     onAddEvent = { selectTab(Tab.CALENDAR.route) },
@@ -270,8 +270,22 @@ fun AppShell(onLogout: () -> Unit) {
                     onOpenProjects = { navController.navigate("projects") },
                     onOpenSettings = settingsNav,
                     onOpenFamily = { navController.navigate("family") },
+                    onOpenDocuments = { navController.navigate("documents") },
                     onLogout = onLogout,
                     isKid = isKid,
+                )
+            }
+            composable("documents") {
+                com.chalkboard.app.ui.documents.DocumentsScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpen = { id -> navController.navigate("document/$id") },
+                    onNew = { navController.navigate("document/new") },
+                )
+            }
+            composable("document/{id}") { entry ->
+                com.chalkboard.app.ui.documents.DocumentDetailScreen(
+                    id = entry.arguments?.getString("id")?.takeUnless { it == "new" },
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable("family") {
@@ -311,6 +325,9 @@ fun AppShell(onLogout: () -> Unit) {
                 InboxScreen(
                     onOpenProjects = { navController.navigate("projects") },
                     onOpenShopping = { navController.navigate("shopping") },
+                    onOpenDocuments = { navController.navigate("documents") },
+                    onOpenDocument = { id -> navController.navigate("document/$id") },
+                    onNewDocument = { navController.navigate("document/new") },
                     onOpenChalky = chalkyNav,
                     onOpenSettings = settingsNav,
                     onLogout = onLogout,

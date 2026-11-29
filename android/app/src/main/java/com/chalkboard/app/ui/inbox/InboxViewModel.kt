@@ -12,7 +12,6 @@ import com.chalkboard.app.data.inbox.PantryDao
 import com.chalkboard.app.data.inbox.PantryItemEntity
 import com.chalkboard.app.data.inbox.PaperDao
 import com.chalkboard.app.data.inbox.PaperEntity
-import com.chalkboard.app.data.inbox.PaperKind
 import com.chalkboard.app.data.inbox.PaperStatus
 import com.chalkboard.app.data.inbox.RequestDao
 import com.chalkboard.app.data.inbox.RequestEntity
@@ -155,14 +154,6 @@ class InboxViewModel(
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
             syncRepository.createRequest(trimmed, requestedBy.trim().ifEmpty { "Kid" })
-        }
-    }
-
-    fun addPaper(title: String, kind: PaperKind) {
-        val trimmed = title.trim()
-        if (trimmed.isEmpty()) return
-        viewModelScope.launch {
-            syncRepository.createDocument(trimmed, kind)
         }
     }
 

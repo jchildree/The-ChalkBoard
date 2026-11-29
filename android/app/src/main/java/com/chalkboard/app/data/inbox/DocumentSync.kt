@@ -1,5 +1,7 @@
 package com.chalkboard.app.data.inbox
 
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.EncodeDefault
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Insert
@@ -51,6 +53,7 @@ interface DocumentSyncStateDao {
     suspend fun clear()
 }
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class DocumentDto(
     @SerialName("id") val id: String,
@@ -61,6 +64,9 @@ data class DocumentDto(
     @SerialName("updated_ts") val updatedTs: Long,
     @SerialName("deleted") val deleted: Boolean,
     @SerialName("row_version") val rowVersion: Long,
+    // Always sent: the server reads an omitted field as "keep what is stored".
+    @EncodeDefault @SerialName("description") val description: String = "",
+    @EncodeDefault @SerialName("files") val files: String = "[]",
 )
 
 @Serializable
@@ -84,6 +90,8 @@ fun PaperEntity.toDto() = DocumentDto(
     updatedTs = updatedTs,
     deleted = deleted,
     rowVersion = rowVersion,
+    description = description,
+    files = files,
 )
 
 fun DocumentDto.toEntity() = PaperEntity(
@@ -95,6 +103,8 @@ fun DocumentDto.toEntity() = PaperEntity(
     updatedTs = updatedTs,
     deleted = deleted,
     rowVersion = rowVersion,
+    description = description,
+    files = files,
 )
 
 /** Row to store for an incoming server document, or null to keep the local row (local is newer or equal). */
