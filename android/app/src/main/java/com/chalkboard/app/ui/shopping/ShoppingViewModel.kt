@@ -40,6 +40,10 @@ data class ShoppingUiState(
     val addedNote: String? = null,
 )
 
+/** How many generated lines are not crossed off. */
+internal fun linesToAdd(result: AggregateResponse, struck: Set<String>): Int =
+    (result.aisles.flatMap { it.items } + result.ungrouped).count { it.name !in struck }
+
 class ShoppingViewModel(
     private val repository: ShoppingRepository,
     private val listRepository: ShoppingListRepository,
@@ -122,18 +126,24 @@ class ShoppingViewModel(
         viewModelScope.launch { listRepository.clearChecked() }
     }
 
+    fun clearAddedNote() {
+        _uiState.value = _uiState.value.copy(addedNote = null)
+    }
+
     fun addResultToList() {
         val result = _uiState.value.result ?: return
         viewModelScope.launch {
+            val struck = _uiState.value.struckThrough
             var added = 0
             result.aisles.forEach { aisle ->
-                added += listRepository.addAll(aisle.items) { aisle.name }
+                added += listRepository.addAll(aisle.items.filter { it.name !in struck }) { aisle.name }
             }
-            added += listRepository.addAll(result.ungrouped)
+            added += listRepository.addAll(result.ungrouped.filter { it.name !in struck })
             _uiState.value = _uiState.value.copy(
                 addedNote = if (added == 0) "Everything is already on your list." else "Added $added to your list.",
                 // Clear the result so the same amounts cannot be added twice by a second tap.
                 result = null,
+                selectedRecipeIds = emptySet(),
             )
         }
     }
