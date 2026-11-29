@@ -26,6 +26,10 @@ class AllergenPrefs(private val context: Context) {
 
     val hideFlagged: Flow<Boolean> = context.allergenDataStore.data.map { it[Keys.HIDE] ?: false }
 
+    suspend fun clear() {
+        context.allergenDataStore.edit { it.clear() }
+    }
+
     suspend fun snapshot(): Pair<Set<String>, Long> {
         val prefs = context.allergenDataStore.data.first()
         return (prefs[Keys.AVOIDED] ?: emptySet()) to (prefs[Keys.UPDATED_TS] ?: 0L)
