@@ -73,6 +73,7 @@ private val DATE_FMT = DateTimeFormatter.ISO_LOCAL_DATE
 @Composable
 fun MealPlanScreen(
     modifier: Modifier = Modifier,
+    onViewRecipe: (String) -> Unit = {},
     vm: MealPlanViewModel = viewModel(factory = MealPlanViewModel.Factory),
 ) {
     val state by vm.uiState.collectAsState()
@@ -137,8 +138,9 @@ fun MealPlanScreen(
                             .width(dayWidth)
                             .height(cellHeight)
                             .padding(2.dp),
-                        onClick = { pickerTarget = date to mealType },
-                        onLongClick = { entry?.let { vm.removeEntry(it.id) } },
+                        // A planned recipe opens on tap; hold it to change or remove it.
+                        onClick = { if (recipe != null) onViewRecipe(recipe.id) else pickerTarget = date to mealType },
+                        onLongClick = { if (recipe != null) pickerTarget = date to mealType else entry?.let { vm.removeEntry(it.id) } },
                     )
                 }
             }

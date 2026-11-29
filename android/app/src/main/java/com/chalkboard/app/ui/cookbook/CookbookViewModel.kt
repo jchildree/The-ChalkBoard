@@ -30,6 +30,8 @@ import com.chalkboard.app.data.cookbook.extractTimers
 import com.chalkboard.app.data.cookbook.stockChecks
 import com.chalkboard.app.data.inbox.PantryDao
 import com.chalkboard.app.data.remote.ChalkboardApi
+import com.chalkboard.app.data.shopping.LineItemDto
+import com.chalkboard.app.data.shopping.ShoppingListRepository
 import com.chalkboard.app.data.sync.SyncRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -58,6 +60,7 @@ data class RecipeRow(
 data class CookbookUiState(
     val loaded: Boolean = false,
     val rows: List<RecipeRow> = emptyList(),
+    val allRows: List<RecipeRow> = emptyList(),
     val pinnedId: String? = null,
     val allAllergens: List<String> = emptyList(),
     val avoided: Set<String> = emptySet(),
@@ -85,7 +88,12 @@ class CookbookViewModel(
     private val appContext: Context,
     private val importRepository: RecipeImportRepositoryImpl,
     private val entitlementRepository: EntitlementRepository,
+    private val shoppingList: ShoppingListRepository,
 ) : ViewModel() {
+
+    fun addToShoppingList(lines: List<LineItemDto>) {
+        viewModelScope.launch { shoppingList.addAll(lines) }
+    }
 
     private val _exportEvents = MutableSharedFlow<ExportEvent>(extraBufferCapacity = 1)
     val exportEvents: SharedFlow<ExportEvent> = _exportEvents
@@ -169,12 +177,13 @@ class CookbookViewModel(
         allergenPrefs.hideFlagged,
     ) { recipes, pantry, pin, avoided, hideFlagged ->
         val stock = pantry.map { it.name to it.quantity }
-        val rows = recipes
-            .map { RecipeRow(it, avoidedInRecipe(it.allergens, avoided), stock) }
+        val allRows = recipes.map { RecipeRow(it, avoidedInRecipe(it.allergens, avoided), stock) }
+        val rows = allRows
             .filterNot { hideFlagged && it.warnings.isNotEmpty() }
         CookbookUiState(
             loaded = true,
             rows = rows,
+            allRows = allRows,
             pinnedId = pin?.recipeId,
             allAllergens = allAllergens(recipes.map { it.allergens }),
             avoided = avoided,
@@ -417,6 +426,7 @@ class CookbookViewModel(
                     appContext = app.applicationContext,
                     importRepository = RecipeImportRepositoryImpl(app.api),
                     entitlementRepository = EntitlementRepository(app.api),
+                    shoppingList = app.shoppingListRepository,
                 )
             }
         }

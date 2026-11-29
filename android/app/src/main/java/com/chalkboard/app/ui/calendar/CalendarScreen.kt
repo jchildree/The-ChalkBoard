@@ -30,6 +30,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -98,12 +99,13 @@ fun CalendarScreen(
     onOpenChalky: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onLogout: () -> Unit = {},
+    onViewRecipe: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val viewModel: CalendarViewModel = viewModel(factory = CalendarViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
 
-    var tab by remember { mutableStateOf(0) }
+    var tab by rememberSaveable { mutableStateOf(0) }
     var visibleMonth by remember { mutableStateOf(YearMonth.now()) }
     var selectedDay by remember { mutableStateOf(LocalDate.now()) }
     var showForm by remember { mutableStateOf(false) }
@@ -150,7 +152,7 @@ fun CalendarScreen(
         }
 
         if (tab == 2) {
-            MealPlanScreen()
+            MealPlanScreen(onViewRecipe = onViewRecipe)
             return@Column
         }
 

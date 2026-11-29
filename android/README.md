@@ -20,7 +20,7 @@ Release signing is covered in [RELEASE.md](RELEASE.md).
 
 ## Run against a local backend
 
-The debug build calls `http://10.0.2.2:8080/` (the host machine as seen from the emulator). Start the stack from the repo
+The debug build calls `http://10.0.2.2:8080/` (the host machine as seen from the emulator). For a physical phone, set `CHALKBOARD_DEBUG_API_URL=http://<server-ip>:8080/` in `local.properties` and rebuild. Start the stack from the repo
 root with `docker compose up --build`, then launch the app. The login screen has a debug-only "Dev admin login" button.
 
 ## Layout

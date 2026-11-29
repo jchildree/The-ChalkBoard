@@ -380,6 +380,7 @@ fun AppShell(onLogout: () -> Unit) {
             }
             composable(Tab.CALENDAR.route) {
                 CalendarScreen(
+                    onViewRecipe = { id -> navController.navigate("view-recipe/$id") },
                     onOpenChalky = chalkyNav,
                     onOpenSettings = settingsNav,
                     onLogout = onLogout,
@@ -396,7 +397,8 @@ fun AppShell(onLogout: () -> Unit) {
                 val recipeId = backStackEntry.arguments?.getString("recipeId") ?: return@composable
                 val cookbookViewModel: CookbookViewModel = viewModel(factory = CookbookViewModel.Factory)
                 val state by cookbookViewModel.uiState.collectAsState()
-                val row = state.rows.firstOrNull { it.recipe.id == recipeId }
+                // allRows: a recipe hidden by the allergen filter must still open.
+                val row = state.allRows.firstOrNull { it.recipe.id == recipeId }
                 var cooking by remember { mutableStateOf(false) }
                 var cookStep by remember { mutableStateOf(0) }
 
@@ -436,6 +438,7 @@ fun AppShell(onLogout: () -> Unit) {
                     },
                     onDelete = { cookbookViewModel.deleteRecipe(recipeId); navController.popBackStack() },
                     onStartCooking = { cooking = true },
+                    onAddMissing = cookbookViewModel::addToShoppingList,
                     onBack = { navController.popBackStack() },
                     onOpenChalky = chalkyNav,
                     onOpenSettings = settingsNav,
