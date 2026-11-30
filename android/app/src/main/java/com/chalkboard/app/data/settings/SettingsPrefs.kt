@@ -22,6 +22,7 @@ private object Keys {
     val HIGH_CONTRAST = booleanPreferencesKey("high_contrast")
     val LARGE_TARGETS = booleanPreferencesKey("large_targets")
     val THEME_MODE = stringPreferencesKey("theme_mode")
+    val ASK_CHALKY = booleanPreferencesKey("ask_chalky")
     val DINNER_TIME = intPreferencesKey("dinner_time_minutes")
 }
 
@@ -55,6 +56,10 @@ fun greetingName(choice: String, custom: String, displayName: String?): String =
 
 class SettingsPrefs(private val context: Context) {
 
+    // The Ask Chalky shortcuts inside the tabs; the icon in the top bar always stays.
+    val askChalky: Flow<Boolean> = context.settingsDataStore.data.map { it[Keys.ASK_CHALKY] ?: true }
+
+    suspend fun setAskChalky(show: Boolean) { context.settingsDataStore.edit { it[Keys.ASK_CHALKY] = show } }
 
     // "name" (default) | "mama" | "dad" | "custom"
     val greetingChoice: Flow<String> = context.settingsDataStore.data.map { it[Keys.GREETING_CHOICE] ?: GREETING_NAME }

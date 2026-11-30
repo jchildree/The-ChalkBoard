@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.inbox
 
+import com.chalkboard.app.ChalkboardApp
 import com.chalkboard.app.LaunchFlags
 import com.chalkboard.app.ui.components.ChalkTextButton
 import androidx.compose.foundation.Image
@@ -84,6 +85,8 @@ fun InboxScreen(
 ) {
     val viewModel: InboxViewModel = viewModel(factory = InboxViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
+    val askChalky by (LocalContext.current.applicationContext as ChalkboardApp)
+        .settingsPrefs.askChalky.collectAsState(initial = true)
     val scanDraft by viewModel.scanDraft.collectAsState()
     val scanning by viewModel.scanning.collectAsState()
     val scanError by viewModel.scanError.collectAsState()
@@ -163,7 +166,7 @@ fun InboxScreen(
 
         ProjectCard(onClick = onOpenProjects)
 
-        ChalkyCard(onClick = onOpenChalky)
+        if (askChalky) ChalkyCard(onClick = onOpenChalky)
 
         ShoppingCard(onClick = onOpenShopping)
 

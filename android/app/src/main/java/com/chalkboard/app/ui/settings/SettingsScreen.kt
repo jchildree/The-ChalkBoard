@@ -165,6 +165,33 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
         }
         Card {
+            val prefs = (context.applicationContext as ChalkboardApp).settingsPrefs
+            val askChalky by prefs.askChalky.collectAsState(initial = true)
+            val scope = rememberCoroutineScope()
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Ask Chalky shortcuts",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                        color = ChalkInk,
+                    )
+                    Text(
+                        text = "Show them on Home and Family. The icon at the top stays.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ChalkPurpleText,
+                    )
+                }
+                Switch(
+                    checked = askChalky,
+                    onCheckedChange = { scope.launch { prefs.setAskChalky(it) } },
+                    colors = chalkSwitchColors(),
+                )
+            }
+        }
+        Card {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Home greeting",
