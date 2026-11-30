@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.inbox
 
+import com.chalkboard.app.LaunchFlags
 import com.chalkboard.app.ui.components.ChalkTextButton
 import androidx.compose.foundation.Image
 import androidx.compose.ui.text.style.TextAlign
@@ -173,14 +174,16 @@ fun InboxScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val half = Modifier.weight(1f)
-            ChalkChipButton(text = "Scan", enabled = !scanning, onClick = { pickImage.launch("image/*") }, icon = Icons.Outlined.PhotoCamera, modifier = half, large = true)
+            if (LaunchFlags.RECEIPT_SCAN) {
+                ChalkChipButton(text = "Scan", enabled = !scanning, onClick = { pickImage.launch("image/*") }, icon = Icons.Outlined.PhotoCamera, modifier = half, large = true)
+            }
             ChalkChipButton(text = "Add", onClick = onNewDocument, icon = Icons.Outlined.Add, modifier = half, large = true)
             if (scanning) {
                 CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
             }
         }
         if (state.drafts.isEmpty()) {
-            EmptyLane("Scan a receipt or document. Chalky drafts it, you confirm.")
+            EmptyLane(if (LaunchFlags.RECEIPT_SCAN) "Scan a receipt or document. Chalky drafts it, you confirm." else "Nothing waiting to be confirmed.")
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.drafts.forEach { paper ->
@@ -331,7 +334,7 @@ private fun ChalkyCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
                     color = ChalkPurpleText,
                 )
                 Text(
-                    text = "Chat with your family assistant",
+                    text = if (LaunchFlags.PLUS) "Chat with your family assistant" else "Ask about your household",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = ChalkInk,
                 )

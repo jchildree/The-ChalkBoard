@@ -102,7 +102,7 @@ fun HealthScreen(
             Spacer(Modifier.height(8.dp))
             SegmentedControl(
                 selected = tab,
-                options = listOf("Weight", "Walks", "Workouts", "Stats", "Goals"),
+                options = listOf("Weight", "Walks", "Workouts", "Stats"),
                 onSelect = { tab = it },
             )
             Spacer(Modifier.height(14.dp))
@@ -123,7 +123,6 @@ fun HealthScreen(
                     onConnect = { permissionLauncher.launch(viewModel.healthConnect.permissions) },
                     onRefresh = viewModel::refreshSteps,
                 )
-                4 -> GoalsTabContent()
             }
         }
     }
@@ -167,20 +166,6 @@ private fun StatsTabContent(
     onRefresh: () -> Unit,
 ) {
     StepsCard(state = state, onConnect = onConnect, onRefresh = onRefresh)
-    CareRemindersCard()
-}
-
-@Composable
-private fun GoalsTabContent() {
-    Text(
-        text = "Goals coming soon",
-        style = MaterialTheme.typography.bodyMedium,
-        color = ChalkInk.copy(alpha = 0.5f),
-        modifier = Modifier
-            .padding(top = 24.dp)
-            .fillMaxWidth(),
-        textAlign = TextAlign.Center,
-    )
 }
 
 @Composable
@@ -594,46 +579,6 @@ private fun WalksCard(
                         color = ChalkPurpleText,
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CareRemindersCard() {
-    // ponytail: seeded read-only rows until a real pet-care reminder source exists.
-    val reminders = listOf(
-        "Heartworm chew" to "Due in 3 days",
-        "Allergy check-in" to "Next week",
-        "Nail trim" to "This weekend",
-    )
-    CardSurface {
-        SectionTitle("Care reminders")
-        reminders.forEach { (title, when_) ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = MinTapTarget),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(ChalkSuccess),
-                )
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                    color = ChalkInk,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = when_,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ChalkPurpleText,
-                )
             }
         }
     }

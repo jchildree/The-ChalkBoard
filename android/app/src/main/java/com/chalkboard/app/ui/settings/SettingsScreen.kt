@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.settings
 
+import com.chalkboard.app.LaunchFlags
 import com.chalkboard.app.ui.components.pickDinnerTime
 import com.chalkboard.app.ui.components.formatDinnerTime
 import androidx.compose.runtime.setValue
@@ -87,7 +88,6 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)
     val entitlement by viewModel.entitlement.collectAsState()
     val subscribing by viewModel.subscribing.collectAsState()
-    val tipsEnabled by viewModel.tipsEnabled.collectAsState()
     val greetingChoice by viewModel.greetingChoice.collectAsState()
     val greetingCustom by viewModel.greetingCustom.collectAsState()
     val appearance by viewModel.appearance.collectAsState()
@@ -113,30 +113,32 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             color = ChalkInk,
         )
 
-        SectionLabel("CHALKBOARD PLUS")
-        Card {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = if (entitlement.isActive) "Plus is active" else "Free plan",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = ChalkInk,
-                )
-                Text(
-                    text = if (entitlement.isActive) {
-                        "Thanks for supporting the family board."
-                    } else {
-                        "Unlock price memory, richer tips, and more."
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ChalkPurpleText,
-                )
-                if (!entitlement.isActive) {
-                    Button(
-                        onClick = viewModel::subscribe,
-                        enabled = !subscribing,
-                        modifier = Modifier.heightIn(min = MinTapTarget),
-                    ) {
-                        Text(if (subscribing) "Working..." else "Subscribe")
+        if (LaunchFlags.PLUS) {
+            SectionLabel("CHALKBOARD PLUS")
+            Card {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = if (entitlement.isActive) "Plus is active" else "Free plan",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = ChalkInk,
+                    )
+                    Text(
+                        text = if (entitlement.isActive) {
+                            "Thanks for supporting the family board."
+                        } else {
+                            "Unlock price memory, richer tips, and more."
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ChalkPurpleText,
+                    )
+                    if (!entitlement.isActive) {
+                        Button(
+                            onClick = viewModel::subscribe,
+                            enabled = !subscribing,
+                            modifier = Modifier.heightIn(min = MinTapTarget),
+                        ) {
+                            Text(if (subscribing) "Working..." else "Subscribe")
+                        }
                     }
                 }
             }
@@ -162,27 +164,6 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 )
             }
         }
-        Card {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Chalky tips",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                        color = ChalkInk,
-                    )
-                    Text(
-                        text = "Show the tip card on the home screen.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ChalkPurpleText,
-                    )
-                }
-                Switch(checked = tipsEnabled, onCheckedChange = viewModel::setTipsEnabled, colors = chalkSwitchColors())
-            }
-        }
-
         Card {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -342,8 +323,10 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
         }
 
-        SectionLabel("CONTACT US")
-        Card { ContactForm() }
+        if (LaunchFlags.CONTACT_FORM) {
+            SectionLabel("CONTACT US")
+            Card { ContactForm() }
+        }
 
         SectionLabel("PRIVACY")
         Card {

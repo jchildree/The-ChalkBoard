@@ -155,7 +155,7 @@ class ImportRecipeViewModel(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: ForbiddenException) {
-                    UrlImport(url, error = "This site has no standard recipe data. Importing it needs ChalkBoard Plus.")
+                    UrlImport(url, error = "This site has no standard recipe data, so it cannot be imported.")
                 } catch (e: Exception) {
                     UrlImport(url, error = "No recipe could be read from this link.")
                 }

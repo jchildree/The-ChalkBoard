@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.chalky
 
+import com.chalkboard.app.LaunchFlags
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.chalkboard.app.ui.components.ChalkChipButton
@@ -232,19 +233,21 @@ private fun ChalkyLocked(onBack: () -> Unit, onAskGemini: (String) -> Unit, note
         Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Chalky is part of ChalkBoard Plus",
+                    text = if (LaunchFlags.PLUS) "Chalky is part of ChalkBoard Plus" else "Ask Chalky",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = ChalkInk,
                     textAlign = TextAlign.Center,
                 )
+                if (LaunchFlags.PLUS) {
+                    Text(
+                        text = "Ask your household assistant about meals, tasks, and the calendar once your family upgrades.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ChalkPurpleText,
+                        textAlign = TextAlign.Center,
+                    )
+                }
                 Text(
-                    text = "Ask your household assistant about meals, tasks, and the calendar once your family upgrades.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ChalkPurpleText,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = "Or ask Gemini with your own Google account. Your household snapshot is added to the question.",
+                    text = "Ask Gemini with your own Google account. Your household snapshot is added to the question.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = ChalkPurpleText,
                     textAlign = TextAlign.Center,

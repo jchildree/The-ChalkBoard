@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.family
 
+import com.chalkboard.app.BuildConfig
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -153,7 +154,7 @@ fun FamilyScreen(
 
 private fun shareInvite(context: android.content.Context, code: String, role: String) {
     val text = "Join our family on The Chalkboard. Open the app, tap \"Have an invite? Enter code\" and use code " +
-        code + ". Link: chalkboard://invite?code=" + code +
+        code + ".\n" + BuildConfig.API_BASE_URL.trimEnd('/') + "/invite?code=" + code +
         if (role == "kid") "\nPick a username when you sign up." else ""
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"

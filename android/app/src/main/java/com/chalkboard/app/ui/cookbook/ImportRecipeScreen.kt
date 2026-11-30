@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.cookbook
 
+import com.chalkboard.app.LaunchFlags
 import com.chalkboard.app.ui.components.PrimaryButton
 import com.chalkboard.app.ui.components.ChalkChipButton
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -77,7 +78,7 @@ fun ImportRecipeScreen(
     val viewModel: ImportRecipeViewModel = viewModel(factory = ImportRecipeViewModel.Factory)
     val importState by viewModel.state.collectAsState()
     val communityState by viewModel.communityState.collectAsState()
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableIntStateOf(if (LaunchFlags.PLUS) 0 else 1) }
     val urlImports by viewModel.urlImports.collectAsState()
     val urlLoading by viewModel.urlLoading.collectAsState()
 
@@ -96,24 +97,26 @@ fun ImportRecipeScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         ChalkTopBar(
-            title = "Browse & Import",
+            title = if (LaunchFlags.PLUS) "Browse & Import" else "Import from link",
             onBack = onBack,
             onOpenChalky = onOpenChalky,
             onOpenSettings = onOpenSettings,
             onLogout = onLogout,
         )
 
-        TabRow(selectedTabIndex = selectedTab) {
-            Tab(
-                selected = selectedTab == 0,
-                onClick = { selectedTab = 0 },
-                text = { Text("Community") },
-            )
-            Tab(
-                selected = selectedTab == 1,
-                onClick = { selectedTab = 1 },
-                text = { Text("From URL") },
-            )
+        if (LaunchFlags.PLUS) {
+            TabRow(selectedTabIndex = selectedTab) {
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = { Text("Community") },
+                )
+                Tab(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    text = { Text("From URL") },
+                )
+            }
         }
 
         when (val s = importState) {

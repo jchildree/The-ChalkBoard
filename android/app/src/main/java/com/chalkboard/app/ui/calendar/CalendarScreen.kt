@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.calendar
 
+import com.chalkboard.app.LaunchFlags
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -168,7 +169,7 @@ fun CalendarScreen(
                 return@Column
             }
 
-            GoogleSyncRow(viewModel = viewModel)
+            if (LaunchFlags.GOOGLE_CALENDAR) GoogleSyncRow(viewModel = viewModel)
 
             val meals by viewModel.meals.collectAsState()
 

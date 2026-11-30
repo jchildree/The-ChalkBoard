@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.map
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 private object Keys {
-    val TIPS = booleanPreferencesKey("chalky_tips")
     val GREETING_CHOICE = stringPreferencesKey("greeting_choice")
     val GREETING_CUSTOM = stringPreferencesKey("greeting_custom")
     val HUE_SHIFT = intPreferencesKey("accent_hue_shift")
@@ -56,7 +55,6 @@ fun greetingName(choice: String, custom: String, displayName: String?): String =
 
 class SettingsPrefs(private val context: Context) {
 
-    val tipsEnabled: Flow<Boolean> = context.settingsDataStore.data.map { it[Keys.TIPS] ?: true }
 
     // "name" (default) | "mama" | "dad" | "custom"
     val greetingChoice: Flow<String> = context.settingsDataStore.data.map { it[Keys.GREETING_CHOICE] ?: GREETING_NAME }
@@ -90,8 +88,4 @@ class SettingsPrefs(private val context: Context) {
     suspend fun setTextScale(v: Float) { context.settingsDataStore.edit { it[Keys.TEXT_SCALE] = v } }
     suspend fun setHighContrast(v: Boolean) { context.settingsDataStore.edit { it[Keys.HIGH_CONTRAST] = v } }
     suspend fun setLargeTargets(v: Boolean) { context.settingsDataStore.edit { it[Keys.LARGE_TARGETS] = v } }
-
-    suspend fun setTipsEnabled(enabled: Boolean) {
-        context.settingsDataStore.edit { it[Keys.TIPS] = enabled }
-    }
 }
