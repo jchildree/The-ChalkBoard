@@ -1,5 +1,7 @@
 package com.chalkboard.app.ui.home
 
+import androidx.compose.ui.platform.LocalContext
+import com.chalkboard.app.ChalkboardApp
 import com.chalkboard.app.LaunchFlags
 import com.chalkboard.app.ui.components.pickDinnerTime
 import com.chalkboard.app.ui.components.formatDinnerTime
@@ -86,6 +88,8 @@ fun HomeScreen(
     isKid: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    val askChalky by (LocalContext.current.applicationContext as ChalkboardApp)
+        .settingsPrefs.askChalky.collectAsState(initial = true)
     // Kids only have tasks and the calendar; receipts, docs, meals and Chalky are adult features.
     val quickActions = if (isKid) {
         listOf(
@@ -99,7 +103,7 @@ fun HomeScreen(
             QuickAction("Add task", Icons.Outlined.Checklist, onAddTask),
             QuickAction("Plan meal", Icons.Outlined.Restaurant, onPlanMeal),
             QuickAction("Add event", Icons.Outlined.CalendarMonth, onAddEvent),
-            QuickAction("Ask Chalky", Icons.Outlined.SmartToy, onOpenChalky),
+            QuickAction("Ask Chalky", Icons.Outlined.SmartToy, onOpenChalky).takeIf { askChalky },
         )
     }
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
