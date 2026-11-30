@@ -46,4 +46,12 @@ class RemindersTest {
         )
         assertEquals(1, out.size)
     }
+
+    @Test
+    fun clearedPantryReminderReturnsOnceTheItemChanges() {
+        val item = com.chalkboard.app.data.inbox.PantryItemEntity("p1", "Salt", "Spices", 1, updatedAt = 10)
+        val cleared = buildReminders(listOf(item), emptyList()).map { it.key }.toSet()
+        assertEquals(emptyList<Reminder>(), buildReminders(listOf(item), emptyList()).filterNot { it.key in cleared })
+        assertEquals(1, buildReminders(listOf(item.copy(updatedAt = 11)), emptyList()).count { it.key !in cleared })
+    }
 }

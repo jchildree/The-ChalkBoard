@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path android:fillColor="#E4D3FA" android:pathData="M0,0h100v100h-100z" />
+    <!-- Clipboard checklist -->
+    <path
+        android:fillColor="#8E5BD6"
+        android:strokeColor="#3F2A6B"
+        android:strokeWidth="4"
+        android:strokeLineJoin="round"
+        android:pathData="M22,18 L68,18 Q73,18 73,23 L73,84 Q73,89 68,89 L22,89 Q17,89 17,84 L17,23 Q17,18 22,18 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M24,28 L66,28 L66,82 L24,82 Z" />
+    <path
+        android:fillColor="#E8A951"
+        android:strokeColor="#3F2A6B"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round"
+        android:pathData="M34,12 L56,12 L56,25 L34,25 Z" />
+    <path
+        android:strokeColor="#4CAF50"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M28,40 L32,44 L39,36 M28,55 L32,59 L39,51" />
+    <path android:strokeColor="#3F2A6B" android:strokeWidth="3" android:pathData="M28,68 h9 v9 h-9 z" />
+    <path
+        android:strokeColor="#CDB6F2"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M45,41 L60,41 M45,56 L60,56 M45,72 L60,72" />
+    <!-- Broom -->
+    <path
+        android:strokeColor="#3F2A6B"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M92,14 L75,60" />
+    <path
+        android:fillColor="#E8A951"
+        android:strokeColor="#3F2A6B"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round"
+        android:pathData="M69,56 L83,62 L86,88 L58,80 Z" />
+    <path
+        android:strokeColor="#3F2A6B"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M70,69 L66,81 M77,71 L75,84" />
+</vector>

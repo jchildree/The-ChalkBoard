@@ -113,7 +113,7 @@ There are no ads, no analytics or tracking tools, and your information is not so
 <ul>
 <li><b>Account:</b> name, email address or username, a scrambled (hashed) password, family name and role.
 An email address entered on an invite is stored with the invite.</li>
-<li><b>Family content:</b> calendar events, tasks, kid requests, recipes, meal plans, allergens,
+<li><b>Family content:</b> calendar events, tasks, chores and who they are assigned to, kid requests, recipes, meal plans, allergens,
 shopping and pantry lists, prices, projects and budgets, documents and their attached files.</li>
 <li><b>Health and fitness:</b> weight, walk and workout entries you add. If you connect Health Connect,
 your daily step count, active calories and active minutes.</li>

@@ -1,5 +1,8 @@
 package com.chalkboard.app.ui.calendar
 
+import com.chalkboard.app.ui.chores.ChoresViewModel
+import com.chalkboard.app.ui.chores.ChoreChecklist
+import com.chalkboard.app.data.tasks.choreDueOn
 import com.chalkboard.app.LaunchFlags
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -172,15 +175,21 @@ fun CalendarScreen(
             if (LaunchFlags.GOOGLE_CALENDAR) GoogleSyncRow(viewModel = viewModel)
 
             val meals by viewModel.meals.collectAsState()
+            val choresViewModel: ChoresViewModel = viewModel(factory = ChoresViewModel.Factory)
+            val chores by choresViewModel.chores.collectAsState()
+            val monthDays = (1..visibleMonth.lengthOfMonth()).map { visibleMonth.atDay(it) }
 
             MonthGrid(
                 month = visibleMonth,
                 selectedDay = selectedDay,
-                eventDays = state.events.map { dateOf(it.startsAt) }.toSet() + meals.map { it.date },
+                eventDays = state.events.map { dateOf(it.startsAt) }.toSet() + meals.map { it.date } +
+                    monthDays.filter { day -> chores.any { choreDueOn(it, day) } },
                 onPrev = { visibleMonth = visibleMonth.minusMonths(1) },
                 onNext = { visibleMonth = visibleMonth.plusMonths(1) },
                 onSelectDay = { selectedDay = it },
             )
+
+            ChoreChecklist(date = selectedDay, viewModel = choresViewModel)
 
             Box(
                 modifier = Modifier

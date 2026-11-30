@@ -145,8 +145,21 @@ fun HomeScreen(
         } else {
             val shown = if (remindersExpanded) reminders else reminders.take(3)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                shown.forEach { AlertRow(Alert(it.text, "")) }
+                shown.forEach { reminder ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        AlertRow(Alert(reminder.text, ""), modifier = Modifier.weight(1f))
+                        ChalkChipButton(text = "Clear", onClick = { viewModel.clearReminders(listOf(reminder)) }, compact = true)
+                    }
+                }
             }
+            ChalkChipButton(
+                text = "Clear all reminders",
+                onClick = { viewModel.clearReminders(reminders) },
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
             if (reminders.size > 3) {
                 ChalkChipButton(
                     text = if (remindersExpanded) "Show less" else "Show ${reminders.size - 3} more",
