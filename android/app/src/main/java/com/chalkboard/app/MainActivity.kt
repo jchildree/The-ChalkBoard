@@ -24,6 +24,14 @@ import com.chalkboard.app.ui.theme.ChalkboardTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Health Connect opens the app to ask why it wants health data: show the privacy policy.
+        if (intent?.action == "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" ||
+            intent?.action == "android.intent.action.VIEW_PERMISSION_USAGE"
+        ) {
+            openPrivacyPolicy(this)
+            finish()
+            return
+        }
         enableEdgeToEdge()
         setContent {
             val prefs = (application as ChalkboardApp).settingsPrefs

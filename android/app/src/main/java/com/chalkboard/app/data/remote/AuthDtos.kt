@@ -56,3 +56,6 @@ data class MeDto(
 data class ErrorResponse(
     @SerialName("error") val error: String,
 )
+
+@Serializable
+data class DeleteAccountRequest(val password: String)

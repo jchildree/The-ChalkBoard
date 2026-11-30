@@ -24,6 +24,7 @@ fi
 
 if [ -n "$RCLONE_REMOTE" ]; then
   rclone copy "$out" "$RCLONE_REMOTE"
+  rclone delete "$RCLONE_REMOTE" --include 'chalkboard-*.dump.gz' --min-age "${RETENTION_DAYS}d"
 fi
 
 find "$BACKUP_DIR" -name 'chalkboard-*.dump.gz' -mtime "+$RETENTION_DAYS" -delete

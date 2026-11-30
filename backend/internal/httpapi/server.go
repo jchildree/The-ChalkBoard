@@ -62,9 +62,11 @@ type Server struct {
 	ocr         inbox.Extractor
 	ocrQuota    inbox.Limiter
 	corsOrigin  string
-	authRL      *ipRateLimiter
-	contact     ContactSender
-	contactRL   *ipRateLimiter
+	// Shown on /privacy as the address for questions.
+	privacyEmail string
+	authRL       *ipRateLimiter
+	contact      ContactSender
+	contactRL    *ipRateLimiter
 }
 
 func NewServer(pool *pgxpool.Pool, store *auth.Store, sync *syncengine.Store) *Server {
@@ -89,6 +91,11 @@ func NewServer(pool *pgxpool.Pool, store *auth.Store, sync *syncengine.Store) *S
 		authRL:      newIPRateLimiter(10, time.Minute),
 		contactRL:   newIPRateLimiter(5, time.Hour),
 	}
+}
+
+func (s *Server) WithPrivacyEmail(email string) *Server {
+	s.privacyEmail = email
+	return s
 }
 
 func (s *Server) WithCORSOrigin(origin string) *Server {
@@ -146,6 +153,9 @@ func (s *Server) Router() http.Handler {
 	r.Get("/healthz", s.handleLive)
 	r.Get("/readyz", s.handleReady)
 	r.Get("/invite", s.handleInvitePage)
+	r.Get("/privacy", s.handlePrivacyPage)
+	r.Get("/delete-account", s.handleDeleteAccountPage)
+	r.With(s.authRL.Middleware).Post("/delete-account", s.handleDeleteAccountForm)
 	s.mountV1(r)
 	return r
 }

@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.settings
 
+import com.chalkboard.app.openPrivacyPolicy
 import com.chalkboard.app.LaunchFlags
 import com.chalkboard.app.ui.components.pickDinnerTime
 import com.chalkboard.app.ui.components.formatDinnerTime
@@ -357,12 +358,18 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 
         SectionLabel("PRIVACY")
         Card {
-            Text(
-                text = "Your household data stays isolated to your family. Nothing is shared across households.",
-                style = MaterialTheme.typography.labelSmall,
-                color = ChalkPurpleText,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Your family's information is not shown to other families.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurpleText,
+                )
+                ChalkChipButton(text = "Privacy policy", onClick = { openPrivacyPolicy(context) }, large = true)
+            }
         }
+
+        SectionLabel("ACCOUNT")
+        Card { DeleteAccountSection() }
     }
 }
 
