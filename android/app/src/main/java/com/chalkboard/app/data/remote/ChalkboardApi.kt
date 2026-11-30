@@ -129,6 +129,15 @@ interface ChalkboardApi {
     @POST("v1/auth/logout")
     suspend fun logout(): Response<Unit>
 
+    @POST("v1/auth/forgot")
+    suspend fun forgotPassword(@Body request: ForgotPasswordRequest): Response<Unit>
+
+    @POST("v1/auth/reset")
+    suspend fun resetPassword(@Body request: ResetPasswordRequest): Response<Unit>
+
+    @retrofit2.http.PUT("v1/household/members/{id}/password")
+    suspend fun setMemberPassword(@retrofit2.http.Path("id") id: String, @Body request: SetPasswordRequest): Response<Unit>
+
     @POST("v1/me/delete")
     suspend fun deleteAccount(@Body request: DeleteAccountRequest): Response<Unit>
 

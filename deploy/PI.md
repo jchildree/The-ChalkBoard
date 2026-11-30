@@ -56,6 +56,11 @@ POSTGRES_PASSWORD=<long random>
 CHALKBOARD_DOMAIN=api.<your-domain>
 ANTHROPIC_API_KEY=<optional, enables Chalky and receipt scan>
 PRIVACY_EMAIL=<public address shown on the privacy policy>
+# Mailbox that sends password reset codes. Use port 587 (STARTTLS), not 465.
+SMTP_HOST=<for Hostinger mail: smtp.hostinger.com>
+SMTP_PORT=587
+SMTP_USER=<full mailbox address, shown as the sender>
+SMTP_PASSWORD=<mailbox password>
 ```
 
 ## 4. Start

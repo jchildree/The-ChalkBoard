@@ -86,6 +86,11 @@ func (c Config) ChalkyEnabled() bool {
 	return c.AnthropicApiKey != ""
 }
 
+// MailEnabled reports whether the server can send email, which password reset needs.
+func (c Config) MailEnabled() bool {
+	return c.SMTPHost != "" && c.SMTPUser != "" && c.SMTPPassword != ""
+}
+
 // ContactEnabled reports whether the contact form can send email.
 func (c Config) ContactEnabled() bool {
 	return c.SMTPHost != "" && c.SMTPUser != "" && c.SMTPPassword != "" && c.ContactTo != ""

@@ -59,3 +59,12 @@ data class ErrorResponse(
 
 @Serializable
 data class DeleteAccountRequest(val password: String)
+
+@Serializable
+data class ForgotPasswordRequest(val email: String)
+
+@Serializable
+data class ResetPasswordRequest(val email: String, val code: String, val password: String)
+
+@Serializable
+data class SetPasswordRequest(val password: String)

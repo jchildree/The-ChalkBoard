@@ -36,8 +36,15 @@ fun AuthNavHost(
                     viewModel.clearError()
                     navController.navigate("acceptInvite")
                 },
+                onForgotPassword = {
+                    viewModel.clearError()
+                    navController.navigate("forgotPassword")
+                },
                 onDevLogin = { viewModel.devLogin() },
             )
+        }
+        composable("forgotPassword") {
+            ForgotPasswordScreen(onBack = { navController.popBackStack() })
         }
         composable("signup") {
             SignupScreen(

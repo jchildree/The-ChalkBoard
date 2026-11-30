@@ -1,5 +1,6 @@
 package com.chalkboard.app.data.family
 
+import com.chalkboard.app.data.remote.SetPasswordRequest
 import com.chalkboard.app.data.remote.ChalkboardApi
 import com.chalkboard.app.data.remote.CreateInviteRequest
 import kotlinx.serialization.SerialName
@@ -63,6 +64,9 @@ class FamilyRepository(private val api: ChalkboardApi) {
     suspend fun revokeInvite(id: String): String? = call { api.revokeInvite(id) }
 
     suspend fun setRole(id: String, role: String): String? = call { api.setMemberRole(id, SetRoleRequest(role)) }
+
+    suspend fun setPassword(id: String, password: String): String? =
+        call { api.setMemberPassword(id, SetPasswordRequest(password)) }
 
     suspend fun remove(id: String): String? = call { api.removeMember(id) }
 

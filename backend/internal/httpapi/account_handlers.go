@@ -137,6 +137,7 @@ are handed to Google Gemini under your own Google account. Google's privacy poli
 <li><b>Recipe links and pictures:</b> importing a link makes the server visit that website. Showing a
 recipe picture may load it from the website that hosts it, which sees your phone's network address.</li>
 <li><b>Google services on your phone:</b> location and Health Connect are provided by Android and Google.</li>
+<li><b>Password reset:</b> if you ask for a reset code, it is emailed to you through our email provider.</li>
 <li><b>Hosting:</b> network and storage providers that run the server or keep backup copies handle the
 data on our behalf.</li>
 </ul>
@@ -150,7 +151,7 @@ secure.</p>
 
 <h2>Children</h2>
 <p>A child can only use the app through an account invited by a family admin. Children sign in with a
-username and need no email address. A parent or guardian can remove a child's account under Family members.</p>
+username and need no email address. A family admin can set a new password for a member's account, or remove it, under Family members.</p>
 
 <h2>Keeping and deleting</h2>
 <p>Information is kept until you delete it or delete your account. You can delete your account in the
