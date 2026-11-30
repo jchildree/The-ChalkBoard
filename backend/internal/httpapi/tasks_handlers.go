@@ -33,7 +33,11 @@ func (s *Server) handleTasksSync(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	res, err := s.tasks.SyncTasks(r.Context(), principal.HouseholdID, req.Since, req.Mutations)
+	kidID := ""
+	if principal.Role == "kid" {
+		kidID = principal.UserID
+	}
+	res, err := s.tasks.SyncTasks(r.Context(), principal.HouseholdID, req.Since, req.Mutations, kidID)
 	if err != nil {
 		log.Printf("tasks sync: %v", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})

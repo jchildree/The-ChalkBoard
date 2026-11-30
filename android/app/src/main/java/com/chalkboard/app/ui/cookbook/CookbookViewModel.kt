@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.cookbook
 
+import com.chalkboard.app.ui.launchWrite
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ContentValues
@@ -107,48 +108,45 @@ class CookbookViewModel(
     private val _timerState = MutableStateFlow(CookTimerState())
     val timerState: StateFlow<CookTimerState> = _timerState.asStateFlow()
 
-    private var countdownJob: Job? = null
+    private val countdownJobs = mutableMapOf<Int, Job>()
 
     fun loadTimersForStep(stepText: String) {
-        countdownJob?.cancel()
-        countdownJob = null
+        cancelCountdowns()
         _timerState.value = CookTimerState(timers = extractTimers(stepText))
     }
 
     /** Picks the time to run for a range timer that has not started yet. */
     fun setTimerSeconds(index: Int, seconds: Long) {
         _timerState.update { state ->
-            if (index <= state.activeIndex) return@update state
+            if (index in state.remaining) return@update state
             state.copy(timers = state.timers.mapIndexed { i, t -> if (i == index) t.copy(seconds = seconds) else t })
         }
     }
 
-    fun startNextTimer(context: Context) {
-        val state = _timerState.value
-        val nextIndex = if (state.activeIndex == -1) 0 else state.activeIndex + 1
-        if (nextIndex >= state.timers.size) return
-        countdownJob?.cancel()
-        val timer = state.timers[nextIndex]
-        _timerState.update { it.copy(activeIndex = nextIndex, remainingSeconds = timer.seconds, finished = false) }
-        countdownJob = viewModelScope.launch {
+    /** Timers are independent: any of them can run, several at once. */
+    fun startTimer(context: Context, index: Int) {
+        val timer = _timerState.value.timers.getOrNull(index) ?: return
+        countdownJobs.remove(index)?.cancel()
+        _timerState.update { it.copy(remaining = it.remaining + (index to timer.seconds)) }
+        countdownJobs[index] = viewModelScope.launch {
             var remaining = timer.seconds
             while (remaining > 0) {
                 delay(1_000)
                 remaining--
-                _timerState.update { it.copy(remainingSeconds = remaining) }
+                _timerState.update { it.copy(remaining = it.remaining + (index to remaining)) }
             }
-            _timerState.update { it.copy(finished = true) }
             postTimerNotification(context, timer)
-            // A range waits for the cook to choose its time and press Start.
-            val next = _timerState.value.timers.getOrNull(nextIndex + 1)
-            if (next != null && !next.isRange) startNextTimer(context)
         }
     }
 
-    fun resetTimers() {
-        countdownJob?.cancel()
-        countdownJob = null
-        _timerState.update { it.copy(activeIndex = -1, remainingSeconds = 0L, finished = false) }
+    fun resetTimer(index: Int) {
+        countdownJobs.remove(index)?.cancel()
+        _timerState.update { it.copy(remaining = it.remaining - index) }
+    }
+
+    private fun cancelCountdowns() {
+        countdownJobs.values.forEach { it.cancel() }
+        countdownJobs.clear()
     }
 
     private fun postTimerNotification(context: Context, timer: StepTimer) {
@@ -274,7 +272,7 @@ class CookbookViewModel(
     }
 
     fun deleteRecipe(id: String) {
-        viewModelScope.launch {
+        viewModelScope.launchWrite {
             syncRepository.deleteRecipe(id)
         }
     }

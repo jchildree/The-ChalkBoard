@@ -1,5 +1,9 @@
 package com.chalkboard.app.ui.calendar
 
+import com.chalkboard.app.data.home.pantryReminderKey
+import com.chalkboard.app.data.home.ReminderKind
+import com.chalkboard.app.data.home.Reminder
+import com.chalkboard.app.data.settings.SettingsPrefs
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -18,7 +22,7 @@ import kotlinx.coroutines.launch
 
 data class TasksUiState(
     val tasks: List<TaskEntity> = emptyList(),
-    val reminders: List<String> = emptyList(),
+    val reminders: List<Reminder> = emptyList(),
 )
 
 private const val LOW_STOCK_THRESHOLD = 1
@@ -27,21 +31,27 @@ class TasksViewModel(
     private val taskDao: TaskDao,
     pantryDao: PantryDao,
     private val syncRepository: SyncRepository,
+    private val settingsPrefs: SettingsPrefs,
 ) : ViewModel() {
 
     val uiState: StateFlow<TasksUiState> = combine(
         taskDao.observeAll(),
         pantryDao.observeAll(),
-    ) { tasks, pantry ->
+        settingsPrefs.clearedReminders,
+    ) { tasks, pantry, cleared ->
         val reminders = pantry
-            .filter { it.quantity <= LOW_STOCK_THRESHOLD }
-            .map { "${it.name} is low - add to grocery" }
+            .filter { it.quantity <= LOW_STOCK_THRESHOLD && pantryReminderKey(it) !in cleared }
+            .map { Reminder(ReminderKind.LOW_STOCK, "${it.name} is low - add to grocery", pantryReminderKey(it)) }
         TasksUiState(tasks = tasks, reminders = reminders)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = TasksUiState(),
     )
+
+    fun clearReminders(shown: List<Reminder>) {
+        viewModelScope.launch { settingsPrefs.clearReminders(shown.map { it.key }) }
+    }
 
     fun addTask(name: String) {
         val trimmed = name.trim()
@@ -69,6 +79,7 @@ class TasksViewModel(
                     taskDao = app.database.taskDao(),
                     pantryDao = app.database.pantryDao(),
                     syncRepository = app.syncRepository,
+                    settingsPrefs = app.settingsPrefs,
                 )
             }
         }

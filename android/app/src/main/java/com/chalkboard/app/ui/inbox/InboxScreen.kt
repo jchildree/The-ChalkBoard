@@ -74,6 +74,7 @@ import com.chalkboard.app.ui.theme.MinTapTarget
 @Composable
 fun InboxScreen(
     onOpenProjects: () -> Unit,
+    onOpenChores: () -> Unit,
     onOpenShopping: () -> Unit,
     onOpenDocuments: () -> Unit,
     onOpenDocument: (String) -> Unit,
@@ -169,6 +170,14 @@ fun InboxScreen(
         if (askChalky) ChalkyCard(onClick = onOpenChalky)
 
         ShoppingCard(onClick = onOpenShopping)
+
+        ArtCard(
+            title = "CHORES",
+            headline = "Family checklist",
+            hint = "Tap to add, assign, and tick off chores",
+            art = R.drawable.card_art_chores,
+            onClick = onOpenChores,
+        )
 
         SectionLabel("PAPER PILE - ${state.drafts.size} DRAFTS TO CONFIRM")
         Row(

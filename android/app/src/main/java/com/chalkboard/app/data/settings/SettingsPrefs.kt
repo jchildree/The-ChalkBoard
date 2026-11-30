@@ -1,5 +1,6 @@
 package com.chalkboard.app.data.settings
 
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -24,6 +25,7 @@ private object Keys {
     val THEME_MODE = stringPreferencesKey("theme_mode")
     val ASK_CHALKY = booleanPreferencesKey("ask_chalky")
     val DINNER_TIME = intPreferencesKey("dinner_time_minutes")
+    val CLEARED_REMINDERS = stringSetPreferencesKey("cleared_reminders")
 }
 
 data class AppearanceSettings(
@@ -60,6 +62,15 @@ class SettingsPrefs(private val context: Context) {
     val askChalky: Flow<Boolean> = context.settingsDataStore.data.map { it[Keys.ASK_CHALKY] ?: true }
 
     suspend fun setAskChalky(show: Boolean) { context.settingsDataStore.edit { it[Keys.ASK_CHALKY] = show } }
+
+    // Cleared on this phone only.
+    // ponytail: old keys are never pruned; drop ones with no matching item if this grows.
+    val clearedReminders: Flow<Set<String>> =
+        context.settingsDataStore.data.map { it[Keys.CLEARED_REMINDERS] ?: emptySet() }
+
+    suspend fun clearReminders(keys: List<String>) {
+        context.settingsDataStore.edit { it[Keys.CLEARED_REMINDERS] = it[Keys.CLEARED_REMINDERS].orEmpty() + keys }
+    }
 
     // "name" (default) | "mama" | "dad" | "custom"
     val greetingChoice: Flow<String> = context.settingsDataStore.data.map { it[Keys.GREETING_CHOICE] ?: GREETING_NAME }

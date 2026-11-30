@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.documents
 
+import com.chalkboard.app.ui.launchWrite
 import android.content.ContentResolver
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -17,7 +18,6 @@ import com.chalkboard.app.data.sync.SyncRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import java.util.UUID
 
 class DocumentsViewModel(
@@ -34,7 +34,7 @@ class DocumentsViewModel(
 
     /** Creates the document when id is null. */
     fun save(id: String?, title: String, description: String, kind: PaperKind, filesJson: String, confirm: Boolean) {
-        viewModelScope.launch {
+        viewModelScope.launchWrite {
             val target = id ?: syncRepository.createDocument(title.trim(), kind, UUID.randomUUID().toString())
             syncRepository.saveDocument(target, title.trim(), description.trim(), kind, filesJson)
             if (confirm) syncRepository.confirmDocument(target)
@@ -42,7 +42,7 @@ class DocumentsViewModel(
     }
 
     fun delete(id: String) {
-        viewModelScope.launch { syncRepository.deleteDocument(id) }
+        viewModelScope.launchWrite { syncRepository.deleteDocument(id) }
     }
 
     companion object {

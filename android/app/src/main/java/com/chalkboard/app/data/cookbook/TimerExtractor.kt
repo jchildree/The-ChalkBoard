@@ -57,7 +57,20 @@ private val SECS_RE = Regex("""(\d+)\s*sec(?:onds?)?""", RegexOption.IGNORE_CASE
 
 private data class RawMatch(val start: Int, val end: Int, val seconds: Long, val max: Long = seconds)
 
+// "High for 3 hours or low for 6 hours" offers two settings, not a range.
+private val MODE_RE = Regex("""\b(high|low)\b""", RegexOption.IGNORE_CASE)
+private val CLAUSE_BREAK_RE = Regex("""\bor\b|\bthen\b|[;.]""", RegexOption.IGNORE_CASE)
+
+/** "High" or "Low" when the clause holding this time names exactly one of them. */
+private fun modeFor(text: String, start: Int, end: Int): String? {
+    val from = CLAUSE_BREAK_RE.findAll(text.substring(0, start)).lastOrNull()?.range?.last?.plus(1) ?: 0
+    val to = CLAUSE_BREAK_RE.find(text, end)?.range?.first ?: text.length
+    return MODE_RE.findAll(text.substring(from, to)).map { it.value.lowercase() }.toSet().singleOrNull()
+        ?.replaceFirstChar { it.uppercase() }
+}
+
 fun extractTimers(stepText: String): List<StepTimer> {
+    val hasModes = MODE_RE.findAll(stepText).map { it.value.lowercase() }.toSet().size == 2
     val matches = mutableListOf<RawMatch>()
 
     // Ranges go first so their two numbers are not read as two timers.
@@ -65,7 +78,8 @@ fun extractTimers(stepText: String): List<StepTimer> {
         val (low, lowUnit, high, highUnit) = m.destructured
         val min = low.toLong() * unitSeconds(lowUnit.ifEmpty { highUnit })
         val max = high.toLong() * unitSeconds(highUnit)
-        if (min < max) matches += RawMatch(m.range.first, m.range.last + 1, min, max)
+        val isModeChoice = hasModes && CLAUSE_BREAK_RE.containsMatchIn(m.value)
+        if (min < max && !isModeChoice) matches += RawMatch(m.range.first, m.range.last + 1, min, max)
     }
 
     COMBINED_RE.findAll(stepText).forEach { m ->
@@ -97,8 +111,10 @@ fun extractTimers(stepText: String): List<StepTimer> {
 
     val words = stepText.split(Regex("\\s+"))
     return matches.mapIndexed { index, raw ->
-        val label = extractLabel(stepText, raw.start, raw.end, words)
-            .takeUnless { it.isBlank() || isDurationOnly(it) || RANGE_RE.matches(it) }
+        val mode = if (hasModes) modeFor(stepText, raw.start, raw.end) else null
+        val label = mode?.let { "$it setting" }
+            ?: extractLabel(stepText, raw.start, raw.end, words)
+                .takeUnless { it.isBlank() || isDurationOnly(it) || RANGE_RE.matches(it) }
             ?: "Timer ${index + 1}"
         StepTimer(label, raw.seconds, raw.seconds, raw.max)
     }

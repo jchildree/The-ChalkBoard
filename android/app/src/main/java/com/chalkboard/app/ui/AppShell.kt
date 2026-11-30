@@ -276,6 +276,9 @@ fun AppShell(onLogout: () -> Unit) {
                     isKid = isKid,
                 )
             }
+            composable("chores") {
+                com.chalkboard.app.ui.chores.ChoresScreen(onBack = { navController.popBackStack() })
+            }
             composable("documents") {
                 com.chalkboard.app.ui.documents.DocumentsScreen(
                     onBack = { navController.popBackStack() },
@@ -326,6 +329,7 @@ fun AppShell(onLogout: () -> Unit) {
             composable(Tab.INBOX.route) {
                 InboxScreen(
                     onOpenProjects = { navController.navigate("projects") },
+                    onOpenChores = { navController.navigate("chores") },
                     onOpenShopping = { navController.navigate("shopping") },
                     onOpenDocuments = { navController.navigate("documents") },
                     onOpenDocument = { id -> navController.navigate("document/$id") },

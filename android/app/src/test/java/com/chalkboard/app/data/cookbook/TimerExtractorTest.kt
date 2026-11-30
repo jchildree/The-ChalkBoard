@@ -89,4 +89,17 @@ class TimerExtractorTest {
         val label = result[0].label
         assertTrue("label should reference simmer context: $label", label.contains("10 minutes", ignoreCase = true))
     }
+
+    @Test
+    fun highOrLowSettingsAreSeparateTimersNotARange() {
+        listOf(
+            "Cook on high for 3 hours or on low for 6 hours.",
+            "Cook on high 3 hours or 6 hours on low.",
+        ).forEach { text ->
+            val timers = extractTimers(text)
+            assertEquals(text, listOf("High setting" to 10800L, "Low setting" to 21600L), timers.map { it.label to it.seconds })
+            assertEquals(text, false, timers.any { it.isRange })
+        }
+        assertEquals(true, extractTimers("Bake 20 or 25 minutes.").single().isRange)
+    }
 }

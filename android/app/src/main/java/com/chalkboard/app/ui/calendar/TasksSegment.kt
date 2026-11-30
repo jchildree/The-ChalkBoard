@@ -64,7 +64,16 @@ fun TasksSegment(modifier: Modifier = Modifier) {
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
                     color = ChalkPurpleText,
                 )
-                state.reminders.forEach { ReminderRow(it) }
+                state.reminders.forEach { reminder ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        ReminderRow(reminder.text, modifier = Modifier.weight(1f))
+                        ChalkChipButton(text = "Clear", onClick = { viewModel.clearReminders(listOf(reminder)) }, compact = true)
+                    }
+                }
+                ChalkChipButton(text = "Clear all reminders", onClick = { viewModel.clearReminders(state.reminders) }, compact = true)
             }
         }
 
@@ -112,11 +121,11 @@ fun TasksSegment(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ReminderRow(text: String) {
+private fun ReminderRow(text: String, modifier: Modifier = Modifier) {
     Surface(
         shape = RoundedCornerShape(10.dp),
         color = ChalkErrorWash,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Text(
             text = text,

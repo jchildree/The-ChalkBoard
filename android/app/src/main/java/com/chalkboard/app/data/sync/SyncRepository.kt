@@ -1,5 +1,7 @@
 package com.chalkboard.app.data.sync
 
+import com.chalkboard.app.data.tasks.toggleDoneDay
+import java.time.LocalDate
 import com.chalkboard.app.data.calendar.CalendarEvent
 import com.chalkboard.app.data.calendar.CalendarEventDao
 import com.chalkboard.app.data.calendar.CalendarEventDto
@@ -772,6 +774,23 @@ class SyncRepository(
     suspend fun deleteTask(id: String) {
         val current = taskDao.findById(id) ?: return
         taskDao.upsert(current.copy(deleted = true, updatedTs = now()))
+        markTaskPending(id)
+    }
+
+    /** Creates the chore when id is null. */
+    suspend fun saveChore(id: String?, name: String, assigneeId: String, assigneeName: String, days: Int) {
+        val ts = now()
+        val current = id?.let { taskDao.findById(it) }
+            ?: TaskEntity(id = UUID.randomUUID().toString(), name = "", note = "", tag = "CHORE", done = false, createdAt = ts)
+        taskDao.upsert(
+            current.copy(name = name, assigneeId = assigneeId, assigneeName = assigneeName, days = days, updatedTs = ts),
+        )
+        markTaskPending(current.id)
+    }
+
+    suspend fun toggleChoreDone(id: String, date: LocalDate) {
+        val current = taskDao.findById(id) ?: return
+        taskDao.upsert(current.copy(doneDays = toggleDoneDay(current.doneDays, date), updatedTs = now()))
         markTaskPending(id)
     }
 

@@ -69,13 +69,18 @@ class HomeViewModel(
     val reminders: StateFlow<List<Reminder>> = combine(
         pantryDao.observeAll(),
         requestDao.observeByStatus(RequestStatus.PENDING),
-    ) { pantry, requests ->
-        buildReminders(pantry, requests)
+        settingsPrefs.clearedReminders,
+    ) { pantry, requests, cleared ->
+        buildReminders(pantry, requests).filterNot { it.key in cleared }
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = emptyList(),
     )
+
+    fun clearReminders(shown: List<Reminder>) {
+        viewModelScope.launch { settingsPrefs.clearReminders(shown.map { it.key }) }
+    }
 
     val tonight: StateFlow<TonightDinner?> = combine(
         dinnerPinDao.observe(),

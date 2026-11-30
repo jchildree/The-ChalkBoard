@@ -1,5 +1,7 @@
 package com.chalkboard.app.data.tasks
 
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.EncodeDefault
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Insert
@@ -51,6 +53,7 @@ interface TaskSyncStateDao {
     suspend fun clear()
 }
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class TaskDto(
     @SerialName("id") val id: String,
@@ -62,6 +65,11 @@ data class TaskDto(
     @SerialName("updated_ts") val updatedTs: Long,
     @SerialName("deleted") val deleted: Boolean,
     @SerialName("row_version") val rowVersion: Long,
+    // Always sent: the server reads an omitted field as "keep what is stored".
+    @EncodeDefault @SerialName("assignee_id") val assigneeId: String = "",
+    @EncodeDefault @SerialName("assignee_name") val assigneeName: String = "",
+    @EncodeDefault @SerialName("days") val days: Int = 0,
+    @EncodeDefault @SerialName("done_days") val doneDays: String = "",
 )
 
 @Serializable
@@ -76,9 +84,15 @@ data class TaskSyncResponse(
     @SerialName("tasks") val tasks: List<TaskDto>,
 )
 
-fun TaskEntity.toDto() = TaskDto(id, name, note, tag, done, createdAt, updatedTs, deleted, rowVersion)
+fun TaskEntity.toDto() = TaskDto(
+    id, name, note, tag, done, createdAt, updatedTs, deleted, rowVersion,
+    assigneeId, assigneeName, days, doneDays,
+)
 
-fun TaskDto.toEntity() = TaskEntity(id, name, note, tag, done, createdAt, updatedTs, deleted, rowVersion)
+fun TaskDto.toEntity() = TaskEntity(
+    id, name, note, tag, done, createdAt, updatedTs, deleted, rowVersion,
+    assigneeId, assigneeName, days, doneDays,
+)
 
 /** Row to store for an incoming server task, or null to keep the local row (local is newer or equal). */
 fun mergeIncomingTask(local: TaskEntity?, incoming: TaskDto): TaskEntity? =

@@ -1076,7 +1076,7 @@ internal fun CookModeSheet(
 
         StepTimerSection(
             state = timerState,
-            onStart = {
+            onStart = { index ->
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     val granted = ContextCompat.checkSelfPermission(
                         context, Manifest.permission.POST_NOTIFICATIONS
@@ -1085,9 +1085,9 @@ internal fun CookModeSheet(
                         notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                 }
-                viewModel.startNextTimer(context)
+                viewModel.startTimer(context, index)
             },
-            onReset = { viewModel.resetTimers() },
+            onReset = viewModel::resetTimer,
             onPick = viewModel::setTimerSeconds,
         )
 
@@ -1195,19 +1195,17 @@ private fun RangePicker(timer: StepTimer, onPick: (Long) -> Unit) {
 @Composable
 private fun StepTimerSection(
     state: CookTimerState,
-    onStart: () -> Unit,
-    onReset: () -> Unit,
+    onStart: (Int) -> Unit,
+    onReset: (Int) -> Unit,
     onPick: (Int, Long) -> Unit,
 ) {
     if (state.timers.isEmpty()) return
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         state.timers.forEachIndexed { index, timer ->
-            val isActive = state.activeIndex == index
-            val isDone = state.finished && index < state.activeIndex ||
-                state.finished && index == state.activeIndex
-            val isStartable = index == state.activeIndex + 1 &&
-                (state.activeIndex == -1 || state.remainingSeconds == 0L)
+            val left = state.remaining[index]
+            val isDone = left == 0L
+            val isActive = left != null && left > 0
 
             val chipColor = when {
                 isDone -> Color(0xFF4CAF50)
@@ -1216,12 +1214,8 @@ private fun StepTimerSection(
             }
             val chipText = when {
                 isDone -> "Done"
-                isActive -> {
-                    val m = state.remainingSeconds / 60
-                    val s = state.remainingSeconds % 60
-                    "Running %02d:%02d".format(m, s)
-                }
-                else -> "Waiting"
+                left != null -> "Running %02d:%02d".format(left / 60, left % 60)
+                else -> "Ready"
             }
 
             Surface(
@@ -1261,33 +1255,26 @@ private fun StepTimerSection(
                         )
                     }
 
-                    if (isStartable) {
-                        Box(
-                            modifier = Modifier
-                                .heightIn(min = MinTapTarget)
-                                .clip(RoundedCornerShape(22.dp))
-                                .background(ChalkPurple)
-                                .clickable(onClick = onStart)
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = "Start",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = ChalkOnPurple,
-                            )
-                        }
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = MinTapTarget)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(if (left == null) ChalkPurple else ChalkPurpleWash)
+                            .clickable { if (left == null) onStart(index) else onReset(index) }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = if (left == null) "Start" else "Reset",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = if (left == null) ChalkOnPurple else ChalkPurpleText,
+                        )
                     }
                 }
             }
-            if (timer.isRange && index > state.activeIndex) {
+            if (timer.isRange && left == null) {
                 RangePicker(timer = timer, onPick = { onPick(index, it) })
             }
-        }
-
-        val showReset = state.activeIndex >= 0 || state.finished
-        if (showReset) {
-            ChalkChipButton(text = "Reset timers", onClick = onReset)
         }
     }
 }
