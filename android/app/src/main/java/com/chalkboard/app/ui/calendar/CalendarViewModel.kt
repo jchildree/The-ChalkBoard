@@ -32,7 +32,8 @@ data class CalendarUiState(
     val googleConnected: Boolean? = null,
 )
 
-data class PlannedMeal(val date: LocalDate, val mealType: String, val name: String)
+// recipeId is null for a typed-in meal, which has no recipe to open.
+data class PlannedMeal(val date: LocalDate, val mealType: String, val name: String, val recipeId: String? = null)
 
 private val MEAL_ORDER = listOf("breakfast", "lunch", "dinner")
 
@@ -44,7 +45,7 @@ internal fun plannedMeals(
 ): List<PlannedMeal> = entries.mapNotNull { e ->
     val date = runCatching { LocalDate.parse(e.plannedDate) }.getOrNull() ?: return@mapNotNull null
     val name = customMealName(e.recipeId) ?: titles[e.recipeId] ?: return@mapNotNull null
-    if (e.deleted || date < today) null else PlannedMeal(date, e.mealType, name)
+    if (e.deleted || date < today) null else PlannedMeal(date, e.mealType, name, e.recipeId.takeIf { customMealName(it) == null })
 }.sortedWith(compareBy<PlannedMeal> { it.date }.thenBy { MEAL_ORDER.indexOf(it.mealType) })
 
 class CalendarViewModel(

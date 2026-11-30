@@ -223,7 +223,7 @@ fun CalendarScreen(
                 events = state.events,
                 meals = meals,
                 onOpen = { detailId = it },
-                onOpenMeals = { tab = 2 },
+                onOpenMeal = { meal -> meal.recipeId?.let(onViewRecipe) ?: run { tab = 2 } },
             )
         }
     }
@@ -413,7 +413,7 @@ private fun Agenda(
     events: List<CalendarEvent>,
     meals: List<PlannedMeal>,
     onOpen: (String) -> Unit,
-    onOpenMeals: () -> Unit,
+    onOpenMeal: (PlannedMeal) -> Unit,
 ) {
     val today = LocalDate.now()
     val tomorrow = today.plusDays(1)
@@ -457,7 +457,7 @@ private fun Agenda(
             grouped[day].orEmpty().forEach { event ->
                 EventRow(event = event, onClick = { onOpen(event.id) })
             }
-            mealsByDay[day].orEmpty().forEach { meal -> MealRow(meal = meal, onClick = onOpenMeals) }
+            mealsByDay[day].orEmpty().forEach { meal -> MealRow(meal = meal, onClick = { onOpenMeal(meal) }) }
         }
     }
 }
