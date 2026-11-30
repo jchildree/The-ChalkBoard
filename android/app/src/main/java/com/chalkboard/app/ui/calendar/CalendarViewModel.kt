@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.calendar
 
+import com.chalkboard.app.LaunchFlags
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -100,7 +101,7 @@ class CalendarViewModel(
     )
 
     init {
-        viewModelScope.launch {
+        if (LaunchFlags.GOOGLE_CALENDAR) viewModelScope.launch {
             try {
                 val resp = api.googleStatus()
                 if (resp.isSuccessful) {

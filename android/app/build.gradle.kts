@@ -21,12 +21,12 @@ val releaseKeystore = releaseSetting("CHALKBOARD_KEYSTORE_FILE")
 
 android {
     namespace = "com.chalkboard.app"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.chalkboard.app"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 36
         versionCode = releaseSetting("CHALKBOARD_VERSION_CODE")?.toInt() ?: 1
         versionName = releaseSetting("CHALKBOARD_VERSION_NAME") ?: "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.settings
 
+import com.chalkboard.app.LaunchFlags
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -28,14 +29,8 @@ class SettingsViewModel(
     private val _subscribing = MutableStateFlow(false)
     val subscribing: StateFlow<Boolean> = _subscribing.asStateFlow()
 
-    val tipsEnabled: StateFlow<Boolean> = settingsPrefs.tipsEnabled.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = true,
-    )
-
     init {
-        viewModelScope.launch { _entitlement.value = entitlementRepository.get() }
+        if (LaunchFlags.PLUS) viewModelScope.launch { _entitlement.value = entitlementRepository.get() }
     }
 
     fun subscribe() {
@@ -92,10 +87,6 @@ class SettingsViewModel(
 
     fun setDinnerTime(minutes: Int) {
         viewModelScope.launch { settingsPrefs.setDinnerTime(minutes) }
-    }
-
-    fun setTipsEnabled(enabled: Boolean) {
-        viewModelScope.launch { settingsPrefs.setTipsEnabled(enabled) }
     }
 
     companion object {

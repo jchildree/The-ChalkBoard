@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.cookbook
 
+import com.chalkboard.app.LaunchFlags
 import com.chalkboard.app.data.cookbook.formatAmount
 import com.chalkboard.app.data.cookbook.rangeChoices
 import com.chalkboard.app.data.cookbook.extractTimers
@@ -777,7 +778,7 @@ internal fun RecipeDetail(
             }
         }
 
-        if (isPlusActive && !recipe.isCommunity) {
+        if (LaunchFlags.PLUS && isPlusActive && !recipe.isCommunity) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

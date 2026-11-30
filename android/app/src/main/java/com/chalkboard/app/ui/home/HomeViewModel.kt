@@ -66,12 +66,6 @@ class HomeViewModel(
         viewModelScope.launch { settingsPrefs.setDinnerTime(minutes) }
     }
 
-    val tipsEnabled: StateFlow<Boolean> = settingsPrefs.tipsEnabled.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = true,
-    )
-
     val reminders: StateFlow<List<Reminder>> = combine(
         pantryDao.observeAll(),
         requestDao.observeByStatus(RequestStatus.PENDING),

@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.home
 
+import com.chalkboard.app.LaunchFlags
 import com.chalkboard.app.ui.components.pickDinnerTime
 import com.chalkboard.app.ui.components.formatDinnerTime
 import androidx.compose.foundation.layout.width
@@ -92,8 +93,8 @@ fun HomeScreen(
             QuickAction("Add event", Icons.Outlined.CalendarMonth, onAddEvent),
         )
     } else {
-        listOf(
-            QuickAction("Scan receipt", Icons.Outlined.PhotoCamera, onScanReceipt),
+        listOfNotNull(
+            QuickAction("Scan receipt", Icons.Outlined.PhotoCamera, onScanReceipt).takeIf { LaunchFlags.RECEIPT_SCAN },
             QuickAction("Add doc", Icons.Outlined.Description, onAddDoc),
             QuickAction("Add task", Icons.Outlined.Checklist, onAddTask),
             QuickAction("Plan meal", Icons.Outlined.Restaurant, onPlanMeal),
@@ -105,9 +106,7 @@ fun HomeScreen(
     val tonight by viewModel.tonight.collectAsState()
     val dinnerTime by viewModel.dinnerTime.collectAsState()
     val reminders by viewModel.reminders.collectAsState()
-    val tipsEnabled by viewModel.tipsEnabled.collectAsState()
     var remindersExpanded by remember { mutableStateOf(false) }
-    var tipDismissed by remember { mutableStateOf(false) }
     val name by viewModel.greetingName.collectAsState()
     val greeting = remember(name) { greetingFor(LocalTime.now().hour, name) }
 
@@ -155,10 +154,6 @@ fun HomeScreen(
 
         SectionLabel("QUICK ACTIONS")
         QuickActionGrid(actions = quickActions)
-
-        if (!isKid && tipsEnabled && !tipDismissed) {
-            ChalkyTip(onDismiss = { tipDismissed = true })
-        }
     }
 }
 
@@ -410,42 +405,6 @@ private fun QuickActionButton(
             color = ChalkPurpleText,
             textAlign = TextAlign.Center,
         )
-    }
-}
-
-@Composable
-private fun ChalkyTip(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = ChalkPurpleWash,
-        border = BorderStroke(1.dp, ChalkBorder),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Image(
-                painter = painterResource(R.drawable.chalky_avatar),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(50)),
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Chalky's Tip ♡",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = ChalkPurpleText,
-                )
-                Text(
-                    text = "3 warranties expire in the next 30 days: dishwasher, weed trimmer, and the tablet for Noah.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ChalkInk,
-                )
-            }
-            ChalkCloseButton(onClick = onDismiss)
-        }
     }
 }
 

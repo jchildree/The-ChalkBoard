@@ -1,5 +1,6 @@
 package com.chalkboard.app.ui.chalky
 
+import com.chalkboard.app.LaunchFlags
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -54,11 +55,11 @@ class ChalkyViewModel(
 ) : ViewModel() {
 
     // null while loading, false on Free (locked), true on Plus.
-    private val _isPlus = MutableStateFlow<Boolean?>(null)
+    private val _isPlus = MutableStateFlow<Boolean?>(if (LaunchFlags.PLUS) null else false)
     val isPlus: StateFlow<Boolean?> = _isPlus.asStateFlow()
 
     init {
-        viewModelScope.launch {
+        if (LaunchFlags.PLUS) viewModelScope.launch {
             val ent = entitlementRepository.get()
             _isPlus.value = ent.plan == "plus" && ent.status == "active"
         }
