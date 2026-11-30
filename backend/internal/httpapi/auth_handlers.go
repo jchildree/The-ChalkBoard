@@ -62,6 +62,8 @@ func (s *Server) mountV1(r chi.Router) {
 		r.With(s.authRL.Middleware).Post("/households", s.handleSignup)
 		r.With(s.authRL.Middleware).Post("/auth/login", s.handleLogin)
 		r.With(s.authRL.Middleware).Post("/invites/accept", s.handleAcceptInvite)
+		r.With(s.authRL.Middleware).Post("/auth/forgot", s.handleForgotPassword)
+		r.With(s.authRL.Middleware).Post("/auth/reset", s.handleResetPassword)
 
 		r.Group(func(r chi.Router) {
 			r.Use(s.requireAuth)
@@ -72,6 +74,7 @@ func (s *Server) mountV1(r chi.Router) {
 			r.With(s.requireRole("adult")).Get("/household/members", s.handleListMembers)
 			r.With(s.requireRole("admin")).Patch("/household/members/{id}", s.handleSetMemberRole)
 			r.With(s.requireRole("admin")).Delete("/household/members/{id}", s.handleRemoveMember)
+			r.With(s.requireRole("admin")).Put("/household/members/{id}/password", s.handleSetMemberPassword)
 
 			// Kids keep: sync, calendar, projects, requests, health, me, entitlement.
 			r.Post("/sync", s.handleSync)

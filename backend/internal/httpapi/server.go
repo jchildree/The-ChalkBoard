@@ -66,6 +66,7 @@ type Server struct {
 	privacyEmail string
 	authRL       *ipRateLimiter
 	contact      ContactSender
+	resetMail    ResetMailer
 	contactRL    *ipRateLimiter
 }
 

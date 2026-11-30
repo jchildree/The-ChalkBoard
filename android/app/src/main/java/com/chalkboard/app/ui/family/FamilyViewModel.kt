@@ -60,6 +60,13 @@ class FamilyViewModel(
 
     fun remove(id: String) = change { repo.remove(id) }
 
+    fun setPassword(member: MemberDto, password: String) {
+        viewModelScope.launch {
+            val error = repo.setPassword(member.id, password)
+            _state.value = _state.value.copy(message = error ?: "New password set for " + member.displayName + ".")
+        }
+    }
+
     private fun change(block: suspend () -> String?) {
         viewModelScope.launch {
             val error = block()

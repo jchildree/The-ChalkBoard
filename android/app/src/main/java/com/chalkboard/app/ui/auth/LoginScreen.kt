@@ -37,6 +37,7 @@ fun LoginScreen(
     onLogin: (email: String, password: String) -> Unit,
     onGoToSignup: () -> Unit,
     onGoToAcceptInvite: () -> Unit,
+    onForgotPassword: () -> Unit = {},
     onDevLogin: () -> Unit = {},
 ) {
     var email by remember { mutableStateOf("") }
@@ -100,6 +101,15 @@ fun LoginScreen(
                 }
             },
         )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        ChalkTextButton(
+            onClick = onForgotPassword,
+            modifier = Modifier.heightIn(min = MinTapTarget),
+        ) {
+            Text("Forgot password?")
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
 

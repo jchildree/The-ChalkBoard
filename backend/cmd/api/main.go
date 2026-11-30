@@ -70,6 +70,16 @@ func run() error {
 		log.Printf("google calendar poll worker started (interval %s)", cfg.GooglePollInterval)
 	}
 
+	if cfg.MailEnabled() {
+		apiServer.WithPasswordReset(func(to, subject, body string) error {
+			return mail.SMTP{
+				Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser, Password: cfg.SMTPPassword, To: to,
+			}.Send(cfg.SMTPUser, subject, body)
+		})
+	} else {
+		log.Print("SMTP is not set: password reset by email is off")
+	}
+
 	if cfg.ContactEnabled() {
 		apiServer.WithContact(mail.SMTP{
 			Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser,

@@ -1,5 +1,7 @@
 package com.chalkboard.app.data.auth
 
+import com.chalkboard.app.data.remote.ResetPasswordRequest
+import com.chalkboard.app.data.remote.ForgotPasswordRequest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.NonCancellable
 import com.chalkboard.app.data.remote.DeleteAccountRequest
@@ -109,6 +111,31 @@ class AuthRepository(
             tokenStore.clear()
         }
         return null
+    }
+
+    // Both return null on success or a message for the screen.
+    suspend fun requestResetCode(email: String): String? = try {
+        val response = api.forgotPassword(ForgotPasswordRequest(email))
+        when {
+            response.isSuccessful -> null
+            response.code() == 503 -> "Email reset is not set up on this server. Ask a family admin to set a new password."
+            response.code() == 429 -> "Too many tries. Wait a minute."
+            else -> "Could not send a code. Check the email address."
+        }
+    } catch (_: Exception) {
+        "Could not reach the server."
+    }
+
+    suspend fun resetPassword(email: String, code: String, password: String): String? = try {
+        val response = api.resetPassword(ResetPasswordRequest(email, code, password))
+        when {
+            response.isSuccessful -> null
+            response.code() == 429 -> "Too many tries. Wait a minute."
+            response.code() == 400 -> "That code is wrong or has expired."
+            else -> "Could not reset the password (${response.code()})."
+        }
+    } catch (_: Exception) {
+        "Could not reach the server."
     }
 
     suspend fun createInvite(email: String? = null, role: String? = null): InviteResult {

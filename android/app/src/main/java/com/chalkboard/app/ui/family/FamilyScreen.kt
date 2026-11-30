@@ -1,5 +1,7 @@
 package com.chalkboard.app.ui.family
 
+import com.chalkboard.app.ChalkboardApp
+import androidx.compose.material3.OutlinedTextField
 import com.chalkboard.app.BuildConfig
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
@@ -58,6 +60,8 @@ fun FamilyScreen(
     val state by vm.state.collectAsState()
     val context = LocalContext.current
     var removing by remember { mutableStateOf<MemberDto?>(null) }
+    var resetting by remember { mutableStateOf<MemberDto?>(null) }
+    val myId by (context.applicationContext as ChalkboardApp).tokenStore.userId.collectAsState(initial = null)
 
     Column(
         modifier = modifier
@@ -80,6 +84,8 @@ fun FamilyScreen(
                 canManage = isAdmin,
                 onRole = { vm.setRole(m.id, it) },
                 onRemove = { removing = m },
+                // Your own password is changed with "Forgot password?" at sign-in.
+                onResetPassword = if (myId != null && m.id != myId) ({ resetting = m }) else null,
             )
         }
 
@@ -136,6 +142,36 @@ fun FamilyScreen(
         )
     }
 
+    resetting?.let { m ->
+        var password by remember(m.id) { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { resetting = null },
+            title = { Text("New password for " + m.displayName) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("They are signed out everywhere and use this to log back in. " +
+                        "Changes on their phone that have not synced are lost.")
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text("8 or more characters") },
+                        singleLine = true,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = password.length >= 8,
+                    onClick = {
+                        vm.setPassword(m, password)
+                        resetting = null
+                    },
+                ) { Text("Set password") }
+            },
+            dismissButton = { TextButton(onClick = { resetting = null }) { Text("Cancel") } },
+        )
+    }
+
     removing?.let { m ->
         AlertDialog(
             onDismissRequest = { removing = null },
@@ -169,6 +205,7 @@ private fun MemberRow(
     canManage: Boolean,
     onRole: (String) -> Unit,
     onRemove: () -> Unit,
+    onResetPassword: (() -> Unit)?,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     Card {
@@ -191,6 +228,15 @@ private fun MemberRow(
                                 onClick = {
                                     menuOpen = false
                                     onRole(role)
+                                },
+                            )
+                        }
+                        if (onResetPassword != null) {
+                            DropdownMenuItem(
+                                text = { Text("Set new password") },
+                                onClick = {
+                                    menuOpen = false
+                                    onResetPassword()
                                 },
                             )
                         }
