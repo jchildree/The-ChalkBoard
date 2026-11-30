@@ -1,5 +1,8 @@
 package com.chalkboard.app.data.auth
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.NonCancellable
+import com.chalkboard.app.data.remote.DeleteAccountRequest
 import com.chalkboard.app.data.remote.AcceptInviteRequest
 import com.chalkboard.app.data.remote.ChalkboardApi
 import com.chalkboard.app.data.remote.CreateInviteRequest
@@ -89,6 +92,23 @@ class AuthRepository(
             pendingCleaner.clearAllPending()
             tokenStore.clear()
         }
+    }
+
+    /** Deletes this account on the server, then wipes the phone. Returns null, or why it failed. */
+    suspend fun deleteAccount(password: String): String? {
+        val response = try {
+            api.deleteAccount(DeleteAccountRequest(password))
+        } catch (_: Exception) {
+            return "Could not reach the server. Nothing was deleted."
+        }
+        if (response.code() == 403) return "That password is not right."
+        if (!response.isSuccessful) return "Could not delete the account (${response.code()})."
+        // Clearing the token removes the calling screen; finish the wipe even so.
+        withContext(NonCancellable) {
+            pendingCleaner.clearAllPending()
+            tokenStore.clear()
+        }
+        return null
     }
 
     suspend fun createInvite(email: String? = null, role: String? = null): InviteResult {

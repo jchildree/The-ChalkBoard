@@ -142,8 +142,7 @@ func (s *Store) RemoveMember(ctx context.Context, householdID, userID string) er
 		if current == "admin" && admins <= 1 {
 			return ErrLastAdmin
 		}
-		_, err = tx.Exec(ctx, "DELETE FROM users WHERE id = $1", userID)
-		return err
+		return deleteUser(ctx, tx, userID)
 	})
 }
 

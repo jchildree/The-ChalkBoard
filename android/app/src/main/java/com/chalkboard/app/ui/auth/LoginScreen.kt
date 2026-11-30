@@ -1,5 +1,7 @@
 package com.chalkboard.app.ui.auth
 
+import androidx.compose.ui.platform.LocalContext
+import com.chalkboard.app.openPrivacyPolicy
 import com.chalkboard.app.ui.components.ChalkTextButton
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Spacer
@@ -115,6 +117,16 @@ fun LoginScreen(
             modifier = Modifier.heightIn(min = MinTapTarget),
         ) {
             Text("Have an invite? Enter code")
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        val context = LocalContext.current
+        ChalkTextButton(
+            onClick = { openPrivacyPolicy(context) },
+            modifier = Modifier.heightIn(min = MinTapTarget),
+        ) {
+            Text("Privacy policy")
         }
 
         Spacer(modifier = Modifier.height(8.dp))

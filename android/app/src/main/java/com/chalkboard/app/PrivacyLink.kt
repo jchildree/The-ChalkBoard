@@ -1,0 +1,17 @@
+package com.chalkboard.app
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+
+/** The policy lives on the server so it can change without an app update. */
+fun openPrivacyPolicy(context: Context) {
+    val url = BuildConfig.API_BASE_URL.trimEnd('/') + "/privacy"
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, "Read it at $url", Toast.LENGTH_LONG).show()
+    }
+}

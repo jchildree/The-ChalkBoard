@@ -1,0 +1,176 @@
+package httpapi
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"html"
+	"log"
+	"net/http"
+
+	"github.com/chalkboard/api/internal/auth"
+)
+
+type deleteAccountRequest struct {
+	Password string `json:"password"`
+}
+
+// handleDeleteAccount is the in-app deletion. A wrong password is 403, not 401: the app
+// treats 401 as a dead session and wipes the phone.
+func (s *Server) handleDeleteAccount(w http.ResponseWriter, r *http.Request) {
+	principal, ok := PrincipalFrom(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+	var req deleteAccountRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	_, err := s.store.DeleteAccount(r.Context(), principal.HouseholdID, principal.UserID, req.Password)
+	switch {
+	case errors.Is(err, auth.ErrInvalidCredentials):
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "wrong password"})
+	case err != nil:
+		log.Printf("delete account: %v", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+// writePage sends a plain page. body is trusted HTML written in this package.
+func writePage(w http.ResponseWriter, status int, title, body string) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	fmt.Fprintf(w, "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\">"+
+		"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>%[1]s</title></head>\n"+
+		"<body>\n<h1>%[1]s</h1>\n%s\n</body>\n</html>\n", title, body)
+}
+
+const deleteAccountTitle = "Delete your Chalkboard account"
+
+const deleteAccountForm = `<p>This permanently deletes your account and cannot be undone.</p>
+<ul>
+<li>Your sign-in details and step history are deleted.</li>
+<li>Shared family records stay with your family.</li>
+<li><b>If you are the only admin, the whole family is deleted</b>: every member's account and all
+shared recipes, lists, calendar, documents and health entries. To keep them, first make another
+person an admin in the app under Family members.</li>
+</ul>
+<form method="post" action="/delete-account">
+<p><label>Email or username<br><input name="email" autocomplete="username" required></label></p>
+<p><label>Password<br><input name="password" type="password" autocomplete="current-password" required></label></p>
+<p><label><input name="confirm" type="checkbox" value="yes" required> I understand this cannot be undone</label></p>
+<p><button type="submit">Delete my account</button></p>
+</form>
+<p><a href="/privacy">Privacy policy</a></p>`
+
+func (s *Server) handleDeleteAccountPage(w http.ResponseWriter, _ *http.Request) {
+	writePage(w, http.StatusOK, deleteAccountTitle, deleteAccountForm)
+}
+
+// handleDeleteAccountForm is the deletion route for people who no longer have the app.
+func (s *Server) handleDeleteAccountForm(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+	email, idOK := auth.Identifier(r.PostFormValue("email"))
+	password := r.PostFormValue("password")
+	if !idOK || email == "" || password == "" || r.PostFormValue("confirm") != "yes" {
+		writePage(w, http.StatusBadRequest, deleteAccountTitle, `<p><b>Fill in every field.</b></p>`+deleteAccountForm)
+		return
+	}
+	err := s.deleteByPassword(r.Context(), email, password)
+	if errors.Is(err, auth.ErrInvalidCredentials) {
+		writePage(w, http.StatusForbidden, deleteAccountTitle, `<p><b>That sign-in did not match.</b></p>`+deleteAccountForm)
+		return
+	}
+	if err != nil {
+		log.Printf("delete account page: %v", err)
+		writePage(w, http.StatusInternalServerError, deleteAccountTitle, `<p>Something went wrong. Nothing was deleted. Try again.</p>`)
+		return
+	}
+	writePage(w, http.StatusOK, "Account deleted", `<p>Your account has been deleted. You can remove the app from your phone.</p>`)
+}
+
+func (s *Server) deleteByPassword(ctx context.Context, email, password string) error {
+	sess, err := s.store.Login(ctx, email, password)
+	if err != nil {
+		return err
+	}
+	// The session just created is removed along with the account.
+	_, err = s.store.DeleteAccount(ctx, sess.HouseholdID, sess.UserID, password)
+	return err
+}
+
+// Update this text whenever the app starts collecting or sharing something new, including
+// when a feature in the app's LaunchFlags is turned on.
+const privacyBody = `<p>Last updated: 29 November 2026.</p>
+<p>The Chalkboard is a family organizer. This page says what it collects, why, and how to delete it.
+There are no ads, no analytics or tracking tools, and your information is not sold.</p>
+
+<h2>What is stored on the server</h2>
+<ul>
+<li><b>Account:</b> name, email address or username, a scrambled (hashed) password, family name and role.
+An email address entered on an invite is stored with the invite.</li>
+<li><b>Family content:</b> calendar events, tasks, kid requests, recipes, meal plans, allergens,
+shopping and pantry lists, prices, projects and budgets, documents and their attached files.</li>
+<li><b>Health and fitness:</b> weight, walk and workout entries you add. If you connect Health Connect,
+your daily step count, active calories and active minutes.</li>
+</ul>
+<p>Your family's members can see the family content. Other families cannot.</p>
+
+<h2>Location</h2>
+<p>When you start a GPS walk, the phone uses your location, including while the app is in the
+background, to measure the distance. It shows a notification while it does. The route and your
+coordinates are not saved or sent to the server; the date and distance are.</p>
+
+<h2>Health Connect</h2>
+<p>Health Connect access is optional and read-only. The data is used only to show your activity in the
+app. It is not used for advertising and not shared with anyone outside the services listed below.
+You can withdraw access in the Health Connect settings at any time.</p>
+
+<h2>When information goes elsewhere</h2>
+<ul>
+<li><b>Ask Gemini:</b> only when you choose it, your question and a summary of household information
+are handed to Google Gemini under your own Google account. Google's privacy policy then applies.</li>
+<li><b>Recipe links and pictures:</b> importing a link makes the server visit that website. Showing a
+recipe picture may load it from the website that hosts it, which sees your phone's network address.</li>
+<li><b>Google services on your phone:</b> location and Health Connect are provided by Android and Google.</li>
+<li><b>Hosting:</b> network and storage providers that run the server or keep backup copies handle the
+data on our behalf.</li>
+</ul>
+
+<h2>On your phone</h2>
+<p>The app keeps a copy of your family's information so it works offline. Signing out removes it.</p>
+
+<h2>Security</h2>
+<p>The released app connects to the server over an encrypted (HTTPS) connection. No system is perfectly
+secure.</p>
+
+<h2>Children</h2>
+<p>A child can only use the app through an account invited by a family admin. Children sign in with a
+username and need no email address. A parent or guardian can remove a child's account under Family members.</p>
+
+<h2>Keeping and deleting</h2>
+<p>Information is kept until you delete it or delete your account. You can delete your account in the
+app under Settings, or on the <a href="/delete-account">account deletion page</a>.</p>
+<ul>
+<li>Deleting your account removes your sign-in details and step history.</li>
+<li>Shared family records, including walk, weight and workout entries, stay with the family because they
+belong to the family rather than to one person.</li>
+<li>When the only admin deletes their account, the whole family and all its information are deleted.</li>
+<li>Deleted information can remain in backups for up to 30 days.</li>
+</ul>
+
+<h2>Changes and contact</h2>
+<p>Changes to this policy appear on this page with a new date.</p>
+<p>%s</p>`
+
+func (s *Server) handlePrivacyPage(w http.ResponseWriter, _ *http.Request) {
+	contact := "Questions or requests: contact the person who runs this Chalkboard server."
+	if s.privacyEmail != "" {
+		contact = "Questions or requests: " + html.EscapeString(s.privacyEmail)
+	}
+	writePage(w, http.StatusOK, "The Chalkboard privacy policy", fmt.Sprintf(privacyBody, contact))
+}

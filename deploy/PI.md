@@ -55,6 +55,7 @@ Create `.env` in the repo root (never commit it):
 POSTGRES_PASSWORD=<long random>
 CHALKBOARD_DOMAIN=api.<your-domain>
 ANTHROPIC_API_KEY=<optional, enables Chalky and receipt scan>
+PRIVACY_EMAIL=<public address shown on the privacy policy>
 ```
 
 ## 4. Start

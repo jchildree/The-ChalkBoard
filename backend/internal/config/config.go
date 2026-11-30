@@ -26,6 +26,7 @@ type Config struct {
 	SMTPUser     string
 	SMTPPassword string
 	ContactTo    string
+	PrivacyEmail string
 
 	OCRDailyLimit  int
 	OCRWeeklyLimit int
@@ -50,6 +51,7 @@ func Load() (Config, error) {
 		SMTPUser:     os.Getenv("SMTP_USER"),
 		SMTPPassword: os.Getenv("SMTP_PASSWORD"),
 		ContactTo:    os.Getenv("CONTACT_TO"),
+		PrivacyEmail: os.Getenv("PRIVACY_EMAIL"),
 	}
 	if c.DatabaseURL == "" {
 		return Config{}, fmt.Errorf("DATABASE_URL is required")

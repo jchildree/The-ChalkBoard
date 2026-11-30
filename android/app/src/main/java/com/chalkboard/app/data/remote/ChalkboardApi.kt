@@ -129,6 +129,9 @@ interface ChalkboardApi {
     @POST("v1/auth/logout")
     suspend fun logout(): Response<Unit>
 
+    @POST("v1/me/delete")
+    suspend fun deleteAccount(@Body request: DeleteAccountRequest): Response<Unit>
+
     @GET("v1/google/status")
     suspend fun googleStatus(): Response<GoogleStatusResponse>
 
