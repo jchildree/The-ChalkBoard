@@ -623,7 +623,8 @@ class SyncRepository(
 
         for (dto in response.recipes) {
             val local = recipeDao.findById(dto.id)
-            if (local == null || dto.updatedTs > local.updatedTs) {
+            // >= so the saving phone also gets the server's parsed steps and filled fields.
+            if (local == null || dto.updatedTs >= local.updatedTs) {
                 recipeDao.upsert(dto.toEntity())
             }
         }

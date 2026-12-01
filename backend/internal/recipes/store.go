@@ -120,9 +120,7 @@ func applyRecipeMutations(ctx context.Context, tx pgx.Tx, householdID string, mu
 			continue
 		}
 		m.ImageURL = cleanImageURL(m.ImageURL, stored.ImageURL)
-		if m.CookSource == "" && (m.Ingredients != "" || m.Steps != "") {
-			m.CookSource = SynthesizeCookSource(m.Ingredients, m.Steps)
-		}
+		reconcileSource(&m, stored)
 		if _, err := tx.Exec(ctx, upsertRecipe,
 			m.ID, householdID, m.Title, m.Description, m.Minutes, m.Cuisine,
 			m.Protein, m.Ingredients, m.Steps, m.Allergens, m.CookSource, m.UpdatedTs, m.Deleted, m.ImageURL,
@@ -158,8 +156,7 @@ func selectRecipesSince(ctx context.Context, tx pgx.Tx, since int64) ([]Recipe, 
 		if err != nil {
 			return nil, 0, err
 		}
-		p, _ := Parse(rc.CookSource)
-		rc.Parsed = &p
+		forClient(&rc)
 		out = append(out, rc)
 		if rc.RowVersion > maxVer {
 			maxVer = rc.RowVersion

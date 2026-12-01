@@ -144,11 +144,9 @@ func TestIntegrationRecipesLegacySynthesized(t *testing.T) {
 	if !ok {
 		t.Fatalf("pushed recipe not returned; recipes=%+v", resp.Recipes)
 	}
-	if got.CookSource == "" {
-		t.Fatal("legacy recipe must come back with synthesized cook_source")
-	}
-	if got.Parsed == nil || len(got.Parsed.Ingredients) == 0 {
-		t.Fatalf("legacy recipe must have parsed ingredients; parsed=%+v", got.Parsed)
+	// The generated cook_source stays server side, so the app shows what was typed.
+	if got.CookSource != "" || got.Parsed != nil || got.Ingredients != "2 cup broth\nsalt" {
+		t.Fatalf("plain recipe must come back as typed: %+v", got)
 	}
 }
 

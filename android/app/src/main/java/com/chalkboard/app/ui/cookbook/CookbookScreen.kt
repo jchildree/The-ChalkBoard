@@ -926,6 +926,11 @@ private fun RecipeEditor(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+        Text(
+            text = "Cooklang (optional). You can also paste it into Steps.",
+            style = MaterialTheme.typography.labelMedium,
+            color = ChalkPurpleText,
+        )
         CooklangEditor(
             value = cookSource,
             onValueChange = { cookSource = it },
