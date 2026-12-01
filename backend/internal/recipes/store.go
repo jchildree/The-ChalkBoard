@@ -3,9 +3,12 @@ package recipes
 import (
 	"context"
 	"errors"
+	"log"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/chalkboard/api/internal/db"
@@ -110,25 +113,46 @@ func (s *Store) SyncRecipes(ctx context.Context, householdID string, since int64
 	return res, nil
 }
 
+// One row the server cannot store must not fail the batch, or the phone resends
+// it forever and nothing else ever syncs.
 func applyRecipeMutations(ctx context.Context, tx pgx.Tx, householdID string, muts []Recipe) error {
 	for _, m := range muts {
-		stored, found, err := lockRecipe(ctx, tx, m.ID)
-		if err != nil {
-			return err
-		}
-		if found && m.UpdatedTs <= stored.UpdatedTs {
+		// The app's built-in samples have ids like "seed-avocado-toast".
+		if uuid.Validate(m.ID) != nil {
 			continue
 		}
-		m.ImageURL = cleanImageURL(m.ImageURL, stored.ImageURL)
-		reconcileSource(&m, stored)
-		if _, err := tx.Exec(ctx, upsertRecipe,
-			m.ID, householdID, m.Title, m.Description, m.Minutes, m.Cuisine,
-			m.Protein, m.Ingredients, m.Steps, m.Allergens, m.CookSource, m.UpdatedTs, m.Deleted, m.ImageURL,
-		); err != nil {
+		// A nested Begin is a savepoint, so a refused row rolls back alone.
+		err := pgx.BeginFunc(ctx, tx, func(row pgx.Tx) error {
+			return applyRecipeMutation(ctx, row, householdID, m)
+		})
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "42501" {
+			// Row level security: a library or another household's recipe.
+			log.Printf("recipes sync: skipped %s, not writable by this household", m.ID)
+			continue
+		}
+		if err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func applyRecipeMutation(ctx context.Context, tx pgx.Tx, householdID string, m Recipe) error {
+	stored, found, err := lockRecipe(ctx, tx, m.ID)
+	if err != nil {
+		return err
+	}
+	if found && m.UpdatedTs <= stored.UpdatedTs {
+		return nil
+	}
+	m.ImageURL = cleanImageURL(m.ImageURL, stored.ImageURL)
+	reconcileSource(&m, stored)
+	_, err = tx.Exec(ctx, upsertRecipe,
+		m.ID, householdID, m.Title, m.Description, m.Minutes, m.Cuisine,
+		m.Protein, m.Ingredients, m.Steps, m.Allergens, m.CookSource, m.UpdatedTs, m.Deleted, m.ImageURL,
+	)
+	return err
 }
 
 func lockRecipe(ctx context.Context, tx pgx.Tx, id string) (Recipe, bool, error) {
