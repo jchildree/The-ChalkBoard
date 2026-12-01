@@ -16,6 +16,7 @@ If you would rather not open ports, see "Alternative: Cloudflare Tunnel" below.
 
 ```bash
 sudo apt update && sudo apt full-upgrade -y
+sudo apt install -y git
 curl -fsSL https://get.docker.com | sh
 sudo usermod -aG docker $USER   # log out and back in
 ```
@@ -31,28 +32,45 @@ sudo ufw enable
 ## 2. Network
 
 1. In the router, add a DHCP reservation so the Pi always gets the same
-   LAN address (for example 192.168.1.50).
-2. Add port forwards to that address: TCP 80 -> 80 and TCP 443 -> 443.
-   Do not forward SSH or anything else.
+   LAN address (for example 192.168.1.50). Use the Ethernet address; if Wi-Fi
+   is also connected, turn it off with `sudo nmcli radio wifi off`.
+2. Forward TCP 443 -> 443 to that address, and TCP 80 -> 80 if it is free.
+   Port 443 alone is enough for the certificate, so leave port 80 alone if
+   something else already uses it. Do not forward SSH or anything else.
 3. In Hostinger DNS for `<your-domain>`, add an A record: name `api`, value
-   your public IP. Wait until `nslookup api.<your-domain>` shows it.
-4. Your public IP can change when the router restarts or the ISP renews the
+   your **public** IP (what a "what is my IP" site shows), not the Pi's
+   `192.168.x.x` address. A short TTL such as 300 makes mistakes cheap.
+4. Check the name with [Let's Debug](https://letsdebug.net) (TLS-ALPN-01)
+   before starting the server. Let's Encrypt allows only 5 failed attempts per
+   hour, so fix DNS first instead of restarting Caddy repeatedly.
+5. Your public IP can change when the router restarts or the ISP renews the
    lease. Ask the ISP about a static IP, or update the A record when it
    changes. If the app suddenly cannot connect, check this first.
-5. Home Wi-Fi gotcha: many routers cannot loop a request for their own public
-   address back inside (NAT loopback). If the app works on mobile data but not
-   on your home Wi-Fi, that is why. Test on mobile data.
+6. Home Wi-Fi gotchas: some routers cannot loop a request for their own public
+   address back inside, and some rewrite DNS answers so the name resolves to
+   the Pi's LAN address at home. Test on mobile data to see what the outside
+   world sees.
 
 ## 3. Code and config on the Pi
 
+The repository is private, so give the Pi a read-only deploy key:
+
 ```bash
-git clone https://github.com/jchildree/The-ChalkBoard.git && cd The-ChalkBoard
+ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
+cat ~/.ssh/id_ed25519.pub
+```
+
+Add that one line on GitHub under the repository's Settings, Deploy keys,
+without write access. Then:
+
+```bash
+git clone git@github.com:jchildree/The-ChalkBoard.git && cd The-ChalkBoard
 ```
 
 Create `.env` in the repo root (never commit it):
 
 ```text
-POSTGRES_PASSWORD=<long random>
+POSTGRES_PASSWORD=<output of: openssl rand -hex 24>
 CHALKBOARD_DOMAIN=api.<your-domain>
 ANTHROPIC_API_KEY=<optional, enables Chalky and receipt scan>
 PRIVACY_EMAIL=<public address shown on the privacy policy>
@@ -71,19 +89,80 @@ curl -fsS https://api.<your-domain>/healthz
 ```
 
 The first build on a Pi takes several minutes, and the first https request may
-pause while Caddy gets its certificate. Redeploy after a pull with the same
-command.
+pause while Caddy gets its certificate. To update the server later:
+
+```bash
+cd ~/The-ChalkBoard && git pull && docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
+
+If a change needs a new app version too, check the pull request for the order.
+
+### Moving an existing database to the Pi
+
+Skip this for a fresh install. Stop the old API first so nothing changes after
+the dump, then on the old machine:
+
+```bash
+docker compose exec -T db pg_dump -U chalkboard -d chalkboard -Fc -f /tmp/chalkboard.dump
+docker compose cp db:/tmp/chalkboard.dump .
+scp chalkboard.dump <user>@<pi-address>:
+```
+
+On the Pi, after the first start. This **replaces** the Pi's database:
+
+```bash
+cd ~/The-ChalkBoard
+C="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
+$C stop api
+$C exec -T db dropdb -U chalkboard --force chalkboard
+$C exec -T db createdb -U chalkboard chalkboard
+$C exec -T db pg_restore -U chalkboard -d chalkboard --exit-on-error < ~/chalkboard.dump
+$C start api
+```
+
+Delete the dump files afterwards; they hold all household data.
 
 ## 5. Backups (do not skip)
 
-A dead SSD with no copy loses everything. Dump nightly and copy off the Pi:
+A dead disk with no copy loses everything. Dump nightly and copy off the Pi.
+Backblaze B2 works well: create a private bucket with default encryption, set
+its lifecycle to "Keep only the last version", and add an application key
+limited to that bucket with read and write access.
 
 ```bash
-sudo apt install -y rclone && rclone config   # add a remote, e.g. Backblaze B2 or Google Drive
-( crontab -l 2>/dev/null; echo "17 3 * * * cd $HOME/The-ChalkBoard && RCLONE_REMOTE=<remote>:chalkboard COMPOSE='docker compose -f docker-compose.yml -f docker-compose.prod.yml' ./scripts/backup/pg_backup.sh" ) | crontab -
+sudo apt install -y rclone && rclone config   # new remote "b2", type b2, paste keyID and applicationKey
+cd ~/The-ChalkBoard
+BUCKET=<your-bucket>
+BACKUP_DIR=$HOME/backups RCLONE_REMOTE=b2:$BUCKET COMPOSE='docker compose -f docker-compose.yml -f docker-compose.prod.yml' ./scripts/backup/pg_backup.sh
+rclone ls b2:$BUCKET
 ```
 
-`deploy/RESTORE.md` covers restoring. Test a restore once before relying on it.
+Once that works, schedule it (run this only once):
+
+```bash
+( crontab -l 2>/dev/null; echo "17 3 * * * cd $HOME/The-ChalkBoard && BACKUP_DIR=$HOME/backups RCLONE_REMOTE=b2:$BUCKET COMPOSE='docker compose -f docker-compose.yml -f docker-compose.prod.yml' ./scripts/backup/pg_backup.sh >> $HOME/backup.log 2>&1" ) | crontab -
+```
+
+`BACKUP_DIR` is required: the script's default folder needs root. Nothing alerts
+you when a backup fails, so read `~/backup.log` now and then.
+
+Google Drive also works, but rclone's shared Google client ID is being retired,
+so you would need to create your own.
+
+Test a restore from the off-site copy before relying on it, using a scratch
+database so the real one is untouched:
+
+```bash
+C="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
+rclone copy b2:$BUCKET/<file>.dump.gz /tmp/restoretest/
+$C exec -T db createdb -U chalkboard chalkboard_scratch
+gunzip -c /tmp/restoretest/<file>.dump.gz | $C exec -T db pg_restore -U chalkboard -d chalkboard_scratch --exit-on-error
+$C exec -T db psql -U chalkboard -d chalkboard_scratch -Atc "SELECT count(*) FROM households"
+$C exec -T db dropdb -U chalkboard chalkboard_scratch
+rm -r /tmp/restoretest
+```
+
+`deploy/RESTORE.md` covers restoring into production.
 
 ## Limits
 
