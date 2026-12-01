@@ -14,7 +14,7 @@ protocol TokenStoring: TokenProviding {
 }
 
 final class KeychainTokenStore: TokenStoring {
-    private let service = "com.chalkboard.app.auth"
+    private let service = "org.greensidegaming.chalkboard.auth"
 
     var token: String? { session?.token }
 

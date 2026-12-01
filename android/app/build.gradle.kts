@@ -20,11 +20,11 @@ fun releaseSetting(name: String): String? =
 val releaseKeystore = releaseSetting("CHALKBOARD_KEYSTORE_FILE")
 
 android {
-    namespace = "com.chalkboard.app"
+    namespace = "org.greensidegaming.chalkboard"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.chalkboard.app"
+        applicationId = "org.greensidegaming.chalkboard"
         minSdk = 26
         targetSdk = 36
         versionCode = releaseSetting("CHALKBOARD_VERSION_CODE")?.toInt() ?: 1

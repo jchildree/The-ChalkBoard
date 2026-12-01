@@ -23,19 +23,19 @@ noise. No feature behavior changes.
 ## Architecture / tech stack
 
 Kotlin + JUnit + Compose. Existing test lives at
-`android/app/src/test/java/com/chalkboard/app/data/cookbook/RecipeRandomizerTest.kt`.
+`android/app/src/test/java/org/greensidegaming/chalkboard/data/cookbook/RecipeRandomizerTest.kt`.
 Mirror its style for new tests. Repo hygiene via `.gitignore`.
 
 ## Steps
 
 - [ ] Read `RecipeRandomizerTest.kt` and the randomizer source under
-  `android/app/src/main/java/com/chalkboard/app/data/cookbook/` to confirm the
+  `android/app/src/main/java/org/greensidegaming/chalkboard/data/cookbook/` to confirm the
   public API under test.
 - [ ] Add edge-case tests to `RecipeRandomizerTest.kt`: empty recipe list,
   single recipe, all-recipes-filtered-out (allergen/pantry), pinned-winner
   becomes tonight's dinner.
 - [ ] Add `ProjectVacationTest.kt` under
-  `android/app/src/test/java/com/chalkboard/app/data/projects/` covering the
+  `android/app/src/test/java/org/greensidegaming/chalkboard/data/projects/` covering the
   vacation `ProjectType` mapping and any date-range logic.
 - [ ] Append to `.gitignore`: `*.gif`, `.idea/caches/`. Remove the loose GIFs
   from the working tree (`git rm --cached` if already tracked; they are

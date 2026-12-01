@@ -6,8 +6,8 @@ sync and data layer.
 **Produces:** equipment-preset workout generator with per-exercise swap;
 pet-walk streak tracker with route selector and streak count.
 **Owns exclusively:**
-`android/app/src/main/java/com/chalkboard/app/ui/health/**`,
-`android/app/src/main/java/com/chalkboard/app/data/health/**`,
+`android/app/src/main/java/org/greensidegaming/chalkboard/ui/health/**`,
+`android/app/src/main/java/org/greensidegaming/chalkboard/data/health/**`,
 `backend/internal/httpapi/health_handler.go`,
 `backend/db/migrations/00NN_health.sql`.
 

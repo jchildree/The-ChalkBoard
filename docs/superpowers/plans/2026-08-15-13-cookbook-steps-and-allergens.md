@@ -9,9 +9,9 @@
   inside `CookbookScreen`; recipe sync carrying `steps`; canonical allergen
   option list including `peanut` with `none` filtered out.
 **Owns exclusively:**
-  `android/app/src/main/java/com/chalkboard/app/data/cookbook/**`,
-  `android/app/src/main/java/com/chalkboard/app/ui/cookbook/**`,
-  `android/app/src/main/java/com/chalkboard/app/data/ChalkboardDatabase.kt`,
+  `android/app/src/main/java/org/greensidegaming/chalkboard/data/cookbook/**`,
+  `android/app/src/main/java/org/greensidegaming/chalkboard/ui/cookbook/**`,
+  `android/app/src/main/java/org/greensidegaming/chalkboard/data/ChalkboardDatabase.kt`,
   `backend/internal/recipes/**`, `backend/internal/httpapi/recipes_handlers.go`,
   `backend/db/migrations/0016_recipe_steps.sql`
 

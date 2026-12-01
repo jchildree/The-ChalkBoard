@@ -26,12 +26,12 @@ distinguishable error state for OCR scan failures.
 | Modify | `backend/internal/google/store.go` |
 | Modify | `backend/internal/httpapi/google_handlers.go` |
 | Modify | `backend/internal/httpapi/auth_handlers.go` |
-| Modify | `android/app/src/main/java/com/chalkboard/app/data/remote/ChalkboardApi.kt` |
-| Create | `android/app/src/main/java/com/chalkboard/app/data/remote/GoogleDtos.kt` |
-| Modify | `android/app/src/main/java/com/chalkboard/app/ui/calendar/CalendarViewModel.kt` |
-| Modify | `android/app/src/main/java/com/chalkboard/app/ui/calendar/CalendarScreen.kt` |
-| Modify | `android/app/src/main/java/com/chalkboard/app/ui/inbox/InboxViewModel.kt` |
-| Modify | `android/app/src/main/java/com/chalkboard/app/ui/inbox/InboxScreen.kt` |
+| Modify | `android/app/src/main/java/org/greensidegaming/chalkboard/data/remote/ChalkboardApi.kt` |
+| Create | `android/app/src/main/java/org/greensidegaming/chalkboard/data/remote/GoogleDtos.kt` |
+| Modify | `android/app/src/main/java/org/greensidegaming/chalkboard/ui/calendar/CalendarViewModel.kt` |
+| Modify | `android/app/src/main/java/org/greensidegaming/chalkboard/ui/calendar/CalendarScreen.kt` |
+| Modify | `android/app/src/main/java/org/greensidegaming/chalkboard/ui/inbox/InboxViewModel.kt` |
+| Modify | `android/app/src/main/java/org/greensidegaming/chalkboard/ui/inbox/InboxScreen.kt` |
 
 ---
 
@@ -256,13 +256,13 @@ Expected: first returns 0 matches, second returns 1 match.
 ### Task 5: Google DTOs + ChalkboardApi endpoints
 
 **Files:**
-- Create: `android/app/src/main/java/com/chalkboard/app/data/remote/GoogleDtos.kt`
-- Modify: `android/app/src/main/java/com/chalkboard/app/data/remote/ChalkboardApi.kt`
+- Create: `android/app/src/main/java/org/greensidegaming/chalkboard/data/remote/GoogleDtos.kt`
+- Modify: `android/app/src/main/java/org/greensidegaming/chalkboard/data/remote/ChalkboardApi.kt`
 
 - [ ] **Step 1: Create GoogleDtos.kt**
 
 ```kotlin
-package com.chalkboard.app.data.remote
+package org.greensidegaming.chalkboard.data.remote
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -294,7 +294,7 @@ Add after `logout()`:
 ### Task 6: CalendarViewModel - fetch status + expose connect URL event
 
 **Files:**
-- Modify: `android/app/src/main/java/com/chalkboard/app/ui/calendar/CalendarViewModel.kt`
+- Modify: `android/app/src/main/java/org/greensidegaming/chalkboard/ui/calendar/CalendarViewModel.kt`
 
 - [ ] **Step 1: Add googleConnected to CalendarUiState**
 
@@ -328,7 +328,7 @@ class CalendarViewModel(
 
 Add near top of imports:
 ```kotlin
-import com.chalkboard.app.data.remote.ChalkboardApi
+import org.greensidegaming.chalkboard.data.remote.ChalkboardApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -409,7 +409,7 @@ CalendarViewModel(syncRepository = app.syncRepository, api = app.api)
 ### Task 7: CalendarScreen - live indicator + browser intent
 
 **Files:**
-- Modify: `android/app/src/main/java/com/chalkboard/app/ui/calendar/CalendarScreen.kt`
+- Modify: `android/app/src/main/java/org/greensidegaming/chalkboard/ui/calendar/CalendarScreen.kt`
 
 - [ ] **Step 1: Add imports**
 
@@ -504,7 +504,7 @@ Note: `connected != true` disables the click and hides the chevron when already 
 ### Task 8: InboxViewModel OCR error distinction
 
 **Files:**
-- Modify: `android/app/src/main/java/com/chalkboard/app/ui/inbox/InboxViewModel.kt`
+- Modify: `android/app/src/main/java/org/greensidegaming/chalkboard/ui/inbox/InboxViewModel.kt`
 
 - [ ] **Step 1: Add scanError state**
 
@@ -582,7 +582,7 @@ After `clearScanDraft()`:
 ### Task 9: InboxScreen - show scan network error
 
 **Files:**
-- Modify: `android/app/src/main/java/com/chalkboard/app/ui/inbox/InboxScreen.kt`
+- Modify: `android/app/src/main/java/org/greensidegaming/chalkboard/ui/inbox/InboxScreen.kt`
 
 - [ ] **Step 1: Collect scanError in InboxScreen**
 
@@ -651,13 +651,13 @@ git commit -m "fix(backend): Plan 34 - Google OAuth callback bug + status + conn
 - [ ] **Step 4: Commit Android changes**
 
 ```
-git add android/app/src/main/java/com/chalkboard/app/data/remote/GoogleDtos.kt
-git add android/app/src/main/java/com/chalkboard/app/data/remote/ChalkboardApi.kt
-git add android/app/src/main/java/com/chalkboard/app/ui/calendar/CalendarViewModel.kt
-git add android/app/src/main/java/com/chalkboard/app/ui/calendar/CalendarScreen.kt
-git add android/app/src/main/java/com/chalkboard/app/ui/inbox/InboxViewModel.kt
-git add android/app/src/main/java/com/chalkboard/app/ui/inbox/InboxScreen.kt
-git add android/app/src/main/java/com/chalkboard/app/data/sync/SyncRepository.kt
+git add android/app/src/main/java/org/greensidegaming/chalkboard/data/remote/GoogleDtos.kt
+git add android/app/src/main/java/org/greensidegaming/chalkboard/data/remote/ChalkboardApi.kt
+git add android/app/src/main/java/org/greensidegaming/chalkboard/ui/calendar/CalendarViewModel.kt
+git add android/app/src/main/java/org/greensidegaming/chalkboard/ui/calendar/CalendarScreen.kt
+git add android/app/src/main/java/org/greensidegaming/chalkboard/ui/inbox/InboxViewModel.kt
+git add android/app/src/main/java/org/greensidegaming/chalkboard/ui/inbox/InboxScreen.kt
+git add android/app/src/main/java/org/greensidegaming/chalkboard/data/sync/SyncRepository.kt
 git commit -m "feat(android): Plan 34 - Google Calendar status indicator + OCR error state"
 ```
 

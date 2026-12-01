@@ -7,8 +7,8 @@ and event data layer.
 overlapping lower-priority ones, user-notified); appointment subtype with prep
 notes and linked-document references.
 **Owns exclusively:**
-`android/app/src/main/java/com/chalkboard/app/ui/calendar/**`,
-`android/app/src/main/java/com/chalkboard/app/data/calendar/conflict/**`,
+`android/app/src/main/java/org/greensidegaming/chalkboard/ui/calendar/**`,
+`android/app/src/main/java/org/greensidegaming/chalkboard/data/calendar/conflict/**`,
 `backend/internal/httpapi/calendar_conflict.go`,
 `backend/db/migrations/00NN_appt_docs.sql`.
 

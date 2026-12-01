@@ -2,7 +2,7 @@ import BackgroundTasks
 import Foundation
 
 enum BackgroundSync {
-    static let taskIdentifier = "com.chalkboard.app.sync"
+    static let taskIdentifier = "org.greensidegaming.chalkboard.sync"
     static let interval: TimeInterval = 15 * 60
 
     static func register(scheduler: SyncScheduler, isLoggedIn: @escaping () -> Bool) {

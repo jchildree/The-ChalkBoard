@@ -6,7 +6,7 @@
 (family members, preferences, privacy); Chalkboard Plus entitlement via Play
 Billing.
 **Owns exclusively:**
-`android/app/src/main/java/com/chalkboard/app/ui/settings/**`,
+`android/app/src/main/java/org/greensidegaming/chalkboard/ui/settings/**`,
 `backend/internal/httpapi/rbac.go`,
 `backend/db/migrations/00NN_roles.sql`.
 

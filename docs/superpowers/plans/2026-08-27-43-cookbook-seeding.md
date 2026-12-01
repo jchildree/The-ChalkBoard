@@ -116,7 +116,7 @@ implementation.
 
 ### Task 3 - RecipeSeedLoader
 
-File: `android/app/src/main/java/com/chalkboard/app/data/cookbook/RecipeSeedLoader.kt`
+File: `android/app/src/main/java/org/greensidegaming/chalkboard/data/cookbook/RecipeSeedLoader.kt`
 
 ```kotlin
 class RecipeSeedLoader(

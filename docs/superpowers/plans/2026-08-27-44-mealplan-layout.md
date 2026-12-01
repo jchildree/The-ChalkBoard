@@ -28,7 +28,7 @@ Wave 2 plan -- exclusively owns `ui/mealplan/MealPlanScreen.kt`. No conflicts.
 
 ### Task 1 - Read MealPlanScreen
 
-Read `android/app/src/main/java/com/chalkboard/app/ui/mealplan/MealPlanScreen.kt`
+Read `android/app/src/main/java/org/greensidegaming/chalkboard/ui/mealplan/MealPlanScreen.kt`
 to understand current structure before editing.
 
 ### Task 2 - Fix meal-type label column width

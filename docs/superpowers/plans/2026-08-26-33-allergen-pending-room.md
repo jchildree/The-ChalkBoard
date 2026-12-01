@@ -21,23 +21,23 @@ in `clearAllPending()` is removed.
 
 | Action | File |
 |--------|------|
-| Create | `android/app/src/main/java/com/chalkboard/app/data/cookbook/allergen/AllergenPendingMutationEntity.kt` |
-| Modify | `android/app/src/main/java/com/chalkboard/app/data/ChalkboardDatabase.kt` |
-| Modify | `android/app/src/main/java/com/chalkboard/app/data/sync/SyncRepository.kt` |
-| Modify | `android/app/src/main/java/com/chalkboard/app/ChalkboardApp.kt` |
-| Create | `android/app/src/test/java/com/chalkboard/app/data/sync/AllergenPendingTest.kt` |
+| Create | `android/app/src/main/java/org/greensidegaming/chalkboard/data/cookbook/allergen/AllergenPendingMutationEntity.kt` |
+| Modify | `android/app/src/main/java/org/greensidegaming/chalkboard/data/ChalkboardDatabase.kt` |
+| Modify | `android/app/src/main/java/org/greensidegaming/chalkboard/data/sync/SyncRepository.kt` |
+| Modify | `android/app/src/main/java/org/greensidegaming/chalkboard/ChalkboardApp.kt` |
+| Create | `android/app/src/test/java/org/greensidegaming/chalkboard/data/sync/AllergenPendingTest.kt` |
 
 ---
 
 ## Task 1: AllergenPendingMutationEntity.kt
 
 **Files:**
-- Create: `android/app/src/main/java/com/chalkboard/app/data/cookbook/allergen/AllergenPendingMutationEntity.kt`
+- Create: `android/app/src/main/java/org/greensidegaming/chalkboard/data/cookbook/allergen/AllergenPendingMutationEntity.kt`
 
 - [ ] **Step 1: Create the file**
 
 ```kotlin
-package com.chalkboard.app.data.cookbook.allergen
+package org.greensidegaming.chalkboard.data.cookbook.allergen
 
 import androidx.room.Dao
 import androidx.room.Entity
@@ -69,14 +69,14 @@ interface AllergenPendingMutationDao {
 ## Task 2: Wire into ChalkboardDatabase
 
 **Files:**
-- Modify: `android/app/src/main/java/com/chalkboard/app/data/ChalkboardDatabase.kt`
+- Modify: `android/app/src/main/java/org/greensidegaming/chalkboard/data/ChalkboardDatabase.kt`
 
 - [ ] **Step 1: Add import at top of the import block**
 
 Add after the last allergen import (near line 9):
 ```kotlin
-import com.chalkboard.app.data.cookbook.allergen.AllergenPendingMutationDao
-import com.chalkboard.app.data.cookbook.allergen.AllergenPendingMutationEntity
+import org.greensidegaming.chalkboard.data.cookbook.allergen.AllergenPendingMutationDao
+import org.greensidegaming.chalkboard.data.cookbook.allergen.AllergenPendingMutationEntity
 ```
 
 - [ ] **Step 2: Add entity to `@Database` annotation**
@@ -103,14 +103,14 @@ After `projectSyncStateDao()`:
 ## Task 3: Wire into SyncRepository
 
 **Files:**
-- Modify: `android/app/src/main/java/com/chalkboard/app/data/sync/SyncRepository.kt`
+- Modify: `android/app/src/main/java/org/greensidegaming/chalkboard/data/sync/SyncRepository.kt`
 
 - [ ] **Step 1: Add import**
 
 Add in the allergen import block (near line 47):
 ```kotlin
-import com.chalkboard.app.data.cookbook.allergen.AllergenPendingMutationDao
-import com.chalkboard.app.data.cookbook.allergen.AllergenPendingMutationEntity
+import org.greensidegaming.chalkboard.data.cookbook.allergen.AllergenPendingMutationDao
+import org.greensidegaming.chalkboard.data.cookbook.allergen.AllergenPendingMutationEntity
 ```
 
 - [ ] **Step 2: Add constructor parameter**
@@ -192,7 +192,7 @@ Full updated function:
 ## Task 4: Wire into ChalkboardApp
 
 **Files:**
-- Modify: `android/app/src/main/java/com/chalkboard/app/ChalkboardApp.kt`
+- Modify: `android/app/src/main/java/org/greensidegaming/chalkboard/ChalkboardApp.kt`
 
 - [ ] **Step 1: Add allergenPendingDao to SyncRepository construction**
 
@@ -206,14 +206,14 @@ In `syncRepository` lazy val, after `allergenPrefs = AllergenPrefs(this),` add:
 ## Task 5: Unit test
 
 **Files:**
-- Create: `android/app/src/test/java/com/chalkboard/app/data/sync/AllergenPendingTest.kt`
+- Create: `android/app/src/test/java/org/greensidegaming/chalkboard/data/sync/AllergenPendingTest.kt`
 
 - [ ] **Step 1: Create test**
 
 ```kotlin
-package com.chalkboard.app.data.sync
+package org.greensidegaming.chalkboard.data.sync
 
-import com.chalkboard.app.data.cookbook.allergen.AllergenPendingMutationEntity
+import org.greensidegaming.chalkboard.data.cookbook.allergen.AllergenPendingMutationEntity
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -236,7 +236,7 @@ class AllergenPendingTest {
 - [ ] **Step 2: Run test**
 
 ```
-./gradlew :app:testDebugUnitTest --tests "com.chalkboard.app.data.sync.AllergenPendingTest" -i
+./gradlew :app:testDebugUnitTest --tests "org.greensidegaming.chalkboard.data.sync.AllergenPendingTest" -i
 ```
 
 Expected: PASS (no Room runtime required - pure Kotlin assertions).
@@ -264,11 +264,11 @@ Expected: `BUILD SUCCESSFUL`, all existing tests plus `AllergenPendingTest` gree
 - [ ] **Step 3: Commit**
 
 ```
-git add android/app/src/main/java/com/chalkboard/app/data/cookbook/allergen/AllergenPendingMutationEntity.kt
-git add android/app/src/main/java/com/chalkboard/app/data/ChalkboardDatabase.kt
-git add android/app/src/main/java/com/chalkboard/app/data/sync/SyncRepository.kt
-git add android/app/src/main/java/com/chalkboard/app/ChalkboardApp.kt
-git add android/app/src/test/java/com/chalkboard/app/data/sync/AllergenPendingTest.kt
+git add android/app/src/main/java/org/greensidegaming/chalkboard/data/cookbook/allergen/AllergenPendingMutationEntity.kt
+git add android/app/src/main/java/org/greensidegaming/chalkboard/data/ChalkboardDatabase.kt
+git add android/app/src/main/java/org/greensidegaming/chalkboard/data/sync/SyncRepository.kt
+git add android/app/src/main/java/org/greensidegaming/chalkboard/ChalkboardApp.kt
+git add android/app/src/test/java/org/greensidegaming/chalkboard/data/sync/AllergenPendingTest.kt
 git commit -m "feat(android): Plan 33 - allergen pending mutation Room table"
 ```
 
