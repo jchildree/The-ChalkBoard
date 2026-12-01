@@ -6,8 +6,8 @@ and recipe data layer.
 **Produces:** household allergen/dietary flags; recipe-list allergen filter
 chips; in-recipe warnings with safe-substitute suggestions.
 **Owns exclusively:**
-`android/app/src/main/java/com/chalkboard/app/ui/cookbook/allergen/**`,
-`android/app/src/main/java/com/chalkboard/app/data/cookbook/allergen/**`,
+`android/app/src/main/java/org/greensidegaming/chalkboard/ui/cookbook/allergen/**`,
+`android/app/src/main/java/org/greensidegaming/chalkboard/data/cookbook/allergen/**`,
 `backend/internal/httpapi/household_prefs_handler.go`,
 `backend/db/migrations/00NN_allergens.sql`.
 

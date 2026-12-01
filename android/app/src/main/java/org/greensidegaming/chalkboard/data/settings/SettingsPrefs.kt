@@ -1,0 +1,107 @@
+package org.greensidegaming.chalkboard.data.settings
+
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+
+private object Keys {
+    val GREETING_CHOICE = stringPreferencesKey("greeting_choice")
+    val GREETING_CUSTOM = stringPreferencesKey("greeting_custom")
+    val HUE_SHIFT = intPreferencesKey("accent_hue_shift")
+    val TEXT_SCALE = floatPreferencesKey("text_scale")
+    val HIGH_CONTRAST = booleanPreferencesKey("high_contrast")
+    val LARGE_TARGETS = booleanPreferencesKey("large_targets")
+    val THEME_MODE = stringPreferencesKey("theme_mode")
+    val ASK_CHALKY = booleanPreferencesKey("ask_chalky")
+    val DINNER_TIME = intPreferencesKey("dinner_time_minutes")
+    val CLEARED_REMINDERS = stringSetPreferencesKey("cleared_reminders")
+}
+
+data class AppearanceSettings(
+    val hueShift: Int = 0,
+    val textScale: Float = 1f,
+    val highContrast: Boolean = false,
+    val largeTargets: Boolean = false,
+    val themeMode: String = THEME_SYSTEM,
+)
+
+/** Minutes after midnight: 7:15 PM. */
+const val DEFAULT_DINNER_TIME = 19 * 60 + 15
+
+const val THEME_SYSTEM = "system"
+const val THEME_LIGHT = "light"
+const val THEME_DARK = "dark"
+
+const val GREETING_NAME = "name"
+const val GREETING_MAMA = "mama"
+const val GREETING_DAD = "dad"
+const val GREETING_CUSTOM = "custom"
+
+// What Home calls the person: their own first name unless they picked Mama, Dad or a custom name.
+fun greetingName(choice: String, custom: String, displayName: String?): String = when {
+    choice == GREETING_MAMA -> "Mama"
+    choice == GREETING_DAD -> "Dad"
+    choice == GREETING_CUSTOM && custom.isNotBlank() -> custom.trim()
+    else -> displayName?.trim()?.substringBefore(" ")?.takeIf { it.isNotEmpty() } ?: "there"
+}
+
+class SettingsPrefs(private val context: Context) {
+
+    // The Ask Chalky shortcuts inside the tabs; the icon in the top bar always stays.
+    val askChalky: Flow<Boolean> = context.settingsDataStore.data.map { it[Keys.ASK_CHALKY] ?: true }
+
+    suspend fun setAskChalky(show: Boolean) { context.settingsDataStore.edit { it[Keys.ASK_CHALKY] = show } }
+
+    // Cleared on this phone only.
+    // ponytail: old keys are never pruned; drop ones with no matching item if this grows.
+    val clearedReminders: Flow<Set<String>> =
+        context.settingsDataStore.data.map { it[Keys.CLEARED_REMINDERS] ?: emptySet() }
+
+    suspend fun clearReminders(keys: List<String>) {
+        context.settingsDataStore.edit { it[Keys.CLEARED_REMINDERS] = it[Keys.CLEARED_REMINDERS].orEmpty() + keys }
+    }
+
+    // "name" (default) | "mama" | "dad" | "custom"
+    val greetingChoice: Flow<String> = context.settingsDataStore.data.map { it[Keys.GREETING_CHOICE] ?: GREETING_NAME }
+
+    val greetingCustom: Flow<String> = context.settingsDataStore.data.map { it[Keys.GREETING_CUSTOM] ?: "" }
+
+    suspend fun setGreetingChoice(choice: String) {
+        context.settingsDataStore.edit { it[Keys.GREETING_CHOICE] = choice }
+    }
+
+    suspend fun setGreetingCustom(name: String) {
+        context.settingsDataStore.edit { it[Keys.GREETING_CUSTOM] = name.trim().take(30) }
+    }
+
+    val dinnerTime: Flow<Int> = context.settingsDataStore.data.map { it[Keys.DINNER_TIME] ?: DEFAULT_DINNER_TIME }
+
+    suspend fun setDinnerTime(minutes: Int) { context.settingsDataStore.edit { it[Keys.DINNER_TIME] = minutes } }
+
+    val appearance: Flow<AppearanceSettings> = context.settingsDataStore.data.map {
+        AppearanceSettings(
+            hueShift = it[Keys.HUE_SHIFT] ?: 0,
+            textScale = it[Keys.TEXT_SCALE] ?: 1f,
+            highContrast = it[Keys.HIGH_CONTRAST] ?: false,
+            largeTargets = it[Keys.LARGE_TARGETS] ?: false,
+            themeMode = it[Keys.THEME_MODE] ?: THEME_SYSTEM,
+        )
+    }
+
+    suspend fun setThemeMode(v: String) { context.settingsDataStore.edit { it[Keys.THEME_MODE] = v } }
+    suspend fun setHueShift(v: Int) { context.settingsDataStore.edit { it[Keys.HUE_SHIFT] = v } }
+    suspend fun setTextScale(v: Float) { context.settingsDataStore.edit { it[Keys.TEXT_SCALE] = v } }
+    suspend fun setHighContrast(v: Boolean) { context.settingsDataStore.edit { it[Keys.HIGH_CONTRAST] = v } }
+    suspend fun setLargeTargets(v: Boolean) { context.settingsDataStore.edit { it[Keys.LARGE_TARGETS] = v } }
+}

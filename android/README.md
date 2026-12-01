@@ -25,7 +25,7 @@ root with `docker compose up --build`, then launch the app. The login screen has
 
 ## Layout
 
-- `app/src/main/java/com/chalkboard/app/`
+- `app/src/main/java/org/greensidegaming/chalkboard/`
   - `ChalkboardApp`, `MainActivity` -- application and Compose entry point
   - `data/` -- Room database, repositories, Retrofit clients and sync, one package per feature
     (`auth`, `calendar`, `cookbook`, `mealplan`, `shopping`, `inbox`, `health`, `family`, `projects`, `chalky`,

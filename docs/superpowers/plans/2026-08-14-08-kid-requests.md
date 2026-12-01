@@ -7,8 +7,8 @@ from Plan 04 (04 is a prior wave, so `ui/inbox` is settled before this runs).
 grocery segment.
 **Owns exclusively:** `backend/internal/httpapi/requests_handler.go`,
 `backend/db/migrations/00NN_requests.sql`,
-`android/app/src/main/java/com/chalkboard/app/data/requests/**`,
-`android/app/src/main/java/com/chalkboard/app/ui/inbox/requests/**`.
+`android/app/src/main/java/org/greensidegaming/chalkboard/data/requests/**`,
+`android/app/src/main/java/org/greensidegaming/chalkboard/ui/inbox/requests/**`.
 
 ## Re-scope (2026-08-14, verified against code): CLIENT DONE, BACKEND GAP
 

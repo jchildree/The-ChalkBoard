@@ -1,0 +1,69 @@
+package org.greensidegaming.chalkboard
+
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import org.greensidegaming.chalkboard.ui.AppShell
+import org.greensidegaming.chalkboard.ui.auth.AuthNavHost
+import org.greensidegaming.chalkboard.ui.auth.AuthViewModel
+import org.greensidegaming.chalkboard.ui.theme.Appearance
+import org.greensidegaming.chalkboard.ui.theme.ChalkboardTheme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Health Connect opens the app to ask why it wants health data: show the privacy policy.
+        if (intent?.action == "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" ||
+            intent?.action == "android.intent.action.VIEW_PERMISSION_USAGE"
+        ) {
+            openPrivacyPolicy(this)
+            finish()
+            return
+        }
+        enableEdgeToEdge()
+        setContent {
+            val prefs = (application as ChalkboardApp).settingsPrefs
+            LaunchedEffect(Unit) { prefs.appearance.collect { Appearance.apply(it) } }
+            ChalkboardTheme {
+                // System bar icons follow the app's light or dark choice, not the phone's.
+                val dark = Appearance.dark
+                LaunchedEffect(dark) {
+                    val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                    enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                }
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    val authViewModel: AuthViewModel = viewModel(factory = AuthViewModel.Factory)
+                    val isLoggedIn by authViewModel.isLoggedIn.collectAsState()
+
+                    if (isLoggedIn) {
+                        AppShell(onLogout = { authViewModel.logout() })
+                    } else {
+                        AuthNavHost(
+                            viewModel = authViewModel,
+                            startDestination = inviteStartDestination(intent),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun inviteStartDestination(intent: Intent?): String {
+    val data = intent?.data ?: return "login"
+    if (data.scheme != "chalkboard" || data.host != "invite") return "login"
+    val code = data.getQueryParameter("code").orEmpty()
+    return "acceptInvite?code=${Uri.encode(code)}"
+}

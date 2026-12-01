@@ -82,7 +82,7 @@ final class SyncScheduler: ObservableObject {
 ```
 
 - [ ] `ios/Sync/BackgroundSync.swift` - register a `BGAppRefreshTask`
-  (`com.chalkboard.app.sync`) that calls `syncAll()`; schedule ~15 min. Guard on
+  (`org.greensidegaming.chalkboard.sync`) that calls `syncAll()`; schedule ~15 min. Guard on
   `isLoggedIn`.
 
 ### Task 4: Shared grocery items store

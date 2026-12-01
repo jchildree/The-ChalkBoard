@@ -1,6 +1,6 @@
 name: Chalkboard
 options:
-  bundleIdPrefix: com.chalkboard
+  bundleIdPrefix: org.greensidegaming
   deploymentTarget:
     iOS: "16.0"
 packages:
@@ -35,7 +35,7 @@ targets:
           - caveat.ttf
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.chalkboard.app
+        PRODUCT_BUNDLE_IDENTIFIER: org.greensidegaming.chalkboard
         TARGETED_DEVICE_FAMILY: 1
   ChalkboardTests:
     type: bundle.unit-test

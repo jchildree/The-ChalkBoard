@@ -25,7 +25,7 @@ naturally when the app is closed.
 ## Files to create
 
 ### `TimerExtractor.kt`
-`android/app/src/main/java/com/chalkboard/app/data/cookbook/TimerExtractor.kt`
+`android/app/src/main/java/org/greensidegaming/chalkboard/data/cookbook/TimerExtractor.kt`
 
 Pure function, no Android dependencies. Regex scans step text for duration
 patterns, returns ordered list of `StepTimer(label, seconds)`.
@@ -46,7 +46,7 @@ Label: 5-word window centered on match, stripped of leading/trailing punctuation
 If label is blank or matches only the duration itself, use `"Timer N"` (1-indexed).
 
 ### `CookTimerState.kt`
-`android/app/src/main/java/com/chalkboard/app/ui/cookbook/CookTimerState.kt`
+`android/app/src/main/java/org/greensidegaming/chalkboard/ui/cookbook/CookTimerState.kt`
 
 ```kotlin
 data class CookTimerState(
@@ -123,7 +123,7 @@ NotificationChannel("cook_timers", "Cooking Timers", NotificationManager.IMPORTA
 ## Test additions
 
 ### `TimerExtractorTest.kt`
-`android/app/src/test/java/com/chalkboard/app/data/cookbook/TimerExtractorTest.kt`
+`android/app/src/test/java/org/greensidegaming/chalkboard/data/cookbook/TimerExtractorTest.kt`
 
 Cases:
 - "Simmer for 10 minutes until reduced" -> `[StepTimer("Simmer for 10 minutes", 600)]`

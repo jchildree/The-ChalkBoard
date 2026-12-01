@@ -28,7 +28,7 @@ conflicts with Wave 2 plans.
 
 ### Task 1 - Create ChalkTopBar composable
 
-File: `android/app/src/main/java/com/chalkboard/app/ui/components/ChalkTopBar.kt`
+File: `android/app/src/main/java/org/greensidegaming/chalkboard/ui/components/ChalkTopBar.kt`
 
 ```kotlin
 @Composable
@@ -82,7 +82,7 @@ ChalkTopBar(
 )
 ```
 
-Import `com.chalkboard.app.ui.components.ChalkTopBar`.
+Import `org.greensidegaming.chalkboard.ui.components.ChalkTopBar`.
 
 Remove now-unused imports: `Icons.Filled.Settings`, `semantics`,
 `contentDescription`.

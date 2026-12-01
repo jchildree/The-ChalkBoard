@@ -17,10 +17,10 @@
   - Cookbook detail UI: structured ingredient/cookware/timer lists, a servings
     stepper that live-scales quantities, and a `cook_source` editor field.
 **Owns exclusively:**
-  `android/app/src/main/java/com/chalkboard/app/data/cookbook/**`,
-  `android/app/src/main/java/com/chalkboard/app/ui/cookbook/**`,
-  `android/app/src/main/java/com/chalkboard/app/data/ChalkboardDatabase.kt`,
-  `android/app/src/test/java/com/chalkboard/app/data/cookbook/**`
+  `android/app/src/main/java/org/greensidegaming/chalkboard/data/cookbook/**`,
+  `android/app/src/main/java/org/greensidegaming/chalkboard/ui/cookbook/**`,
+  `android/app/src/main/java/org/greensidegaming/chalkboard/data/ChalkboardDatabase.kt`,
+  `android/app/src/test/java/org/greensidegaming/chalkboard/data/cookbook/**`
 
 ## Cooklang syntax note (from Plan 15 execution)
 

@@ -16,10 +16,10 @@
     pantry-owned items shown struck-through.
   - Nav entry to the shopping screen.
 **Owns exclusively:**
-  `android/app/src/main/java/com/chalkboard/app/ui/shopping/**`,
-  `android/app/src/main/java/com/chalkboard/app/data/shopping/**`,
-  `android/app/src/main/java/com/chalkboard/app/data/remote/ChalkboardApi.kt`,
-  `android/app/src/test/java/com/chalkboard/app/data/shopping/**`
+  `android/app/src/main/java/org/greensidegaming/chalkboard/ui/shopping/**`,
+  `android/app/src/main/java/org/greensidegaming/chalkboard/data/shopping/**`,
+  `android/app/src/main/java/org/greensidegaming/chalkboard/data/remote/ChalkboardApi.kt`,
+  `android/app/src/test/java/org/greensidegaming/chalkboard/data/shopping/**`
 
 > Nav wiring: add the shopping route/entry through whatever nav registry is in
 > use. If that registry lives in `AppShell.kt` (owned historically by home

@@ -8,9 +8,9 @@
   entry-point in the Home top bar next to Settings; `ChalkboardTypography`
   with ExtraBold body/label weights; a nav-only lighter text style applied in
   `AppShell`.
-**Owns exclusively:** `android/app/src/main/java/com/chalkboard/app/ui/home/**`,
-  `android/app/src/main/java/com/chalkboard/app/ui/AppShell.kt`,
-  `android/app/src/main/java/com/chalkboard/app/ui/theme/Type.kt`
+**Owns exclusively:** `android/app/src/main/java/org/greensidegaming/chalkboard/ui/home/**`,
+  `android/app/src/main/java/org/greensidegaming/chalkboard/ui/AppShell.kt`,
+  `android/app/src/main/java/org/greensidegaming/chalkboard/ui/theme/Type.kt`
 
 ## Goal
 
