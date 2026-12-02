@@ -25,6 +25,7 @@ private object Keys {
     val THEME_MODE = stringPreferencesKey("theme_mode")
     val ASK_CHALKY = booleanPreferencesKey("ask_chalky")
     val DINNER_TIME = intPreferencesKey("dinner_time_minutes")
+    val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
     val CLEARED_REMINDERS = stringSetPreferencesKey("cleared_reminders")
 }
 
@@ -62,6 +63,10 @@ class SettingsPrefs(private val context: Context) {
     val askChalky: Flow<Boolean> = context.settingsDataStore.data.map { it[Keys.ASK_CHALKY] ?: true }
 
     suspend fun setAskChalky(show: Boolean) { context.settingsDataStore.edit { it[Keys.ASK_CHALKY] = show } }
+
+    val onboardingDone: Flow<Boolean> = context.settingsDataStore.data.map { it[Keys.ONBOARDING_DONE] ?: false }
+
+    suspend fun setOnboardingDone() { context.settingsDataStore.edit { it[Keys.ONBOARDING_DONE] = true } }
 
     // Cleared on this phone only.
     // ponytail: old keys are never pruned; drop ones with no matching item if this grows.

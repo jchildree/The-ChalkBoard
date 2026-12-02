@@ -58,4 +58,10 @@ interface CalendarEventDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(event: CalendarEvent)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(events: List<CalendarEvent>)
+
+    @Query("DELETE FROM calendar_events WHERE source = 'device' AND id NOT IN (:keep)")
+    suspend fun deleteDeviceExcept(keep: List<String>)
 }

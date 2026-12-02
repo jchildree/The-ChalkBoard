@@ -122,6 +122,8 @@ private class FakeCalendarDao(private val events: List<CalendarEvent>) : Calenda
     override suspend fun findById(id: String): CalendarEvent? = events.firstOrNull { it.id == id }
     override suspend fun getAll(): List<CalendarEvent> = events
     override suspend fun upsert(event: CalendarEvent) {}
+    override suspend fun upsertAll(events: List<CalendarEvent>) {}
+    override suspend fun deleteDeviceExcept(keep: List<String>) {}
 }
 
 private class FakeDinnerPinDao(private val recipeId: String?) : DinnerPinDao {

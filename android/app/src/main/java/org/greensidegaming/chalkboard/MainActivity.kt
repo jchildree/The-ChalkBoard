@@ -13,6 +13,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import org.greensidegaming.chalkboard.ui.onboarding.OnboardingScreen
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.greensidegaming.chalkboard.ui.AppShell
@@ -47,8 +50,17 @@ class MainActivity : ComponentActivity() {
                     val authViewModel: AuthViewModel = viewModel(factory = AuthViewModel.Factory)
                     val isLoggedIn by authViewModel.isLoggedIn.collectAsState()
 
+                    val onboardingDone by prefs.onboardingDone.collectAsState(initial = null)
+                    val scope = rememberCoroutineScope()
+                    LaunchedEffect(isLoggedIn, onboardingDone) {
+                        if (isLoggedIn && onboardingDone == true) (application as ChalkboardApp).deviceCalendar.refresh()
+                    }
                     if (isLoggedIn) {
-                        AppShell(onLogout = { authViewModel.logout() })
+                        when (onboardingDone) {
+                            null -> Unit
+                            false -> OnboardingScreen(onDone = { scope.launch { prefs.setOnboardingDone() } })
+                            true -> AppShell(onLogout = { authViewModel.logout() })
+                        }
                     } else {
                         AuthNavHost(
                             viewModel = authViewModel,
