@@ -93,7 +93,8 @@ fun LoginScreen(
             )
         }
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            LinkText("Have an invite code?", onGoToAcceptInvite)
             LinkText("Forgot password?", onForgotPassword)
         }
 
@@ -117,8 +118,6 @@ fun LoginScreen(
         SecondaryButton(text = "Create an account", onClick = onGoToSignup)
 
         Spacer(modifier = Modifier.height(4.dp))
-
-        LinkText("Have an invite code?", onGoToAcceptInvite)
 
         val context = LocalContext.current
         LinkText("Privacy policy", { openPrivacyPolicy(context) }, muted = true)
