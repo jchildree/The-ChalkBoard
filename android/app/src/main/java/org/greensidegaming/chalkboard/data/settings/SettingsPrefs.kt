@@ -25,6 +25,7 @@ private object Keys {
     val THEME_MODE = stringPreferencesKey("theme_mode")
     val ASK_CHALKY = booleanPreferencesKey("ask_chalky")
     val DINNER_TIME = intPreferencesKey("dinner_time_minutes")
+    val CLEARED_EVENTS = stringSetPreferencesKey("cleared_events")
     val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
     val CLEARED_REMINDERS = stringSetPreferencesKey("cleared_reminders")
 }
@@ -63,6 +64,13 @@ class SettingsPrefs(private val context: Context) {
     val askChalky: Flow<Boolean> = context.settingsDataStore.data.map { it[Keys.ASK_CHALKY] ?: true }
 
     suspend fun setAskChalky(show: Boolean) { context.settingsDataStore.edit { it[Keys.ASK_CHALKY] = show } }
+
+    // Imported calendar events hidden on this phone only; the phone's calendar is untouched.
+    val clearedEvents: Flow<Set<String>> = context.settingsDataStore.data.map { it[Keys.CLEARED_EVENTS] ?: emptySet() }
+
+    suspend fun clearEvent(id: String) {
+        context.settingsDataStore.edit { it[Keys.CLEARED_EVENTS] = it[Keys.CLEARED_EVENTS].orEmpty() + id }
+    }
 
     val onboardingDone: Flow<Boolean> = context.settingsDataStore.data.map { it[Keys.ONBOARDING_DONE] ?: false }
 

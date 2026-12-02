@@ -25,7 +25,7 @@ internal fun deviceEvent(eventId: Long, title: String?, begin: Long, end: Long):
 const val DEVICE_SOURCE = "device"
 
 /**
- * Copies the next year of events from the calendar app on this phone (Google Calendar or any other
+ * Copies events from today to a year ahead from the calendar app on this phone (Google Calendar or any other
  * app that syncs to it) into the local database. They stay on this phone: never uploaded, never edited.
  */
 class DeviceCalendarImporter(private val context: Context, private val dao: CalendarEventDao) {
@@ -35,8 +35,8 @@ class DeviceCalendarImporter(private val context: Context, private val dao: Cale
 
     suspend fun refresh() {
         if (!hasPermission()) return
-        val now = System.currentTimeMillis()
-        val events = withContext(Dispatchers.IO) { read(now - 30 * DAY_MS, now + 365 * DAY_MS) }
+        val today = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val events = withContext(Dispatchers.IO) { read(today, today + 365 * DAY_MS) }
         dao.upsertAll(events)
         // ponytail: one IN list; fine for a personal calendar, chunk it if a feed passes ~30k events.
         dao.deleteDeviceExcept(events.map { it.id })

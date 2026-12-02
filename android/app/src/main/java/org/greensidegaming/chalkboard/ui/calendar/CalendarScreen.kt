@@ -15,6 +15,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -228,8 +229,12 @@ fun CalendarScreen(
                 )
             }
 
+            val prefs = (LocalContext.current.applicationContext as org.greensidegaming.chalkboard.ChalkboardApp).settingsPrefs
+            val cleared by prefs.clearedEvents.collectAsState(initial = emptySet())
+            val clearScope = androidx.compose.runtime.rememberCoroutineScope()
             Agenda(
-                events = state.events,
+                events = state.events.filter { it.id !in cleared },
+                onClear = { id -> clearScope.launch { prefs.clearEvent(id) } },
                 meals = meals,
                 onOpen = { detailId = it },
                 onOpenMeal = { meal -> meal.recipeId?.let(onViewRecipe) ?: run { tab = 2 } },
@@ -420,6 +425,7 @@ private fun DayCell(
 @Composable
 private fun Agenda(
     events: List<CalendarEvent>,
+    onClear: (String) -> Unit,
     meals: List<PlannedMeal>,
     onOpen: (String) -> Unit,
     onOpenMeal: (PlannedMeal) -> Unit,
@@ -428,8 +434,21 @@ private fun Agenda(
     val tomorrow = today.plusDays(1)
     val grouped = events.sortedBy { it.startsAt }.groupBy { dateOf(it.startsAt) }
 
+    var pendingClear by remember { mutableStateOf<CalendarEvent?>(null) }
+    pendingClear?.let { target ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pendingClear = null },
+            title = { Text("Clear event?") },
+            text = { Text("\"${target.title}\" will be hidden here. It stays in your phone's calendar.") },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { onClear(target.id); pendingClear = null }) { Text("Clear") }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { pendingClear = null }) { Text("Cancel") } },
+        )
+    }
+
     val mealsByDay = meals.groupBy { it.date }
-    val days = (grouped.keys + mealsByDay.keys).sorted()
+    val days = (grouped.keys + mealsByDay.keys).filter { !it.isBefore(today) }.sorted()
 
     if (days.isEmpty()) {
         Surface(
@@ -464,10 +483,43 @@ private fun Agenda(
                 color = ChalkInk,
             )
             grouped[day].orEmpty().forEach { event ->
-                EventRow(event = event, onClick = { onOpen(event.id) })
+                if (event.source == "device") {
+                    ClearableEventRow(event = event, onOpen = onOpen, onClear = { pendingClear = event })
+                } else {
+                    EventRow(event = event, onClick = { onOpen(event.id) })
+                }
             }
             mealsByDay[day].orEmpty().forEach { meal -> MealRow(meal = meal, onClick = { onOpenMeal(meal) }) }
         }
+    }
+}
+
+@Composable
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+private fun ClearableEventRow(event: CalendarEvent, onOpen: (String) -> Unit, onClear: () -> Unit) {
+    val dismissState = androidx.compose.material3.rememberSwipeToDismissBoxState(
+        confirmValueChange = {
+            if (it == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) onClear()
+            false
+        },
+    )
+    androidx.compose.material3.SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(org.greensidegaming.chalkboard.ui.theme.ChalkErrorWash)
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Text("Clear", color = org.greensidegaming.chalkboard.ui.theme.ChalkError, fontWeight = FontWeight.Bold)
+            }
+        },
+    ) {
+        EventRow(event = event, onClick = { onOpen(event.id) })
     }
 }
 
