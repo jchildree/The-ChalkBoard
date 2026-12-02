@@ -89,6 +89,8 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)
     val entitlement by viewModel.entitlement.collectAsState()
     val subscribing by viewModel.subscribing.collectAsState()
+    val isAdmin by viewModel.isAdmin.collectAsState()
+    val billingMessage by viewModel.message.collectAsState()
     val greetingChoice by viewModel.greetingChoice.collectAsState()
     val greetingCustom by viewModel.greetingCustom.collectAsState()
     val appearance by viewModel.appearance.collectAsState()
@@ -132,14 +134,35 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         style = MaterialTheme.typography.labelSmall,
                         color = ChalkPurpleText,
                     )
-                    if (!entitlement.isActive) {
+                    if (entitlement.isActive) {
+                        ChalkChipButton(
+                            text = "Manage in Google Play",
+                            onClick = {
+                                context.startActivity(
+                                    android.content.Intent(
+                                        android.content.Intent.ACTION_VIEW,
+                                        android.net.Uri.parse("https://play.google.com/store/account/subscriptions?sku=plus&package=${context.packageName}"),
+                                    ),
+                                )
+                            },
+                        )
+                    } else if (isAdmin) {
                         Button(
-                            onClick = viewModel::subscribe,
+                            onClick = { (context as? android.app.Activity)?.let(viewModel::subscribe) },
                             enabled = !subscribing,
                             modifier = Modifier.heightIn(min = MinTapTarget),
                         ) {
                             Text(if (subscribing) "Working..." else "Subscribe")
                         }
+                    } else {
+                        Text(
+                            text = "A family admin can subscribe for everyone.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChalkPurpleText,
+                        )
+                    }
+                    billingMessage?.let {
+                        Text(text = it, style = MaterialTheme.typography.labelSmall, color = ChalkPurpleText)
                     }
                 }
             }

@@ -3,9 +3,9 @@ package org.greensidegaming.chalkboard
 // Features hidden for the first release because they cannot work yet. Turn one on only when
 // what it needs is in place.
 object LaunchFlags {
-    // Needs real Google Play Billing and server-side purchase checks: subscribing,
-    // Chalky's built-in chat and community recipes.
-    const val PLUS = false
+    // Needs the Play subscription "plus" and GOOGLE_PLAY_KEY_BASE64 on the server:
+    // subscribing, Chalky's built-in chat and community recipes.
+    const val PLUS = true
 
     // Needs ANTHROPIC_API_KEY on the server.
     const val RECEIPT_SCAN = false

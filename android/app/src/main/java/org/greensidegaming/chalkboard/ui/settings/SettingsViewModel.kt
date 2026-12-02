@@ -1,6 +1,7 @@
 package org.greensidegaming.chalkboard.ui.settings
 
 import org.greensidegaming.chalkboard.LaunchFlags
+import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -8,18 +9,25 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import org.greensidegaming.chalkboard.ChalkboardApp
 import org.greensidegaming.chalkboard.data.billing.EntitlementDto
+import org.greensidegaming.chalkboard.data.auth.AuthRepository
 import org.greensidegaming.chalkboard.data.billing.EntitlementRepository
+import org.greensidegaming.chalkboard.data.billing.PlayBilling
+import org.greensidegaming.chalkboard.data.billing.isActive
 import org.greensidegaming.chalkboard.data.settings.AppearanceSettings
 import org.greensidegaming.chalkboard.data.settings.SettingsPrefs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class SettingsViewModel(
     private val entitlementRepository: EntitlementRepository,
+    private val billing: PlayBilling,
+    authRepository: AuthRepository,
     private val settingsPrefs: SettingsPrefs,
 ) : ViewModel() {
 
@@ -29,18 +37,38 @@ class SettingsViewModel(
     private val _subscribing = MutableStateFlow(false)
     val subscribing: StateFlow<Boolean> = _subscribing.asStateFlow()
 
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message.asStateFlow()
+
+    val isAdmin: StateFlow<Boolean> = authRepository.role.map { it == "admin" }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = false,
+    )
+
     init {
-        if (LaunchFlags.PLUS) viewModelScope.launch { _entitlement.value = entitlementRepository.get() }
+        if (LaunchFlags.PLUS) {
+            viewModelScope.launch {
+                _entitlement.value = entitlementRepository.get()
+                val token = billing.existingToken()
+                if (!_entitlement.value.isActive && token != null && authRepository.role.first() == "admin") confirm(token)
+            }
+            viewModelScope.launch { billing.purchases.collect { confirm(it) } }
+        }
     }
 
-    fun subscribe() {
+    private suspend fun confirm(token: String) {
+        val ent = entitlementRepository.subscribe(token)
+        _entitlement.value = ent
+        _message.value = if (ent.isActive) null else "We could not confirm your purchase yet. Reopen Settings to try again."
+    }
+
+    fun subscribe(activity: Activity) {
         if (_subscribing.value) return
         viewModelScope.launch {
             _subscribing.value = true
             try {
-                // ponytail: placeholder token; a real Play Billing purchase supplies
-                // the actual token on-device. Backend verify is a stub for now.
-                _entitlement.value = entitlementRepository.subscribe("plus", "stub-purchase-token")
+                _message.value = billing.launch(activity)
             } finally {
                 _subscribing.value = false
             }
@@ -93,7 +121,7 @@ class SettingsViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as ChalkboardApp
-                SettingsViewModel(app.entitlementRepository, app.settingsPrefs)
+                SettingsViewModel(app.entitlementRepository, app.playBilling, app.authRepository, app.settingsPrefs)
             }
         }
     }

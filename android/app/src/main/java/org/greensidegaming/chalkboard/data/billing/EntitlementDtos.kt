@@ -8,11 +8,11 @@ data class EntitlementDto(
     @SerialName("plan") val plan: String,
     @SerialName("status") val status: String,
     @SerialName("updated_ts") val updatedTs: Long = 0,
+    @SerialName("expires_ts") val expiresTs: Long = 0,
 )
 
 @Serializable
 data class VerifyPurchaseRequest(
-    @SerialName("plan") val plan: String,
     @SerialName("purchase_token") val purchaseToken: String,
 )
 

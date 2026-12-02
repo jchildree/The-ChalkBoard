@@ -48,6 +48,7 @@ class ChalkboardApp : Application() {
     val pricingRepository: PricingRepository by lazy { PricingRepository(api) }
     val familyRepository: org.greensidegaming.chalkboard.data.family.FamilyRepository by lazy { org.greensidegaming.chalkboard.data.family.FamilyRepository(api) }
     val entitlementRepository: EntitlementRepository by lazy { EntitlementRepository(api) }
+    val playBilling: org.greensidegaming.chalkboard.data.billing.PlayBilling by lazy { org.greensidegaming.chalkboard.data.billing.PlayBilling(this) }
     val settingsPrefs: SettingsPrefs by lazy { SettingsPrefs(this) }
     val mealPlanRepository: MealPlanRepository by lazy {
         MealPlanRepository(

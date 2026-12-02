@@ -98,7 +98,8 @@ class ChalkyViewModel(
                 }
                 val response = api.chalkyChat(ChalkyChatRequest(context = context, messages = history))
                 val body = response.body()
-                if (response.code() == 403) {
+                // 403 = not Plus. 404 = server has no Chalky route (no ANTHROPIC_API_KEY); fall back to Gemini.
+                if (response.code() == 403 || response.code() == 404) {
                     _isPlus.value = false
                 } else if (response.isSuccessful && body != null) {
                     appendChalky(body.reply)

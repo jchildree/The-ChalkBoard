@@ -44,7 +44,7 @@ func TestIntegrationLibraryBrowseCloneAndDedup(t *testing.T) {
 	h := integrationServer(t)
 	token := signupToken(t, h, "Library House")
 	if c, _, _ := do(t, h, http.MethodPost, "/v1/entitlement/verify", token,
-		map[string]string{"plan": "plus", "purchase_token": "tok"}); c != http.StatusOK {
+		map[string]string{"purchase_token": newUUID(t)}); c != http.StatusOK {
 		t.Fatalf("verify = %d", c)
 	}
 

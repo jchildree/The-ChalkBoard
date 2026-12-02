@@ -97,6 +97,7 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
+    implementation(libs.play.billing)
     implementation(libs.retrofit)
     implementation(libs.okhttp)
     implementation(libs.coil.compose)

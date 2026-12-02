@@ -45,15 +45,15 @@ one.
 
 ## Phase 0: Plus must work first
 
-- [ ] Google Play Billing in the app: `BillingClient`, subscription product
+- [x] Google Play Billing in the app: `BillingClient`, subscription product
   `plus` with monthly and yearly base plans, acknowledge, restore on launch.
-- [ ] Backend `verify`: call the Google Play Developer API with the token,
+- [x] Backend `verify`: call the Google Play Developer API with the token,
   store expiry, reject invalid tokens. Service account key goes in the Pi
   `.env`, never in git.
-- [ ] Renewals and cancellations: Real-time developer notifications to a new
-  endpoint, or a nightly re-check of active tokens.
-- [ ] Remove the stub token. Turn on `LaunchFlags.PLUS`.
-- [ ] Tests: expired token returns inactive; bad token returns 4xx; free
+- [x] Renewals and cancellations: the server re-checks Google Play when a
+  stored subscription passes its expiry. No webhook.
+- [x] Remove the stub token. Turn on `LaunchFlags.PLUS`.
+- [x] Tests: expired token returns inactive; bad token returns 4xx; free
   household gets plan "free".
 
 ## Phase 1: ad gate and SDK

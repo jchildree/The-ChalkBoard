@@ -2,17 +2,23 @@ package entitlement
 
 import (
 	"context"
+	"errors"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/chalkboard/api/internal/db"
 )
 
+var ErrTokenInUse = errors.New("purchase token belongs to another household")
+
 type Entitlement struct {
 	Plan      string `json:"plan"`
 	Status    string `json:"status"`
 	UpdatedTs int64  `json:"updated_ts"`
+	ExpiresTs int64  `json:"expires_ts"`
+	Token     string `json:"-"`
 }
 
 type Store struct {
@@ -24,23 +30,25 @@ func NewStore(pool *pgxpool.Pool) *Store {
 }
 
 const selectEntitlement = `
-SELECT plan, status, updated_ts FROM entitlement WHERE household_id = $1`
+SELECT plan, status, updated_ts, expires_ts, COALESCE(purchase_token, '')
+FROM entitlement WHERE household_id = $1`
 
 const upsertEntitlement = `
-INSERT INTO entitlement (household_id, plan, status, updated_ts)
-VALUES ($1, $2, $3, $4)
+INSERT INTO entitlement (household_id, plan, status, updated_ts, expires_ts, purchase_token)
+VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''))
 ON CONFLICT (household_id) DO UPDATE SET
     plan = EXCLUDED.plan,
     status = EXCLUDED.status,
-    updated_ts = EXCLUDED.updated_ts
-RETURNING plan, status, updated_ts`
+    updated_ts = EXCLUDED.updated_ts,
+    expires_ts = EXCLUDED.expires_ts,
+    purchase_token = EXCLUDED.purchase_token`
 
 func (s *Store) Get(ctx context.Context, householdID string) (Entitlement, error) {
 	ent := Entitlement{Plan: "free", Status: "inactive"}
 	err := db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
 		row := tx.QueryRow(ctx, selectEntitlement, householdID)
 		e := Entitlement{}
-		if scanErr := row.Scan(&e.Plan, &e.Status, &e.UpdatedTs); scanErr != nil {
+		if scanErr := row.Scan(&e.Plan, &e.Status, &e.UpdatedTs, &e.ExpiresTs, &e.Token); scanErr != nil {
 			if scanErr == pgx.ErrNoRows {
 				return nil
 			}
@@ -55,15 +63,17 @@ func (s *Store) Get(ctx context.Context, householdID string) (Entitlement, error
 	return ent, nil
 }
 
-func (s *Store) Set(ctx context.Context, householdID, plan, status string, updatedTs int64) (Entitlement, error) {
-	var ent Entitlement
+func (s *Store) Set(ctx context.Context, householdID string, e Entitlement) (Entitlement, error) {
 	err := db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, upsertEntitlement, householdID, plan, status, updatedTs).Scan(
-			&ent.Plan, &ent.Status, &ent.UpdatedTs,
-		)
+		_, execErr := tx.Exec(ctx, upsertEntitlement, householdID, e.Plan, e.Status, e.UpdatedTs, e.ExpiresTs, e.Token)
+		return execErr
 	})
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		return Entitlement{}, ErrTokenInUse
+	}
 	if err != nil {
 		return Entitlement{}, err
 	}
-	return ent, nil
+	return e, nil
 }

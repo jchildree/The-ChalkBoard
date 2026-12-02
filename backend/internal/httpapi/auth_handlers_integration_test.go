@@ -9,11 +9,13 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/chalkboard/api/internal/auth"
 	"github.com/chalkboard/api/internal/db"
+	"github.com/chalkboard/api/internal/entitlement"
 	"github.com/chalkboard/api/internal/syncengine"
 )
 
@@ -36,7 +38,17 @@ func integrationServerWith(t *testing.T, configure func(*Server, *pgxpool.Pool) 
 		t.Fatalf("NewPool: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	return configure(NewServer(pool, auth.NewStore(pool), syncengine.NewStore(pool)), pool).Router()
+	return configure(NewServer(pool, auth.NewStore(pool), syncengine.NewStore(pool)).WithPlayVerifier(fakePlay), pool).Router()
+}
+
+func fakePlay(_ context.Context, token string) (entitlement.Purchase, error) {
+	switch token {
+	case "bogus":
+		return entitlement.Purchase{}, entitlement.ErrInvalid
+	case "lapsed":
+		return entitlement.Purchase{ExpiresMs: time.Now().Add(-time.Hour).UnixMilli()}, nil
+	}
+	return entitlement.Purchase{Entitled: true, ExpiresMs: time.Now().Add(time.Hour).UnixMilli()}, nil
 }
 
 func uniqueEmail(prefix string) string {

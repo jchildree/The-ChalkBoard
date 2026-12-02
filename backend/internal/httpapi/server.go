@@ -56,6 +56,7 @@ type Server struct {
 	health      *health.Store
 	healthLogs  *healthlogs.Store
 	entitlement *entitlement.Store
+	playVerify  entitlement.Verifier
 	pricing     *pricing.Store
 	google      GoogleDeps
 	chalky      *chalky.Client
