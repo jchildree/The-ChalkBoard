@@ -268,7 +268,7 @@ private fun PantryRow(item: PantryItemEntity, priceLabel: String?, onChange: (In
 }
 
 @Composable
-private fun StaplesDialog(staples: List<Staple>, onDismiss: () -> Unit, onAdd: (List<Staple>) -> Unit) {
+internal fun StaplesDialog(staples: List<Staple>, onDismiss: () -> Unit, onAdd: (List<Staple>) -> Unit) {
     var picked by rememberSaveable { mutableStateOf(listOf<String>()) }
     // A sync can add a ticked staple while the dialog is open.
     val chosen = staples.filter { it.name in picked }

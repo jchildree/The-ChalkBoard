@@ -72,37 +72,6 @@ class ProjectsViewModel(
                 syncRepository.updateProjectSupplyItem(supply.copy(groceryItemId = newId))
             }
         }
-        viewModelScope.launch {
-            if (syncRepository.projects.first().isNotEmpty()) return@launch
-            val projectId = syncRepository.createProject(
-                name = "Backyard remodel",
-                budgetSpentCents = 240_000,
-                budgetTotalCents = 400_000,
-            )
-            syncRepository.createProjectStep(projectId, "Get 3 paver quotes", "Dan - 2 of 3 in", done = true, orderIdx = 0)
-            syncRepository.createProjectStep(projectId, "Order pavers", "Home Depot", done = true, orderIdx = 1)
-            syncRepository.createProjectStep(projectId, "Rent the plate compactor", "this weekend", orderIdx = 2)
-            syncRepository.createProjectStep(projectId, "Lay the patio base", "Dan + Noah - Saturday", orderIdx = 3)
-            syncRepository.createProjectStep(projectId, "Plant the border beds", "Christina + Addison", orderIdx = 4)
-            syncRepository.createProjectSupplyItem(projectId, "Pavers", quantity = 200)
-            syncRepository.createProjectSupplyItem(projectId, "Paver base gravel", quantity = 10)
-            syncRepository.createProjectSupplyItem(projectId, "Landscape edging", quantity = 6)
-
-            val vacationId = syncRepository.createProject(
-                name = "Smoky Mountains trip",
-                budgetSpentCents = 60_000,
-                budgetTotalCents = 150_000,
-                kind = "vacation",
-                startDate = "2026-08-03",
-                endDate = "2026-08-10",
-            )
-            syncRepository.createProjectStep(vacationId, "Drive to the cabin", "Fri afternoon", orderIdx = 0)
-            syncRepository.createProjectStep(vacationId, "Hike Laurel Falls", "Saturday", orderIdx = 1)
-            syncRepository.createProjectStep(vacationId, "Gatlinburg day", "Sunday", orderIdx = 2)
-            syncRepository.createProjectSupplyItem(vacationId, "Sunscreen", quantity = 2)
-            syncRepository.createProjectSupplyItem(vacationId, "Hiking boots", quantity = 4)
-            syncRepository.createProjectSupplyItem(vacationId, "Trail snacks", quantity = 12)
-        }
     }
 
     fun toggleArchivedView() {

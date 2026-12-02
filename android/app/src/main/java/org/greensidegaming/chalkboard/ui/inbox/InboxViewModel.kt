@@ -21,6 +21,7 @@ import org.greensidegaming.chalkboard.data.inbox.ocr.restockPantry
 import org.greensidegaming.chalkboard.data.pricing.PricingRepository
 import org.greensidegaming.chalkboard.data.shopping.ShoppingListRepository
 import org.greensidegaming.chalkboard.data.sync.SyncRepository
+import org.greensidegaming.chalkboard.ui.projects.ProjectsViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +36,7 @@ data class InboxUiState(
     val pantry: List<PantryItemEntity> = emptyList(),
     val drafts: List<PaperEntity> = emptyList(),
     val requests: List<RequestEntity> = emptyList(),
+    val projectNames: List<String> = emptyList(),
 )
 
 class InboxViewModel(
@@ -65,8 +67,14 @@ class InboxViewModel(
         pantryDao.observeAll(),
         paperDao.observeByStatus(PaperStatus.DRAFT),
         requestDao.observeByStatus(RequestStatus.PENDING),
-    ) { pantry, drafts, requests ->
-        InboxUiState(pantry = pantry, drafts = drafts, requests = requests)
+        syncRepository.projects,
+    ) { pantry, drafts, requests, projects ->
+        InboxUiState(
+            pantry = pantry,
+            drafts = drafts,
+            requests = requests,
+            projectNames = projects.filter { it.status != ProjectsViewModel.STATUS_ARCHIVED }.map { it.name },
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),

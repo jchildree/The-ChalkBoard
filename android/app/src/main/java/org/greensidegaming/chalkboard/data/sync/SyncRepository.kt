@@ -314,21 +314,21 @@ class SyncRepository(
 
     suspend fun updateCalendarEvent(event: CalendarEvent) {
         val current = calendarDao.findById(event.id) ?: return
-        if (current.source == "google") return
+        if (current.source != "native") return
         calendarDao.upsert(event)
         markCalendarPending(event)
     }
 
     suspend fun deleteCalendarEvent(id: String) {
         val current = calendarDao.findById(id) ?: return
-        if (current.source == "google") return
+        if (current.source != "native") return
         val updated = current.copy(deleted = true, deletedTs = now())
         calendarDao.upsert(updated)
         markCalendarPending(updated)
     }
 
     private suspend fun markCalendarPending(event: CalendarEvent) {
-        if (event.source == "google") return
+        if (event.source != "native") return
         calendarPendingDao.enqueue(CalendarPendingMutationEntity(event.id))
         onLocalMutation()
     }
@@ -336,7 +336,7 @@ class SyncRepository(
     suspend fun syncCalendar(): Boolean {
         val pendingIds = calendarPendingDao.pendingIds()
         val mutations = pendingIds.mapNotNull { id ->
-            calendarDao.findById(id)?.takeIf { it.source != "google" }?.toDto()
+            calendarDao.findById(id)?.takeIf { it.source == "native" }?.toDto()
         }
         val since = calendarSyncStateDao.cursor() ?: 0L
 

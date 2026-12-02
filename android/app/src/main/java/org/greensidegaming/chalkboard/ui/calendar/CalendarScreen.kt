@@ -622,7 +622,7 @@ private fun AppointmentDetail(
             DetailField("Driver", event.driver)
             DetailField("Prep notes", event.prepNotes)
         }
-        if (event.source != "google") {
+        if (event.source == "native") {
             LinkedDocuments(
                 linkedIds = parseDocumentIds(event.documentIds),
                 documents = documents,

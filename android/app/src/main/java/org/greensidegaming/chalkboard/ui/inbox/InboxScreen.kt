@@ -165,7 +165,7 @@ fun InboxScreen(
             onLogout = onLogout,
         )
 
-        ProjectCard(onClick = onOpenProjects)
+        ProjectCard(state.projectNames, onClick = onOpenProjects)
 
         if (askChalky) ChalkyCard(onClick = onOpenChalky)
 
@@ -244,15 +244,21 @@ private fun ShoppingCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ProjectCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ProjectCard(names: List<String>, onClick: () -> Unit, modifier: Modifier = Modifier) {
     ArtCard(
-        title = "FAMILY PROJECT",
-        headline = "Backyard remodel",
-        hint = "Tap to open steps, supplies, and budget",
+        title = "FAMILY PROJECTS",
+        headline = projectHeadline(names),
+        hint = if (names.isEmpty()) "Tap to start one" else "Tap to open steps, supplies, and budget",
         art = R.drawable.card_art_project,
         onClick = onClick,
         modifier = modifier,
     )
+}
+
+internal fun projectHeadline(names: List<String>): String = when {
+    names.isEmpty() -> "Plan a project or trip"
+    names.size <= 2 -> names.joinToString(", ")
+    else -> names.take(2).joinToString(", ") + " +${names.size - 2} more"
 }
 
 @Composable
