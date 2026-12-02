@@ -102,8 +102,8 @@ class HealthViewModel(
     )
 
     init {
-        available.value = healthConnect.isAvailable()
-        viewModelScope.launch { granted.value = healthConnect.hasPermissions() }
+        // Reads today's steps when access was already given, for example in first-login setup.
+        refreshSteps()
     }
 
     fun addWorkout(name: String, minutes: Int, notes: String) {
