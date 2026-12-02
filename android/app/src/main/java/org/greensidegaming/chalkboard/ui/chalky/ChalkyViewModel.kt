@@ -27,6 +27,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+// 403 = not Plus. 404 = server has no Chalky route (no ANTHROPIC_API_KEY); both fall back to Gemini.
+internal fun chalkyLocked(httpCode: Int): Boolean = httpCode == 403 || httpCode == 404
+
 data class ChatMessage(
     val fromUser: Boolean,
     val text: String,
@@ -98,8 +101,7 @@ class ChalkyViewModel(
                 }
                 val response = api.chalkyChat(ChalkyChatRequest(context = context, messages = history))
                 val body = response.body()
-                // 403 = not Plus. 404 = server has no Chalky route (no ANTHROPIC_API_KEY); fall back to Gemini.
-                if (response.code() == 403 || response.code() == 404) {
+                if (chalkyLocked(response.code())) {
                     _isPlus.value = false
                 } else if (response.isSuccessful && body != null) {
                     appendChalky(body.reply)
