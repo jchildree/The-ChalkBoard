@@ -16,12 +16,12 @@ func TestIntegrationPublishRequiresEditsToBuiltin(t *testing.T) {
 		t.Fatalf("verify = %d", c)
 	}
 
-	_, _, raw := do(t, h, http.MethodGet, "/v1/recipes/community?q=carbonara", token, nil)
+	_, _, raw := do(t, h, http.MethodGet, "/v1/recipes/community?q=creamy+mushroom", token, nil)
 	var list struct {
 		Recipes []recipes.Recipe `json:"recipes"`
 	}
 	if err := json.Unmarshal([]byte(raw), &list); err != nil || len(list.Recipes) == 0 {
-		t.Fatalf("library search = %s (err %v), want the carbonara seed", raw, err)
+		t.Fatalf("library search = %s (err %v), want the mushroom soup seed", raw, err)
 	}
 
 	code, _, cloneRaw := do(t, h, http.MethodPost, "/v1/recipes/community/"+list.Recipes[0].ID+"/clone", token, nil)
