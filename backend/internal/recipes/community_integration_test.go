@@ -29,12 +29,12 @@ func TestIntegrationListCommunitySeeds(t *testing.T) {
 	const householdID = "00000000-0000-0000-0000-00000000c0de"
 	store := NewStore(pool)
 
-	list, _, err := store.ListCommunity(ctx, householdID, "carbonara", "", "", "", "", 20)
+	list, _, err := store.ListCommunity(ctx, householdID, "creamy mushroom", "", "", "", "", 20)
 	if err != nil {
 		t.Fatalf("ListCommunity: %v", err)
 	}
 	if len(list) == 0 {
-		t.Fatal("expected the seeded carbonara recipe in the community list")
+		t.Fatal("expected the seeded mushroom soup recipe in the community list")
 	}
 
 	firstPage, cursor, err := store.ListCommunity(ctx, householdID, "", "", "", "", "", 2)
