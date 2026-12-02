@@ -2,7 +2,14 @@ package org.greensidegaming.chalkboard.ui.auth
 
 import androidx.compose.ui.platform.LocalContext
 import org.greensidegaming.chalkboard.openPrivacyPolicy
-import org.greensidegaming.chalkboard.ui.components.ChalkTextButton
+import org.greensidegaming.chalkboard.ui.components.SecondaryButton
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,14 +55,14 @@ fun LoginScreen(
             painter = painterResource(R.drawable.chalky_login),
             contentDescription = "Chalky waving a piece of chalk",
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(20.dp)),
+            modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(20.dp)),
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(text = "Welcome back", style = MaterialTheme.typography.headlineMedium)
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         ChalkTextField(
             value = email,
@@ -87,7 +93,11 @@ fun LoginScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            LinkText("Forgot password?", onForgotPassword)
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
 
         PrimaryButton(
             text = "Log in",
@@ -102,53 +112,36 @@ fun LoginScreen(
             },
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
-        ChalkTextButton(
-            onClick = onForgotPassword,
-            modifier = Modifier.heightIn(min = MinTapTarget),
-        ) {
-            Text("Forgot password?")
-        }
+        SecondaryButton(text = "Create an account", onClick = onGoToSignup)
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
-        ChalkTextButton(
-            onClick = onGoToSignup,
-            modifier = Modifier.heightIn(min = MinTapTarget),
-        ) {
-            Text("Create an account")
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        ChalkTextButton(
-            onClick = onGoToAcceptInvite,
-            modifier = Modifier.heightIn(min = MinTapTarget),
-        ) {
-            Text("Have an invite? Enter code")
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
+        LinkText("Have an invite code?", onGoToAcceptInvite)
 
         val context = LocalContext.current
-        ChalkTextButton(
-            onClick = { openPrivacyPolicy(context) },
-            modifier = Modifier.heightIn(min = MinTapTarget),
-        ) {
-            Text("Privacy policy")
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
+        LinkText("Privacy policy", { openPrivacyPolicy(context) }, muted = true)
 
         if (BuildConfig.DEBUG) {
-            ChalkTextButton(
-                onClick = onDevLogin,
-                enabled = !state.loading,
-                modifier = Modifier.heightIn(min = MinTapTarget),
-            ) {
-                Text("Dev admin login")
-            }
+            LinkText("Dev admin login", onDevLogin, muted = true)
         }
+    }
+}
+
+@Composable
+private fun LinkText(text: String, onClick: () -> Unit, muted: Boolean = false) {
+    Box(
+        modifier = Modifier
+            .heightIn(min = MinTapTarget)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+        )
     }
 }
