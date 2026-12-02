@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"log"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"github.com/chalkboard/api/internal/chalky"
 	"github.com/chalkboard/api/internal/config"
 	"github.com/chalkboard/api/internal/db"
+	"github.com/chalkboard/api/internal/entitlement"
 	"github.com/chalkboard/api/internal/google"
 	"github.com/chalkboard/api/internal/httpapi"
 	"github.com/chalkboard/api/internal/inbox"
@@ -93,6 +95,19 @@ func run() error {
 		apiServer.WithInboxOCR(inbox.NewExtractor(cfg.AnthropicApiKey))
 		apiServer.WithOCRQuota(inbox.NewQuota(pool, cfg.OCRDailyLimit, cfg.OCRWeeklyLimit))
 		log.Printf("chalky assistant + inbox OCR enabled")
+	}
+
+	if cfg.GooglePlayKeyBase64 != "" {
+		keyJSON, err := base64.StdEncoding.DecodeString(cfg.GooglePlayKeyBase64)
+		if err != nil {
+			return errors.New("GOOGLE_PLAY_KEY_BASE64 is not valid base64")
+		}
+		verify, err := entitlement.NewPlayVerifier(ctx, keyJSON, cfg.PlayPackage)
+		if err != nil {
+			return err
+		}
+		apiServer.WithPlayVerifier(verify)
+		log.Printf("google play purchase checks enabled for %s", cfg.PlayPackage)
 	}
 
 	srv := &http.Server{

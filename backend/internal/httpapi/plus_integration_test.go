@@ -33,7 +33,7 @@ func TestIntegrationChalkyPlusPassesGate(t *testing.T) {
 	token := signupToken(t, h, "Plus Chalky House")
 
 	code, _, _ := do(t, h, http.MethodPost, "/v1/entitlement/verify", token,
-		map[string]string{"plan": "plus", "purchase_token": "tok"})
+		map[string]string{"purchase_token": newUUID(t)})
 	if code != http.StatusOK {
 		t.Fatalf("verify status = %d, want 200", code)
 	}

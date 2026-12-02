@@ -9,7 +9,7 @@ import (
 
 // isPlus reports whether the household has an active Plus plan.
 func (s *Server) isPlus(r *http.Request, p auth.Principal) (bool, error) {
-	ent, err := s.entitlement.Get(r.Context(), p.HouseholdID)
+	ent, err := s.currentEntitlement(r.Context(), p.HouseholdID)
 	if err != nil {
 		return false, err
 	}

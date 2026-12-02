@@ -164,6 +164,31 @@ rm -r /tmp/restoretest
 
 `deploy/RESTORE.md` covers restoring into production.
 
+## 6. Chalkboard Plus purchases
+
+The server grants Plus only after Google Play confirms a subscription. Without
+the key below, buying fails safely and nobody gets Plus.
+
+1. Play Console, Monetize, Subscriptions: create a subscription with product ID
+   `plus` and at least one base plan (monthly, yearly or both). Activate it.
+2. Google Cloud Console: create a project, enable the **Google Play Android
+   Developer API**, create a service account and download its JSON key.
+3. Play Console, Users and permissions: invite the service account's email with
+   "View financial data" and "Manage orders and subscriptions".
+4. On the Pi, put the key into `.env` as one line and restart the API:
+
+```bash
+echo "GOOGLE_PLAY_KEY_BASE64=$(base64 -w0 ~/play-key.json)" >> ~/The-ChalkBoard/.env
+rm ~/play-key.json
+cd ~/The-ChalkBoard && docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+```
+
+5. Play Console, Setup, License testing: add tester Gmail addresses. They can
+   subscribe without being charged. Check the API log for "google play purchase
+   checks enabled".
+
+Access can lag Google by a few minutes after step 3.
+
 ## Limits
 
 The Pi is a single machine on one home connection. A power cut or ISP outage

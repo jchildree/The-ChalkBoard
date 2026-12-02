@@ -21,6 +21,9 @@ type Config struct {
 
 	AnthropicApiKey string
 
+	GooglePlayKeyBase64 string
+	PlayPackage         string
+
 	SMTPHost     string
 	SMTPPort     string
 	SMTPUser     string
@@ -45,6 +48,9 @@ func Load() (Config, error) {
 		GoogleTokenKey:     os.Getenv("GOOGLE_TOKEN_KEY"),
 
 		AnthropicApiKey: os.Getenv("ANTHROPIC_API_KEY"),
+
+		GooglePlayKeyBase64: os.Getenv("GOOGLE_PLAY_KEY_BASE64"),
+		PlayPackage:         getenv("PLAY_PACKAGE", "org.greensidegaming.chalkboard"),
 
 		SMTPHost:     os.Getenv("SMTP_HOST"),
 		SMTPPort:     getenv("SMTP_PORT", "587"),
