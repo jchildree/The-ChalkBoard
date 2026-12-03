@@ -31,7 +31,8 @@ android {
         versionName = releaseSetting("CHALKBOARD_VERSION_NAME") ?: "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Real AdMob ids (public; they ship in the app). Debug builds override these with Google's test ids.
+        // Real AdMob ids (public; they ship in the app). Debug builds keep the real app id, so the consent
+        // messages load, but override the ad units with Google's test units, which only serve test ads.
         manifestPlaceholders["admobAppId"] = "ca-app-pub-2661884248650068~9254330918"
         buildConfigField("String", "AD_APP_OPEN", "\"ca-app-pub-2661884248650068/4149555920\"")
         buildConfigField("String", "AD_INTERSTITIAL", "\"ca-app-pub-2661884248650068/8467862854\"")
@@ -54,7 +55,6 @@ android {
             // 10.0.2.2 only works in the emulator; phones need CHALKBOARD_DEBUG_API_URL.
             val debugApiUrl = releaseSetting("CHALKBOARD_DEBUG_API_URL") ?: "http://10.0.2.2:8080/"
             buildConfigField("String", "API_BASE_URL", "\"$debugApiUrl\"")
-            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
             buildConfigField("String", "AD_APP_OPEN", "\"ca-app-pub-3940256099942544/9257395921\"")
             buildConfigField("String", "AD_INTERSTITIAL", "\"ca-app-pub-3940256099942544/1033173712\"")
             buildConfigField("String", "AD_NATIVE", "\"ca-app-pub-3940256099942544/2247696110\"")
