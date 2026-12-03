@@ -57,6 +57,14 @@ class PlayBilling(context: Context) {
             .firstOrNull { it.purchaseState == Purchase.PurchaseState.PURCHASED }?.purchaseToken
     }
 
+    /** True when this phone's Google account bought Plus and then turned off renewal. */
+    suspend fun isCancelled(): Boolean {
+        if (!ready()) return false
+        val params = QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build()
+        return client.queryPurchasesAsync(params).purchasesList
+            .any { it.purchaseState == Purchase.PurchaseState.PURCHASED && !it.isAutoRenewing }
+    }
+
     /** Opens Google's purchase sheet. Returns a message for the user when it cannot. */
     suspend fun launch(activity: Activity): String? {
         if (!ready()) return "Google Play is not available on this phone."

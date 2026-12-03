@@ -34,6 +34,9 @@ class SettingsViewModel(
     private val _entitlement = MutableStateFlow(EntitlementDto(plan = "free", status = "inactive"))
     val entitlement: StateFlow<EntitlementDto> = _entitlement.asStateFlow()
 
+    private val _cancelled = MutableStateFlow(false)
+    val cancelled: StateFlow<Boolean> = _cancelled.asStateFlow()
+
     private val _subscribing = MutableStateFlow(false)
     val subscribing: StateFlow<Boolean> = _subscribing.asStateFlow()
 
@@ -50,6 +53,7 @@ class SettingsViewModel(
         if (LaunchFlags.PLUS) {
             viewModelScope.launch {
                 _entitlement.value = entitlementRepository.get()
+                _cancelled.value = _entitlement.value.isActive && billing.isCancelled()
                 val token = billing.existingToken()
                 if (!_entitlement.value.isActive && token != null && authRepository.role.first() == "admin") confirm(token)
             }

@@ -91,6 +91,7 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val subscribing by viewModel.subscribing.collectAsState()
     val isAdmin by viewModel.isAdmin.collectAsState()
     val billingMessage by viewModel.message.collectAsState()
+    val cancelled by viewModel.cancelled.collectAsState()
     val greetingChoice by viewModel.greetingChoice.collectAsState()
     val greetingCustom by viewModel.greetingCustom.collectAsState()
     val appearance by viewModel.appearance.collectAsState()
@@ -121,13 +122,17 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             Card {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = if (entitlement.isActive) "Plus is active" else "Free plan",
+                        text = when {
+                            cancelled -> "Plus is cancelled"
+                            entitlement.isActive -> "Plus is active"
+                            else -> "Free plan"
+                        },
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = ChalkInk,
                     )
                     Text(
                         text = if (entitlement.isActive) {
-                            "Thanks for supporting the family board."
+                            plusStatusLine(cancelled, entitlement.expiresTs)
                         } else {
                             "No ads, plus chat with Chalky and community recipes, for everyone in your family."
                         },
@@ -136,7 +141,7 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     )
                     if (entitlement.isActive) {
                         ChalkChipButton(
-                            text = "Manage in Google Play",
+                            text = if (cancelled) "Resubscribe in Google Play" else "Manage in Google Play",
                             onClick = {
                                 context.startActivity(
                                     android.content.Intent(
@@ -526,5 +531,22 @@ private fun StickerOption(name: String, @DrawableRes image: Int) {
             icon = Icons.Filled.Print,
             large = true,
         )
+    }
+}
+
+// Cancelling stops renewal; Plus keeps working until the paid period ends.
+internal fun plusStatusLine(cancelled: Boolean, expiresTs: Long): String {
+    val date = if (expiresTs > 0) {
+        java.time.format.DateTimeFormatter.ofPattern("MMM d").format(
+            java.time.Instant.ofEpochMilli(expiresTs).atZone(java.time.ZoneId.systemDefault()),
+        )
+    } else {
+        null
+    }
+    return when {
+        cancelled && date != null -> "Ends $date. Resubscribe to keep no ads, Chalky and community recipes."
+        cancelled -> "Ends at the end of this billing period. Resubscribe to keep no ads, Chalky and community recipes."
+        date != null -> "Active through $date. Thanks for supporting the family board."
+        else -> "Thanks for supporting the family board."
     }
 }
