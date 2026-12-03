@@ -60,6 +60,7 @@ class SettingsViewModel(
     private suspend fun confirm(token: String) {
         val ent = entitlementRepository.subscribe(token)
         _entitlement.value = ent
+        org.greensidegaming.chalkboard.ads.Ads.refresh()
         _message.value = if (ent.isActive) null else "We could not confirm your purchase yet. Reopen Settings to try again."
     }
 

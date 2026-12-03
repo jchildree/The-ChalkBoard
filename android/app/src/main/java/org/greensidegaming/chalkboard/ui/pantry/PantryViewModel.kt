@@ -73,6 +73,7 @@ class PantryViewModel(
                     updatedAt = System.currentTimeMillis(),
                 ),
             )
+            org.greensidegaming.chalkboard.ads.Ads.afterUserAdd()
         }
     }
 

@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
             finish()
             return
         }
+        org.greensidegaming.chalkboard.ads.Ads.attach(this)
         enableEdgeToEdge()
         setContent {
             val prefs = (application as ChalkboardApp).settingsPrefs
@@ -53,7 +54,11 @@ class MainActivity : ComponentActivity() {
                     val onboardingDone by prefs.onboardingDone.collectAsState(initial = null)
                     val scope = rememberCoroutineScope()
                     LaunchedEffect(isLoggedIn, onboardingDone) {
-                        if (isLoggedIn && onboardingDone == true) (application as ChalkboardApp).deviceCalendar.refresh()
+                        if (isLoggedIn && onboardingDone == true) {
+                            org.greensidegaming.chalkboard.ads.Ads.refresh()
+                            org.greensidegaming.chalkboard.ads.Ads.start(this@MainActivity)
+                            (application as ChalkboardApp).deviceCalendar.refresh()
+                        }
                     }
                     if (isLoggedIn) {
                         when (onboardingDone) {

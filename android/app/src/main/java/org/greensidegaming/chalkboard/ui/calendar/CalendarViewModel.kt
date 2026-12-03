@@ -138,6 +138,7 @@ class CalendarViewModel(
                 driver = driver,
                 prepNotes = prepNotes,
             )
+            org.greensidegaming.chalkboard.ads.Ads.afterUserAdd()
 
             val added = ScheduledEvent(
                 id = addedId,

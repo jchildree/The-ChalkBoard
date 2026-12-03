@@ -126,6 +126,7 @@ class ChalkboardApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        org.greensidegaming.chalkboard.ads.Ads.init(this)
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
             NotificationChannel("cook_timers", "Cooking Timers", NotificationManager.IMPORTANCE_HIGH)

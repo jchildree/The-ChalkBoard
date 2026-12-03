@@ -258,6 +258,7 @@ class CookbookViewModel(
                 cookSource = cookSource,
                 imageUrl = imageUrl,
             )
+            org.greensidegaming.chalkboard.ads.Ads.afterUserAdd(newRecipe = true)
         }
     }
 

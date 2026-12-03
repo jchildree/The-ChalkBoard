@@ -129,7 +129,7 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         text = if (entitlement.isActive) {
                             "Thanks for supporting the family board."
                         } else {
-                            "Unlock price memory, richer tips, and more."
+                            "No ads, plus chat with Chalky and community recipes, for everyone in your family."
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = ChalkPurpleText,
@@ -159,6 +159,16 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                             text = "A family admin can subscribe for everyone.",
                             style = MaterialTheme.typography.labelSmall,
                             color = ChalkPurpleText,
+                        )
+                    }
+                    val activity = context as? android.app.Activity
+                    val adsOn by org.greensidegaming.chalkboard.ads.Ads.ready.collectAsState()
+                    if (!entitlement.isActive && adsOn && activity != null &&
+                        org.greensidegaming.chalkboard.ads.Ads.privacyOptionsRequired(activity)
+                    ) {
+                        ChalkChipButton(
+                            text = "Ad privacy choices",
+                            onClick = { org.greensidegaming.chalkboard.ads.Ads.showPrivacyOptions(activity) },
                         )
                     }
                     billingMessage?.let {
