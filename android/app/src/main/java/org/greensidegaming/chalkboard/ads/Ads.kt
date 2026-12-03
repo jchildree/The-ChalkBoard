@@ -3,6 +3,7 @@ package org.greensidegaming.chalkboard.ads
 import android.app.Activity
 import android.content.Context
 import android.os.SystemClock
+import android.util.Log
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
@@ -27,6 +28,7 @@ import java.time.LocalDate
  * so Plus families, kids and anyone whose plan could not be read never see one.
  */
 object Ads {
+    private const val TAG = "ChalkAds"
     private lateinit var app: ChalkboardApp
     private val prefs by lazy { app.getSharedPreferences("ads", Context.MODE_PRIVATE) }
     private val _enabled = MutableStateFlow(false)
@@ -59,13 +61,22 @@ object Ads {
 
     /** Consent form where the law needs one, then the SDK, then the launch ad. */
     fun start(activity: Activity) {
+        Log.d(TAG, "start, ads on: ${_enabled.value}")
         if (!_enabled.value) return
         val consent = UserMessagingPlatform.getConsentInformation(activity)
         consent.requestConsentInfoUpdate(
             activity,
             ConsentRequestParameters.Builder().build(),
-            { UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { initSdk(consent) } },
-            { initSdk(consent) },
+            {
+                UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { err ->
+                    err?.let { Log.d(TAG, "consent form error: ${it.message}") }
+                    initSdk(consent)
+                }
+            },
+            {
+                Log.d(TAG, "consent check failed: ${it.message}")
+                initSdk(consent)
+            },
         )
     }
 
@@ -75,12 +86,21 @@ object Ads {
 
     fun showPrivacyOptions(activity: Activity) = UserMessagingPlatform.showPrivacyOptionsForm(activity) {}
 
+    private var sdkStarted = false
+
+    // Google advises initializing off the main thread; it can block long enough to freeze the app.
     private fun initSdk(consent: ConsentInformation) {
-        if (_ready.value || !consent.canRequestAds()) return
-        MobileAds.initialize(app) {}
-        _ready.value = true
-        showAppOpen()
-        preloadInterstitial()
+        Log.d(TAG, "consent done, can request ads: ${consent.canRequestAds()}")
+        if (sdkStarted || !consent.canRequestAds()) return
+        sdkStarted = true
+        kotlin.concurrent.thread {
+            MobileAds.initialize(app) {
+                Log.d(TAG, "sdk ready")
+                _ready.value = true
+                showAppOpen()
+                preloadInterstitial()
+            }
+        }
     }
 
     // Cold start only: once per process, and at most every 4 hours.
@@ -92,12 +112,18 @@ object Ads {
         AppOpenAd.load(app, BuildConfig.AD_APP_OPEN, AdRequest.Builder().build(), object : AppOpenAd.AppOpenAdLoadCallback() {
             override fun onAdLoaded(ad: AppOpenAd) {
                 val act = activity?.get() ?: return
-                if (!_enabled.value || SystemClock.elapsedRealtime() - started > AdPolicy.APP_OPEN_WAIT_MS) return
+                val waited = SystemClock.elapsedRealtime() - started
+                if (!_enabled.value || waited > AdPolicy.APP_OPEN_WAIT_MS) {
+                    Log.d(TAG, "launch ad skipped, ready after ${waited}ms")
+                    return
+                }
                 prefs.edit().putLong("appOpenAt", System.currentTimeMillis()).apply()
                 ad.show(act)
             }
 
-            override fun onAdFailedToLoad(error: LoadAdError) = Unit
+            override fun onAdFailedToLoad(error: LoadAdError) {
+                Log.d(TAG, "launch ad failed: ${error.message}")
+            }
         })
     }
 
@@ -108,7 +134,9 @@ object Ads {
                 interstitial = ad
             }
 
-            override fun onAdFailedToLoad(error: LoadAdError) = Unit
+            override fun onAdFailedToLoad(error: LoadAdError) {
+                Log.d(TAG, "popup ad failed: ${error.message}")
+            }
         })
     }
 
