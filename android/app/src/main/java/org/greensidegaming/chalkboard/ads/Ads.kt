@@ -54,7 +54,9 @@ object Ads {
 
     /** Re-reads the plan and role: after sign-in, and after a purchase. */
     suspend fun refresh() {
+        // One retry: right after a cold start the network is often not up yet.
         val ent = app.entitlementRepository.getOrNull()
+            ?: run { kotlinx.coroutines.delay(5_000); app.entitlementRepository.getOrNull() }
         _enabled.value = AdPolicy.showAds(ent?.plan, ent?.status, app.authRepository.role.first())
         if (!_enabled.value) interstitial = null
     }
