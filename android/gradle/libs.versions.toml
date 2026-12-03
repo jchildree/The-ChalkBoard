@@ -20,6 +20,8 @@ work = "2.9.1"
 healthConnect = "1.1.0-alpha07"
 playServicesLocation = "21.3.0"
 billing = "8.0.0"
+playServicesAds = "23.6.0"
+ump = "3.1.0"
 
 [libraries]
 androidx-print = { group = "androidx.print", name = "print", version = "1.0.0" }
@@ -36,6 +38,8 @@ androidx-material-icons-extended = { group = "androidx.compose.material", name =
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
+ump = { group = "com.google.android.ump", name = "user-messaging-platform", version.ref = "ump" }
 play-billing = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }

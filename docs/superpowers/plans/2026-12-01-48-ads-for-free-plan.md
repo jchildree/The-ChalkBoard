@@ -1,6 +1,6 @@
 # Plan 48: Ads for the free plan, none for Plus
 
-**Status:** draft for review (nothing built)
+**Status:** Phases 1-4 built with test ads; Phase 5 (AdMob account, Play, privacy) open
 **Depends on:** a working Plus subscription (Phase 0 below)
 **Owns:** `android/.../ads/**`, `backend/internal/entitlement/**`
 
@@ -29,7 +29,11 @@ one.
    Google Play's disruptive-ads rule covers unexpected full-screen ads. A cap
    keeps the same placement and removes most of the risk. See Decisions.
 
-## Decisions needed
+## Decisions (made 2026-12-02)
+
+Chosen: AdMob App Open closable at once; popup at most 1 per 10 minutes except
+right after a new recipe, 10 per day, none in the first session; AdMob native
+cards. Options considered:
 
 1. **Launch ad timing.** Default: AdMob App Open ad, closable at once.
    Alternative: our own house ad screen with a 15 second timer. That earns
@@ -58,51 +62,51 @@ one.
 
 ## Phase 1: ad gate and SDK
 
-- [ ] Add `play-services-ads` and the consent library (UMP).
-- [ ] `AdGate` (one class): `showAds` is true only when entitlement has loaded
+- [x] Add `play-services-ads` and the consent library (UMP).
+- [x] `AdGate` (one class): `showAds` is true only when entitlement has loaded
   and is not active Plus, and the user is not a kid. Unknown, loading or
   failed entitlement means no ads, so a paying user never sees one.
-- [ ] UMP consent form on first launch (required in EEA, UK and some US states).
+- [x] UMP consent form on first launch (required in EEA, UK and some US states).
   No ad requests until consent allows it.
-- [ ] Debug builds use Google's test ad unit IDs through `BuildConfig`. Real IDs
+- [x] Debug builds use Google's test ad unit IDs through `BuildConfig`. Real IDs
   only in release. Never tap live ads on your own phone; that can ban the
   AdMob account.
-- [ ] No request when offline; never block the app waiting on an ad.
-- [ ] Test: `AdGate` truth table (free, plus, kid, loading, error).
+- [x] No request when offline; never block the app waiting on an ad.
+- [x] Test: `AdGate` truth table (free, plus, kid, loading, error).
 
 ## Phase 2: launch ad
 
-- [ ] `AppOpenAd`: preload while the splash shows, show once the app is ready,
+- [x] `AppOpenAd`: preload while the splash shows, show once the app is ready,
   skip if not loaded within 3 seconds. Cold start only, 4 hour cap.
-- [ ] Never shown on sign-in or password reset screens.
+- [x] Never shown on sign-in or password reset screens.
 
 ## Phase 3: native card on recipes
 
-- [ ] Compose card styled like a recipe tile: image, headline, button, small
+- [x] Compose card styled like a recipe tile: image, headline, button, small
   "Ad" label, AdChoices icon (required by AdMob).
-- [ ] Placed once when cooking starts, between ingredients and steps. Not
+- [x] Placed once when cooking starts, between ingredients and steps. Not
   inside Cook Mode steps or timers.
-- [ ] Collapses to nothing when there is no fill.
+- [x] Collapses to nothing when there is no fill.
 
 ## Phase 4: popup after a user-added item
 
-- [ ] `AdGate.afterUserAdd()` called from the view models of user-initiated
+- [x] `AdGate.afterUserAdd()` called from the view models of user-initiated
   adds only (recipe, chore or task, shopping item, event, document). Never from
   sync, import or seed code.
-- [ ] Interstitial preloaded; shown after the save finishes, never before or
+- [x] Interstitial preloaded; shown after the save finishes, never before or
   over it. Close button available at once.
-- [ ] Caps in one constants block: 5 minutes apart, 6 per day, none in the
-  first session.
+- [x] Caps in one constants block (`AdPolicy`): 10 minutes apart unless a
+  new recipe, 10 per day, none in the first session.
 
 ## Phase 5: store and legal
 
 - [ ] Play Console: set "Contains ads"; update Data safety (advertising ID,
   device identifiers, shared with Google).
-- [ ] Manifest: `com.google.android.gms.permission.AD_ID`.
+- [x] Manifest: `com.google.android.gms.permission.AD_ID` (merged from the SDK).
 - [ ] Privacy policy (`/privacy`): add advertising, consent, how Plus removes ads.
 - [ ] AdMob account: app, three ad units, payments and tax profile.
   `app-ads.txt` on greensidegaming.org.
-- [ ] Settings: show "Plus removes ads", and a link to reopen the consent form.
+- [x] Settings: show "Plus removes ads", and a link to reopen the consent form.
 - [ ] R8 keep rules checked on a release build.
 
 ## Verify

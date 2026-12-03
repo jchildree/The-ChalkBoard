@@ -30,6 +30,12 @@ android {
         versionCode = releaseSetting("CHALKBOARD_VERSION_CODE")?.toInt() ?: 1
         versionName = releaseSetting("CHALKBOARD_VERSION_NAME") ?: "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Google's test ids unless real AdMob ids are set; debug builds always use the test ids.
+        manifestPlaceholders["admobAppId"] = releaseSetting("CHALKBOARD_ADMOB_APP_ID") ?: "ca-app-pub-3940256099942544~3347511713"
+        buildConfigField("String", "AD_APP_OPEN", "\"${releaseSetting("CHALKBOARD_AD_APP_OPEN") ?: "ca-app-pub-3940256099942544/9257395921"}\"")
+        buildConfigField("String", "AD_INTERSTITIAL", "\"${releaseSetting("CHALKBOARD_AD_INTERSTITIAL") ?: "ca-app-pub-3940256099942544/1033173712"}\"")
+        buildConfigField("String", "AD_NATIVE", "\"${releaseSetting("CHALKBOARD_AD_NATIVE") ?: "ca-app-pub-3940256099942544/2247696110"}\"")
     }
 
     signingConfigs {
@@ -48,6 +54,10 @@ android {
             // 10.0.2.2 only works in the emulator; phones need CHALKBOARD_DEBUG_API_URL.
             val debugApiUrl = releaseSetting("CHALKBOARD_DEBUG_API_URL") ?: "http://10.0.2.2:8080/"
             buildConfigField("String", "API_BASE_URL", "\"$debugApiUrl\"")
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+            buildConfigField("String", "AD_APP_OPEN", "\"ca-app-pub-3940256099942544/9257395921\"")
+            buildConfigField("String", "AD_INTERSTITIAL", "\"ca-app-pub-3940256099942544/1033173712\"")
+            buildConfigField("String", "AD_NATIVE", "\"ca-app-pub-3940256099942544/2247696110\"")
         }
         release {
             val apiUrl = releaseSetting("CHALKBOARD_API_URL")
@@ -98,6 +108,8 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 
     implementation(libs.play.billing)
+    implementation(libs.play.services.ads)
+    implementation(libs.ump)
     implementation(libs.retrofit)
     implementation(libs.okhttp)
     implementation(libs.coil.compose)

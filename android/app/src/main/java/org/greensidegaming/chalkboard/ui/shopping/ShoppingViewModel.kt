@@ -91,7 +91,10 @@ class ShoppingViewModel(
     }
 
     fun addItem(name: String, quantity: String, aisle: String = "") {
-        viewModelScope.launch { listRepository.add(name, quantity, aisle) }
+        viewModelScope.launch {
+            listRepository.add(name, quantity, aisle)
+            org.greensidegaming.chalkboard.ads.Ads.afterUserAdd()
+        }
     }
 
     fun setChecked(id: String, checked: Boolean) {

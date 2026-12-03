@@ -55,7 +55,10 @@ class ChoresViewModel(
     }
 
     fun save(id: String?, name: String, assignee: MemberDto, days: Int) {
-        viewModelScope.launch { syncRepository.saveChore(id, name.trim(), assignee.id, assignee.displayName, days) }
+        viewModelScope.launch {
+            syncRepository.saveChore(id, name.trim(), assignee.id, assignee.displayName, days)
+            if (id == null) org.greensidegaming.chalkboard.ads.Ads.afterUserAdd()
+        }
     }
 
     fun toggle(chore: TaskEntity, date: LocalDate) {

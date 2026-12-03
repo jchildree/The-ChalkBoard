@@ -1133,6 +1133,9 @@ internal fun CookModeSheet(
                 )
             }
         }
+
+        // Below the step controls, never over a step or a timer.
+        org.greensidegaming.chalkboard.ads.NativeAdCard()
     }
 }
 
