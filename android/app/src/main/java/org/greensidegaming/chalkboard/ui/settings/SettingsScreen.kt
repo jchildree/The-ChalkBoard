@@ -129,7 +129,7 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         text = if (entitlement.isActive) {
                             "Thanks for supporting the family board."
                         } else {
-                            "Unlock price memory, richer tips, and more."
+                            "Chat with Chalky and browse community recipes, for everyone in your family."
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = ChalkPurpleText,
