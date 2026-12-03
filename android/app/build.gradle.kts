@@ -31,11 +31,11 @@ android {
         versionName = releaseSetting("CHALKBOARD_VERSION_NAME") ?: "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Google's test ids unless real AdMob ids are set; debug builds always use the test ids.
-        manifestPlaceholders["admobAppId"] = releaseSetting("CHALKBOARD_ADMOB_APP_ID") ?: "ca-app-pub-3940256099942544~3347511713"
-        buildConfigField("String", "AD_APP_OPEN", "\"${releaseSetting("CHALKBOARD_AD_APP_OPEN") ?: "ca-app-pub-3940256099942544/9257395921"}\"")
-        buildConfigField("String", "AD_INTERSTITIAL", "\"${releaseSetting("CHALKBOARD_AD_INTERSTITIAL") ?: "ca-app-pub-3940256099942544/1033173712"}\"")
-        buildConfigField("String", "AD_NATIVE", "\"${releaseSetting("CHALKBOARD_AD_NATIVE") ?: "ca-app-pub-3940256099942544/2247696110"}\"")
+        // Real AdMob ids (public; they ship in the app). Debug builds override these with Google's test ids.
+        manifestPlaceholders["admobAppId"] = "ca-app-pub-2661884248650068~9254330918"
+        buildConfigField("String", "AD_APP_OPEN", "\"ca-app-pub-2661884248650068/4149555920\"")
+        buildConfigField("String", "AD_INTERSTITIAL", "\"ca-app-pub-2661884248650068/8467862854\"")
+        buildConfigField("String", "AD_NATIVE", "\"ca-app-pub-2661884248650068/1416028489\"")
     }
 
     signingConfigs {
