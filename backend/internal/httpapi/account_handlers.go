@@ -105,9 +105,10 @@ func (s *Server) deleteByPassword(ctx context.Context, email, password string) e
 
 // Update this text whenever the app starts collecting or sharing something new, including
 // when a feature in the app's LaunchFlags is turned on.
-const privacyBody = `<p>Last updated: 29 November 2026.</p>
+const privacyBody = `<p>Last updated: 3 December 2026.</p>
 <p>The Chalkboard is a family organizer. This page says what it collects, why, and how to delete it.
-There are no ads, no analytics or tracking tools, and your information is not sold.</p>
+Families on the free plan see ads from Google (see Ads below). Plus families and children never do.
+There are no analytics tools, and your information is not sold.</p>
 
 <h2>What is stored on the server</h2>
 <ul>
@@ -129,6 +130,22 @@ coordinates are not saved or sent to the server; the date and distance are.</p>
 <p>Health Connect access is optional and read-only. The data is used only to show your activity in the
 app. It is not used for advertising and not shared with anyone outside the services listed below.
 You can withdraw access in the Health Connect settings at any time.</p>
+
+<h2>Ads</h2>
+<p>On the free plan, the app shows ads from Google AdMob: one when the app opens, an occasional ad after
+you add something, and a small card while cooking. Ads are never shown to Chalkboard Plus families or to
+children's accounts.</p>
+<ul>
+<li><b>What Google receives:</b> your phone's advertising ID, network address, device type and how you
+interact with the ads. Your family content, such as recipes, lists and calendar, is not shared with
+advertisers.</li>
+<li><b>Consent:</b> where the law requires it, including the EU, UK and some US states, the app asks for
+your choice before any ad loads. You can change it at any time under Settings, Ad privacy choices.</li>
+<li><b>Your advertising ID:</b> you can reset or delete it in your phone's Android settings, under
+Privacy, Ads.</li>
+<li>Google's use of this information is described in
+<a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites or apps that use our services</a>.</li>
+</ul>
 
 <h2>When information goes elsewhere</h2>
 <ul>
