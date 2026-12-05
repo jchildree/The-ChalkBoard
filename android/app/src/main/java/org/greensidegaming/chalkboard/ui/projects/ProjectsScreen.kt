@@ -67,6 +67,7 @@ fun ProjectsScreen(
     val state by viewModel.uiState.collectAsState()
     var showNewForm by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var editBudget by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -100,8 +101,8 @@ fun ProjectsScreen(
             )
         }
         if (showNewForm) {
-            NewProjectForm(onCreate = { name, kind, start, end ->
-                viewModel.addProject(name, kind, start, end)
+            NewProjectForm(onCreate = { name, kind, start, end, budget ->
+                viewModel.addProject(name, kind, start, end, budget)
                 showNewForm = false
             })
         }
@@ -163,6 +164,21 @@ fun ProjectsScreen(
             else -> "Mark complete" to ProjectsViewModel.STATUS_COMPLETED
         }
         ChalkChipButton(text = statusLabel, onClick = { viewModel.setStatus(project, nextStatus) }, modifier = Modifier.fillMaxWidth(), large = true)
+        ChalkChipButton(
+            text = if (project.budgetTotalCents > 0) "Edit budget" else "Set budget",
+            onClick = { editBudget = true },
+            modifier = Modifier.fillMaxWidth(),
+            large = true,
+        )
+        if (editBudget) {
+            MoneyDialog(
+                title = if (isVacation) "Trip budget" else "Project budget",
+                label = "Budget",
+                initialCents = project.budgetTotalCents.takeIf { it > 0 },
+                onDismiss = { editBudget = false },
+                onSave = { viewModel.setBudget(project, it ?: 0) },
+            )
+        }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (project.status != ProjectsViewModel.STATUS_ARCHIVED) {
                 ChalkChipButton(text = "Archive", onClick = { viewModel.setStatus(project, ProjectsViewModel.STATUS_ARCHIVED) }, modifier = Modifier.weight(1f), large = true)
@@ -190,7 +206,7 @@ fun ProjectsScreen(
                 StepRow(step = step, onToggle = { viewModel.toggleStep(step) })
             }
         }
-        AddRow(placeholder = if (isVacation) "Add an itinerary item" else "Add a step", onAdd = { text, _ -> viewModel.addStep(text) })
+        AddRow(placeholder = if (isVacation) "Add an itinerary item" else "Add a step", onAdd = { text, _, _ -> viewModel.addStep(text) })
 
         SectionLabel(if (isVacation) "PACKING LIST" else "SUPPLIES")
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -199,10 +215,11 @@ fun ProjectsScreen(
                     supply = supply,
                     onPush = { viewModel.pushSupplyToGrocery(supply) },
                     onQuantity = { viewModel.setSupplyQuantity(supply, it) },
+                    onPrice = { viewModel.setSupplyPrice(supply, it) },
                 )
             }
         }
-        AddRow(placeholder = if (isVacation) "Add a packing item" else "Add a supply", onAdd = { text, q -> viewModel.addSupply(text, q) }, withQuantity = true)
+        AddRow(placeholder = if (isVacation) "Add a packing item" else "Add a supply", onAdd = { text, q, price -> viewModel.addSupply(text, q, price) }, withQuantity = true)
     }
 }
 
@@ -259,7 +276,7 @@ private fun Header(
                 )
             }
             Text(
-                text = "$doneSteps of $totalSteps steps done - $budgetLabel ${dollars(budgetSpentCents)} of ${dollars(budgetTotalCents)}",
+                text = "$doneSteps of $totalSteps steps done" + budgetSummary(budgetLabel, budgetSpentCents, budgetTotalCents),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.9f),
             )
@@ -304,9 +321,19 @@ private fun StepRow(step: ProjectStep, onToggle: () -> Unit) {
 }
 
 @Composable
-private fun SupplyRow(supply: ProjectSupplyItem, onPush: () -> Unit, onQuantity: (Int) -> Unit) {
+private fun SupplyRow(supply: ProjectSupplyItem, onPush: () -> Unit, onQuantity: (Int) -> Unit, onPrice: (Int?) -> Unit) {
     val added = supply.groceryItemId != null
     var editing by remember { mutableStateOf(false) }
+    var editingPrice by remember { mutableStateOf(false) }
+    if (editingPrice) {
+        MoneyDialog(
+            title = "Price for " + supply.name,
+            label = "Price each",
+            initialCents = supply.priceCents,
+            onDismiss = { editingPrice = false },
+            onSave = onPrice,
+        )
+    }
     if (editing) {
         var text by remember { mutableStateOf(supply.quantity.toString()) }
         AlertDialog(
@@ -352,11 +379,18 @@ private fun SupplyRow(supply: ProjectSupplyItem, onPush: () -> Unit, onQuantity:
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     color = ChalkInk,
                 )
-                ChalkChipButton(
-                    text = "qty ${supply.quantity}",
-                    onClick = { editing = true },
-                    compact = true,
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ChalkChipButton(
+                        text = "qty ${supply.quantity}",
+                        onClick = { editing = true },
+                        compact = true,
+                    )
+                    ChalkChipButton(
+                        text = supply.priceCents?.let { dollars(it) + " each" } ?: "add price",
+                        onClick = { editingPrice = true },
+                        compact = true,
+                    )
+                }
             }
             Box(
                 modifier = Modifier
@@ -378,17 +412,21 @@ private fun SupplyRow(supply: ProjectSupplyItem, onPush: () -> Unit, onQuantity:
 }
 
 @Composable
-private fun AddRow(placeholder: String, onAdd: (String, Int) -> Unit, withQuantity: Boolean = false) {
+private fun AddRow(placeholder: String, onAdd: (String, Int, Int?) -> Unit, withQuantity: Boolean = false) {
     var input by remember { mutableStateOf("") }
     var qty by remember { mutableStateOf("1") }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    var price by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (withQuantity) {
         OutlinedTextField(
             value = input,
             onValueChange = { input = it },
             placeholder = { Text(placeholder) },
             singleLine = true,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxWidth(),
         )
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (withQuantity) {
             OutlinedTextField(
                 value = qty,
@@ -398,6 +436,23 @@ private fun AddRow(placeholder: String, onAdd: (String, Int) -> Unit, withQuanti
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.width(80.dp),
             )
+            OutlinedTextField(
+                value = price,
+                onValueChange = { price = moneyInput(it) },
+                label = { Text("Price each (optional)") },
+                prefix = { Text("$") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            OutlinedTextField(
+                value = input,
+                onValueChange = { input = it },
+                placeholder = { Text(placeholder) },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
         }
         Box(
             modifier = Modifier
@@ -405,9 +460,10 @@ private fun AddRow(placeholder: String, onAdd: (String, Int) -> Unit, withQuanti
                 .clip(RoundedCornerShape(22.dp))
                 .background(ChalkPurpleMid)
                 .clickable {
-                    onAdd(input, (qty.toIntOrNull() ?: 1).coerceAtLeast(1))
+                    onAdd(input, (qty.toIntOrNull() ?: 1).coerceAtLeast(1), parseCents(price))
                     input = ""
                     qty = "1"
+                    price = ""
                 }
                 .padding(horizontal = 20.dp),
             contentAlignment = Alignment.Center,
@@ -419,6 +475,34 @@ private fun AddRow(placeholder: String, onAdd: (String, Int) -> Unit, withQuanti
             )
         }
     }
+    }
+}
+
+@Composable
+private fun MoneyDialog(title: String, label: String, initialCents: Int?, onDismiss: () -> Unit, onSave: (Int?) -> Unit) {
+    var text by remember { mutableStateOf(initialCents?.let { "%.2f".format(it / 100.0) } ?: "") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = moneyInput(it) },
+                label = { Text(label) },
+                prefix = { Text("$") },
+                placeholder = { Text("Leave blank for none") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            )
+        },
+        confirmButton = {
+            ChalkTextButton(onClick = {
+                onDismiss()
+                onSave(parseCents(text))
+            }) { Text("Save") }
+        },
+        dismissButton = { ChalkTextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 @Composable
@@ -431,8 +515,9 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun NewProjectForm(onCreate: (String, String, String?, String?) -> Unit) {
+private fun NewProjectForm(onCreate: (String, String, String?, String?, Int?) -> Unit) {
     var name by remember { mutableStateOf("") }
+    var budget by remember { mutableStateOf("") }
     var kind by remember { mutableStateOf("project") }
     var startDate by remember { mutableStateOf("") }
     var endDate by remember { mutableStateOf("") }
@@ -467,14 +552,24 @@ private fun NewProjectForm(onCreate: (String, String, String?, String?) -> Unit)
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        OutlinedTextField(
+            value = budget,
+            onValueChange = { budget = moneyInput(it) },
+            label = { Text(if (isVacation) "Trip budget (optional)" else "Budget (optional)") },
+            prefix = { Text("$") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.fillMaxWidth(),
+        )
         Box(
             modifier = Modifier
                 .heightIn(min = MinTapTarget)
                 .clip(RoundedCornerShape(22.dp))
                 .background(ChalkPurpleMid)
                 .clickable {
-                    onCreate(name, kind, startDate, endDate)
+                    onCreate(name, kind, startDate, endDate, parseCents(budget))
                     name = ""
+                    budget = ""
                     startDate = ""
                     endDate = ""
                 }
@@ -536,3 +631,27 @@ internal fun dateRange(startDate: String?, endDate: String?): String? {
 }
 
 private fun dollars(cents: Int): String = "$" + "%.2f".format(cents / 100.0)
+
+internal fun budgetSummary(label: String, spentCents: Int, totalCents: Int): String = when {
+    totalCents > 0 -> " - $label ${dollars(spentCents)} of ${dollars(totalCents)}"
+    spentCents > 0 -> " - spent ${dollars(spentCents)}"
+    else -> ""
+}
+
+/** Keeps digits and one decimal point with at most two decimals. */
+internal fun moneyInput(raw: String): String {
+    val cleaned = raw.filter { it.isDigit() || it == '.' }
+    val dot = cleaned.indexOf('.')
+    if (dot < 0) return cleaned.take(7)
+    return cleaned.substring(0, dot).take(7) + "." + cleaned.substring(dot + 1).replace(".", "").take(2)
+}
+
+/** "12.5" -> 1250; blank or unparseable -> null. */
+internal fun parseCents(raw: String): Int? {
+    val t = raw.trim()
+    if (t.isEmpty() || t == ".") return null
+    val parts = t.split('.')
+    val whole = parts[0].ifEmpty { "0" }.toIntOrNull() ?: return null
+    val frac = parts.getOrNull(1)?.padEnd(2, '0')?.take(2)?.toIntOrNull() ?: 0
+    return whole * 100 + frac
+}

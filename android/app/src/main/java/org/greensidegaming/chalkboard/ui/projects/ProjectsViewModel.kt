@@ -97,13 +97,14 @@ class ProjectsViewModel(
         selectedId.value = id
     }
 
-    fun addProject(name: String, kind: String, startDate: String?, endDate: String?) {
+    fun addProject(name: String, kind: String, startDate: String?, endDate: String?, budgetCents: Int? = null) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
         val isVacation = kind == "vacation"
         viewModelScope.launch {
             val id = syncRepository.createProject(
                 name = trimmed,
+                budgetTotalCents = budgetCents ?: 0,
                 kind = if (isVacation) "vacation" else "project",
                 startDate = if (isVacation) startDate?.trim()?.ifEmpty { null } else null,
                 endDate = if (isVacation) endDate?.trim()?.ifEmpty { null } else null,
@@ -132,7 +133,17 @@ class ProjectsViewModel(
         }
     }
 
-    fun addSupply(name: String, qty: Int) {
+    fun setBudget(project: Project, cents: Int) {
+        if (cents == project.budgetTotalCents) return
+        viewModelScope.launch { syncRepository.updateProject(project.copy(budgetTotalCents = cents)) }
+    }
+
+    fun setSupplyPrice(supply: ProjectSupplyItem, priceCents: Int?) {
+        if (priceCents == supply.priceCents) return
+        viewModelScope.launch { syncRepository.updateProjectSupplyItem(supply.copy(priceCents = priceCents)) }
+    }
+
+    fun addSupply(name: String, qty: Int, priceCents: Int? = null) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
         val project = uiState.value.project ?: return
@@ -141,6 +152,7 @@ class ProjectsViewModel(
                 projectId = project.id,
                 name = trimmed,
                 quantity = if (qty < 1) 1 else qty,
+                priceCents = priceCents,
             )
         }
     }

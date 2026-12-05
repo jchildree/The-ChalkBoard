@@ -53,6 +53,7 @@ type ProjectSupplyItem struct {
 	Name          string  `json:"name"`
 	Quantity      int     `json:"quantity"`
 	GroceryItemID *string `json:"grocery_item_id"`
+	PriceCents    *int    `json:"price_cents"`
 	UpdatedTs     int64   `json:"updated_ts"`
 	Deleted       bool    `json:"deleted"`
 	RowVersion    int64   `json:"row_version"`
@@ -106,20 +107,21 @@ const selectStepsSinceSQL = `
 SELECT ` + stepCols + `
 FROM project_steps WHERE row_version > $1 ORDER BY row_version`
 
-const supplyCols = `id, project_id, name, quantity, grocery_item_id, updated_ts, deleted, row_version`
+const supplyCols = `id, project_id, name, quantity, grocery_item_id, price_cents, updated_ts, deleted, row_version`
 
 const selectSupplyForUpdate = `
 SELECT ` + supplyCols + `
 FROM project_supply_items WHERE id = $1 FOR UPDATE`
 
 const upsertSupply = `
-INSERT INTO project_supply_items (id, household_id, project_id, name, quantity, grocery_item_id, updated_ts, deleted, row_version)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, nextval('project_row_version_seq'))
+INSERT INTO project_supply_items (id, household_id, project_id, name, quantity, grocery_item_id, price_cents, updated_ts, deleted, row_version)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, nextval('project_row_version_seq'))
 ON CONFLICT (id) DO UPDATE SET
     project_id = EXCLUDED.project_id,
     name = EXCLUDED.name,
     quantity = EXCLUDED.quantity,
     grocery_item_id = EXCLUDED.grocery_item_id,
+    price_cents = EXCLUDED.price_cents,
     updated_ts = EXCLUDED.updated_ts,
     deleted = EXCLUDED.deleted,
     row_version = EXCLUDED.row_version`
@@ -240,7 +242,7 @@ func applySupplyMutations(ctx context.Context, tx pgx.Tx, householdID string, mu
 			continue
 		}
 		if _, err := tx.Exec(ctx, upsertSupply,
-			m.ID, householdID, m.ProjectID, m.Name, m.Quantity, m.GroceryItemID,
+			m.ID, householdID, m.ProjectID, m.Name, m.Quantity, m.GroceryItemID, m.PriceCents,
 			m.UpdatedTs, m.Deleted,
 		); err != nil {
 			return err
@@ -374,7 +376,7 @@ func scanStep(row scanner) (ProjectStep, error) {
 func scanSupply(row scanner) (ProjectSupplyItem, error) {
 	var su ProjectSupplyItem
 	err := row.Scan(
-		&su.ID, &su.ProjectID, &su.Name, &su.Quantity, &su.GroceryItemID,
+		&su.ID, &su.ProjectID, &su.Name, &su.Quantity, &su.GroceryItemID, &su.PriceCents,
 		&su.UpdatedTs, &su.Deleted, &su.RowVersion,
 	)
 	return su, err

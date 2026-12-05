@@ -38,6 +38,7 @@ data class ProjectSupplyItemDto(
     @SerialName("name") val name: String,
     @SerialName("quantity") val quantity: Int,
     @SerialName("grocery_item_id") val groceryItemId: String? = null,
+    @SerialName("price_cents") val priceCents: Int? = null,
     @SerialName("updated_ts") val updatedTs: Long,
     @SerialName("deleted") val deleted: Boolean,
     @SerialName("row_version") val rowVersion: Long,
