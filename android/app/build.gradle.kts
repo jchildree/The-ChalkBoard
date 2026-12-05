@@ -110,6 +110,7 @@ dependencies {
     implementation(libs.play.billing)
     implementation(libs.play.services.ads)
     implementation(libs.ump)
+    implementation(libs.androidx.fragment)
     implementation(libs.retrofit)
     implementation(libs.okhttp)
     implementation(libs.coil.compose)
