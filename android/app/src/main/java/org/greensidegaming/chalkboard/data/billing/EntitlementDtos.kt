@@ -9,11 +9,17 @@ data class EntitlementDto(
     @SerialName("status") val status: String,
     @SerialName("updated_ts") val updatedTs: Long = 0,
     @SerialName("expires_ts") val expiresTs: Long = 0,
+    @SerialName("founder") val founder: Boolean = false,
 )
 
 @Serializable
 data class VerifyPurchaseRequest(
     @SerialName("purchase_token") val purchaseToken: String,
+)
+
+@Serializable
+data class FounderRequest(
+    @SerialName("code") val code: String,
 )
 
 val EntitlementDto.isActive: Boolean

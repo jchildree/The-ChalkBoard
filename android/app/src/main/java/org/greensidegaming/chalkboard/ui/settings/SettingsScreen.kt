@@ -123,6 +123,7 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = when {
+                            entitlement.founder -> "Founders - Plus for life"
                             cancelled -> "Plus is cancelled"
                             entitlement.isActive -> "Plus is active"
                             else -> "Free plan"
@@ -131,7 +132,9 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         color = ChalkInk,
                     )
                     Text(
-                        text = if (entitlement.isActive) {
+                        text = if (entitlement.founder) {
+                            "Thank you for being here from the start. No ads, Chalky and community recipes for your whole family, for good."
+                        } else if (entitlement.isActive) {
                             plusStatusLine(cancelled, entitlement.expiresTs)
                         } else {
                             "No ads, plus chat with Chalky and community recipes, for everyone in your family."
@@ -139,7 +142,9 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         style = MaterialTheme.typography.labelSmall,
                         color = ChalkPurpleText,
                     )
-                    if (entitlement.isActive) {
+                    if (entitlement.founder) {
+                        // ponytail: Founders have nothing to buy or manage.
+                    } else if (entitlement.isActive) {
                         ChalkChipButton(
                             text = if (cancelled) "Resubscribe in Google Play" else "Manage in Google Play",
                             onClick = {
@@ -158,6 +163,35 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                             modifier = Modifier.heightIn(min = MinTapTarget),
                         ) {
                             Text(if (subscribing) "Working..." else "Subscribe")
+                        }
+                        var founderOpen by remember { mutableStateOf(false) }
+                        ChalkChipButton(text = "Have a founder code?", onClick = { founderOpen = true })
+                        if (founderOpen) {
+                            var code by remember { mutableStateOf("") }
+                            androidx.compose.material3.AlertDialog(
+                                onDismissRequest = { founderOpen = false },
+                                title = { Text("Founder code") },
+                                text = {
+                                    OutlinedTextField(
+                                        value = code,
+                                        onValueChange = { code = it.take(64) },
+                                        label = { Text("Code") },
+                                        singleLine = true,
+                                    )
+                                },
+                                confirmButton = {
+                                    androidx.compose.material3.TextButton(
+                                        onClick = {
+                                            founderOpen = false
+                                            viewModel.redeemFounder(code)
+                                        },
+                                        enabled = code.isNotBlank(),
+                                    ) { Text("Redeem") }
+                                },
+                                dismissButton = {
+                                    androidx.compose.material3.TextButton(onClick = { founderOpen = false }) { Text("Cancel") }
+                                },
+                            )
                         }
                     } else {
                         Text(

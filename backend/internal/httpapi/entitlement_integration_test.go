@@ -74,3 +74,37 @@ func TestIntegrationPlusEndsWhenPlayStopsConfirming(t *testing.T) {
 		t.Fatal("Plus must end once Play stops confirming it")
 	}
 }
+
+func TestIntegrationFounderCode(t *testing.T) {
+	h := integrationServerWith(t, func(s *Server, _ *pgxpool.Pool) *Server {
+		return s.WithFounderCode("chalk-first").WithPlayVerifier(func(context.Context, string) (entitlement.Purchase, error) {
+			return entitlement.Purchase{Entitled: true, ExpiresMs: time.Now().Add(time.Hour).UnixMilli()}, nil
+		})
+	})
+	session := signupToken(t, h, "Founding House")
+	redeem := func(code string) int {
+		c, _, _ := do(t, h, http.MethodPost, "/v1/entitlement/founder", session, map[string]string{"code": code})
+		return c
+	}
+	if c := redeem("wrong"); c != http.StatusForbidden || isPlusNow(t, h, session) {
+		t.Fatalf("a wrong code must be refused, got %d", c)
+	}
+	if c := redeem(" CHALK-FIRST "); c != http.StatusOK || !isPlusNow(t, h, session) {
+		t.Fatalf("the founder code must grant Plus, got %d", c)
+	}
+	if code, raw := verifyToken(t, h, session, newUUID(t)); code != http.StatusOK || !strings.Contains(raw, `"founder":true`) {
+		t.Fatalf("a purchase must not replace Founders, got %d %s", code, raw)
+	}
+	_, _, raw := do(t, h, http.MethodGet, "/v1/entitlement", session, nil)
+	if !strings.Contains(raw, `"founder":true`) {
+		t.Fatalf("Founders must stay Founders, got %s", raw)
+	}
+}
+
+func TestIntegrationFounderCodeOffWhenUnset(t *testing.T) {
+	h := integrationServer(t)
+	session := signupToken(t, h, "No Code House")
+	if c, _, _ := do(t, h, http.MethodPost, "/v1/entitlement/founder", session, map[string]string{"code": ""}); c != http.StatusNotFound {
+		t.Fatalf("redeeming with no server code must be 404, got %d", c)
+	}
+}

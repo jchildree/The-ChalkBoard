@@ -92,6 +92,7 @@ func (s *Server) mountV1(r chi.Router) {
 			r.With(s.contactRL.Middleware).Post("/contact", s.handleContact)
 			r.Get("/entitlement", s.handleEntitlementGet)
 			r.With(s.requireRole("admin")).Post("/entitlement/verify", s.handleEntitlementVerify)
+			r.With(s.requireRole("admin"), s.founderRL.Middleware).Post("/entitlement/founder", s.handleFounderRedeem)
 
 			r.Group(func(r chi.Router) {
 				r.Use(s.requireRole("adult"))
