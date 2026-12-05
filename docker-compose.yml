@@ -30,6 +30,8 @@ services:
       CONTACT_TO: ${CONTACT_TO:-}
       # Public address shown on the /privacy page.
       PRIVACY_EMAIL: ${PRIVACY_EMAIL:-}
+      # Secret code that makes a family a Founder (Plus for life). Empty turns it off.
+      FOUNDER_CODE: ${FOUNDER_CODE:-}
     depends_on:
       db:
         condition: service_healthy

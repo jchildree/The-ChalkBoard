@@ -56,7 +56,7 @@ func run() error {
 	store := auth.NewStore(pool)
 	syncStore := syncengine.NewStore(pool)
 
-	apiServer := httpapi.NewServer(pool, store, syncStore).WithCORSOrigin(cfg.CORSOrigin).WithPrivacyEmail(cfg.PrivacyEmail)
+	apiServer := httpapi.NewServer(pool, store, syncStore).WithCORSOrigin(cfg.CORSOrigin).WithPrivacyEmail(cfg.PrivacyEmail).WithFounderCode(cfg.FounderCode)
 
 	if cfg.GoogleEnabled() {
 		key := []byte(cfg.GoogleTokenKey)

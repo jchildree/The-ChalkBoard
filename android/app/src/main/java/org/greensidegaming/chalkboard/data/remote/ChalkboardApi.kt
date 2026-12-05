@@ -114,6 +114,9 @@ interface ChalkboardApi {
     @POST("v1/entitlement/verify")
     suspend fun verifyPurchase(@Body request: VerifyPurchaseRequest): Response<EntitlementDto>
 
+    @POST("v1/entitlement/founder")
+    suspend fun redeemFounder(@Body request: org.greensidegaming.chalkboard.data.billing.FounderRequest): Response<EntitlementDto>
+
     @GET("v1/prices")
     suspend fun getPrices(): Response<TypicalPricesResponse>
 

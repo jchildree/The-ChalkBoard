@@ -65,6 +65,8 @@ type Server struct {
 	corsOrigin  string
 	// Shown on /privacy as the address for questions.
 	privacyEmail string
+	founderCode  string
+	founderRL    *ipRateLimiter
 	authRL       *ipRateLimiter
 	contact      ContactSender
 	resetMail    ResetMailer
@@ -92,6 +94,7 @@ func NewServer(pool *pgxpool.Pool, store *auth.Store, sync *syncengine.Store) *S
 		corsOrigin:  "*",
 		authRL:      newIPRateLimiter(10, time.Minute),
 		contactRL:   newIPRateLimiter(5, time.Hour),
+		founderRL:   newIPRateLimiter(10, time.Hour),
 	}
 }
 

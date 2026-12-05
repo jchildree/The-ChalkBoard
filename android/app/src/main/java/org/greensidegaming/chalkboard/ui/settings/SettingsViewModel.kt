@@ -68,6 +68,20 @@ class SettingsViewModel(
         _message.value = if (ent.isActive) null else "We could not confirm your purchase yet. Reopen Settings to try again."
     }
 
+    fun redeemFounder(code: String) {
+        if (code.isBlank()) return
+        viewModelScope.launch {
+            entitlementRepository.redeemFounder(code.trim())
+                .onSuccess {
+                    _entitlement.value = it
+                    _cancelled.value = false
+                    _message.value = null
+                    org.greensidegaming.chalkboard.ads.Ads.refresh()
+                }
+                .onFailure { _message.value = it.message }
+        }
+    }
+
     fun subscribe(activity: Activity) {
         if (_subscribing.value) return
         viewModelScope.launch {
