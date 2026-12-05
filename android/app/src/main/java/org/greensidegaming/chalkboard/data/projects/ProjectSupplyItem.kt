@@ -15,6 +15,7 @@ data class ProjectSupplyItem(
     val name: String,
     val quantity: Int,
     val groceryItemId: String? = null,
+    val priceCents: Int? = null,
     val updatedTs: Long,
     val deleted: Boolean,
     val rowVersion: Long,

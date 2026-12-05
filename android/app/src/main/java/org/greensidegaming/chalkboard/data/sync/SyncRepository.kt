@@ -445,6 +445,7 @@ class SyncRepository(
         name: String,
         quantity: Int = 1,
         groceryItemId: String? = null,
+        priceCents: Int? = null,
     ): String {
         val id = UUID.randomUUID().toString()
         val item = ProjectSupplyItem(
@@ -453,19 +454,29 @@ class SyncRepository(
             name = name,
             quantity = quantity,
             groceryItemId = groceryItemId,
+            priceCents = priceCents,
             updatedTs = now(),
             deleted = false,
             rowVersion = 0,
         )
         projectSupplyItemDao.upsert(item)
         markProjectPending(PROJECT_ENTITY_SUPPLY, id)
+        if (priceCents != null) refreshProjectSpent(projectId)
         return id
     }
 
     suspend fun updateProjectSupplyItem(item: ProjectSupplyItem) {
-        projectSupplyItemDao.findById(item.id) ?: return
+        val old = projectSupplyItemDao.findById(item.id) ?: return
         projectSupplyItemDao.upsert(item.copy(updatedTs = now()))
         markProjectPending(PROJECT_ENTITY_SUPPLY, item.id)
+        if (old.priceCents != item.priceCents || old.quantity != item.quantity) refreshProjectSpent(item.projectId)
+    }
+
+    /** Spent = sum of priced supplies (price each x quantity), stored so other phones and Chalky see it. */
+    private suspend fun refreshProjectSpent(projectId: String) {
+        val project = projectDao.findById(projectId) ?: return
+        val spent = projectSupplySpentCents(projectSupplyItemDao.getAll().filter { it.projectId == projectId })
+        if (spent != project.budgetSpentCents) updateProject(project.copy(budgetSpentCents = spent))
     }
 
     suspend fun deleteProjectSupplyItem(id: String) {
@@ -1148,6 +1159,7 @@ private fun ProjectSupplyItemDto.toEntity() = ProjectSupplyItem(
     name = name,
     quantity = quantity,
     groceryItemId = groceryItemId,
+    priceCents = priceCents,
     updatedTs = updatedTs,
     deleted = deleted,
     rowVersion = rowVersion,
@@ -1159,10 +1171,14 @@ private fun ProjectSupplyItem.toDto() = ProjectSupplyItemDto(
     name = name,
     quantity = quantity,
     groceryItemId = groceryItemId,
+    priceCents = priceCents,
     updatedTs = updatedTs,
     deleted = deleted,
     rowVersion = 0,
 )
+
+internal fun projectSupplySpentCents(supplies: List<ProjectSupplyItem>): Int =
+    supplies.filter { !it.deleted }.sumOf { (it.priceCents ?: 0) * it.quantity }
 
 private fun RecipeDto.toEntity() = RecipeEntity(
     id = id,
