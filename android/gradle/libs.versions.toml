@@ -22,6 +22,7 @@ playServicesLocation = "21.3.0"
 billing = "8.0.0"
 playServicesAds = "23.6.0"
 ump = "3.1.0"
+fragment = "1.8.9"
 
 [libraries]
 androidx-print = { group = "androidx.print", name = "print", version = "1.0.0" }
@@ -40,6 +41,8 @@ androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = 
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
 ump = { group = "com.google.android.ump", name = "user-messaging-platform", version.ref = "ump" }
+# ponytail: pins the fragment that play-services-basement drags in at 1.1.0 (Play flags it as outdated)
+androidx-fragment = { group = "androidx.fragment", name = "fragment", version.ref = "fragment" }
 play-billing = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
