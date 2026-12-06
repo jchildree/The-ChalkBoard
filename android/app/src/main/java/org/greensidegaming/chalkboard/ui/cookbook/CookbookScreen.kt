@@ -708,11 +708,18 @@ internal fun RecipeDetail(
 
         if (detailSteps.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "Steps",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = ChalkInk,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "Steps",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = ChalkInk,
+                    )
+                    ChalkChipButton(text = "Start cooking", onClick = onStartCooking, compact = true)
+                }
                 detailSteps.forEachIndexed { index, step ->
                     Text(
                         text = "${index + 1}. $step",
