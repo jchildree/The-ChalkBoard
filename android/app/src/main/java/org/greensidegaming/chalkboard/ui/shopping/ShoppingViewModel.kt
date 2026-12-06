@@ -167,14 +167,21 @@ class ShoppingViewModel(
                             _uiState.value = state.copy(loading = false, error = "Pick a start and end date.")
                             return@launch
                         }
+                        if (start > end) {
+                            _uiState.value = state.copy(loading = false, error = "The end date is before the start date.")
+                            return@launch
+                        }
                         ids = repository.recipeIdsInRange(start, end)
-                        note = "Calendar events carry no recipe link; range mode uses the pinned dinner only."
                     }
                 }
                 if (ids.isEmpty()) {
                     _uiState.value = state.copy(
                         loading = false,
-                        error = "No recipes to aggregate.",
+                        error = if (state.mode == SourceMode.Calendar) {
+                            "No recipes are planned on those days. Add them in the Meal Plan first."
+                        } else {
+                            "Pick at least one recipe."
+                        },
                         calendarNote = note,
                     )
                     return@launch
@@ -216,8 +223,7 @@ class ShoppingViewModel(
                 ShoppingViewModel(
                     repository = ShoppingRepository(
                         api = app.api,
-                        calendarEventDao = app.database.calendarEventDao(),
-                        dinnerPinDao = app.database.dinnerPinDao(),
+                        mealPlanEntryDao = app.database.mealPlanEntryDao(),
                         pantryDao = app.database.pantryDao(),
                     ),
                     listRepository = app.shoppingListRepository,
