@@ -105,7 +105,7 @@ func (s *Server) deleteByPassword(ctx context.Context, email, password string) e
 
 // Update this text whenever the app starts collecting or sharing something new, including
 // when a feature in the app's LaunchFlags is turned on.
-const privacyBody = `<p>Last updated: 3 December 2026.</p>
+const privacyBody = `<p>Last updated: 5 December 2026.</p>
 <p>The Chalkboard is a family organizer. This page says what it collects, why, and how to delete it.
 Families on the free plan see ads from Google (see Ads below). Plus families and children never do.
 There are no analytics tools, and your information is not sold.</p>
@@ -119,7 +119,22 @@ shopping and pantry lists, prices, projects and budgets, documents and their att
 <li><b>Health and fitness:</b> weight, walk and workout entries you add. If you connect Health Connect,
 your daily step count, active calories and active minutes.</li>
 </ul>
-<p>Your family's members can see the family content. Other families cannot.</p>
+<p>Your family's members can see the family content. Other families cannot, except for a recipe your family
+<a href="#community">chooses to share</a> (see Community recipes below).</p>
+
+<h2 id="community">Community recipes</h2>
+<p>Chalkboard Plus families can browse recipes shared by other families, and share their own.</p>
+<ul>
+<li><b>Sharing is your choice.</b> A recipe is shared only when someone in your family taps Share with Community on it.
+Nothing else in your family's content is shared.</li>
+<li><b>What others see:</b> the recipe's title, description, ingredients, steps, cooking time, cuisine, allergens
+and picture. Your name, your family's name and your account are not shown with it.</li>
+<li><b>Who can see it:</b> families on Chalkboard Plus, including Founders.</li>
+<li><b>Taking it back:</b> deleting the recipe removes it from the community list. Families that already
+added a copy to their own cookbook keep that copy.</li>
+<li><b>Reporting:</b> Plus families can flag a community recipe, and one that enough families flag is hidden.</li>
+<li>Do not put personal details in a recipe you share.</li>
+</ul>
 
 <h2>Location</h2>
 <p>When you start a GPS walk, the phone uses your location, including while the app is in the
