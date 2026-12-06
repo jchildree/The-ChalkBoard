@@ -188,7 +188,7 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                                     )
                                 },
                                 confirmButton = {
-                                    androidx.compose.material3.TextButton(
+                                    org.greensidegaming.chalkboard.ui.components.ChalkTextButton(
                                         onClick = {
                                             founderOpen = false
                                             viewModel.redeemFounder(code)
@@ -197,7 +197,7 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                                     ) { Text("Redeem") }
                                 },
                                 dismissButton = {
-                                    androidx.compose.material3.TextButton(onClick = { founderOpen = false }) { Text("Cancel") }
+                                    org.greensidegaming.chalkboard.ui.components.ChalkTextButton(onClick = { founderOpen = false }) { Text("Cancel") }
                                 },
                             )
                         }
