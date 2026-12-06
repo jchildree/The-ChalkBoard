@@ -1,12 +1,10 @@
 package org.greensidegaming.chalkboard.data.shopping
 
-import org.greensidegaming.chalkboard.data.calendar.CalendarEvent
-import org.greensidegaming.chalkboard.data.calendar.CalendarEventDao
-import org.greensidegaming.chalkboard.data.cookbook.DinnerPin
-import org.greensidegaming.chalkboard.data.cookbook.DinnerPinDao
 import org.greensidegaming.chalkboard.data.cookbook.pantryMatch
 import org.greensidegaming.chalkboard.data.inbox.PantryDao
 import org.greensidegaming.chalkboard.data.inbox.PantryItemEntity
+import org.greensidegaming.chalkboard.data.mealplan.MealPlanEntry
+import org.greensidegaming.chalkboard.data.mealplan.MealPlanEntryDao
 import org.greensidegaming.chalkboard.data.remote.ChalkboardApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -36,8 +34,7 @@ class ShoppingRepositoryTest {
     fun pantryFlagsFlourStruckThroughButNotOtherItems() = runBlocking {
         val repo = ShoppingRepository(
             api = FakeApi(flourList),
-            calendarEventDao = FakeCalendarDao(emptyList()),
-            dinnerPinDao = FakeDinnerPinDao(null),
+            mealPlanEntryDao = FakeMealPlanDao(emptyList()),
             pantryDao = FakePantryDao(listOf("flour")),
         )
 
@@ -50,58 +47,59 @@ class ShoppingRepositoryTest {
         assertFalse("vanilla extract should not be struck through", struck.contains("vanilla extract"))
     }
 
-    @Test
-    fun recipeIdsInRangeReturnsPinnedWhenEventInRange() = runBlocking {
-        val event = event(id = "e1", startsAt = 150L, endsAt = 250L)
-        val repo = ShoppingRepository(
-            api = FakeApi(flourList),
-            calendarEventDao = FakeCalendarDao(listOf(event)),
-            dinnerPinDao = FakeDinnerPinDao("pinned-recipe"),
-            pantryDao = FakePantryDao(emptyList()),
-        )
+    private fun utcMidnight(date: String): Long =
+        java.time.LocalDate.parse(date).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
 
-        assertEquals(listOf("pinned-recipe"), repo.recipeIdsInRange(100L, 200L))
-    }
-
-    @Test
-    fun recipeIdsInRangeEmptyWhenEventOutsideRange() = runBlocking {
-        val event = event(id = "e1", startsAt = 500L, endsAt = 600L)
-        val repo = ShoppingRepository(
-            api = FakeApi(flourList),
-            calendarEventDao = FakeCalendarDao(listOf(event)),
-            dinnerPinDao = FakeDinnerPinDao("pinned-recipe"),
-            pantryDao = FakePantryDao(emptyList()),
-        )
-
-        assertEquals(emptyList<String>(), repo.recipeIdsInRange(100L, 200L))
-    }
-
-    private fun event(id: String, startsAt: Long, endsAt: Long) = CalendarEvent(
-        id = id,
-        title = "Dinner",
-        titleTs = 0L,
-        startsAt = startsAt,
-        startsAtTs = 0L,
-        endsAt = endsAt,
-        endsAtTs = 0L,
-        priority = 0,
-        priorityTs = 0L,
-        kind = "meal",
-        kindTs = 0L,
-        isAppointment = false,
-        isAppointmentTs = 0L,
-        provider = "native",
-        providerTs = 0L,
-        driver = "",
-        driverTs = 0L,
-        prepNotes = "",
-        prepNotesTs = 0L,
-        autoShifted = false,
-        autoShiftedTs = 0L,
-        deleted = false,
-        deletedTs = 0L,
-        rowVersion = 0L,
+    private fun repoWith(vararg entries: MealPlanEntry) = ShoppingRepository(
+        api = FakeApi(flourList),
+        mealPlanEntryDao = FakeMealPlanDao(entries.toList()),
+        pantryDao = FakePantryDao(emptyList()),
     )
+
+    private fun entry(date: String, recipeId: String, mealType: String = "dinner") = MealPlanEntry(
+        id = "$date-$mealType-$recipeId", recipeId = recipeId, plannedDate = date, mealType = mealType,
+        servings = 4, updatedTs = 0L, deleted = false, rowVersion = 0L,
+    )
+
+    @Test
+    fun rangeIncludesBothFirstAndLastDay() = runBlocking {
+        val repo = repoWith(entry("2026-12-07", "a"), entry("2026-12-08", "b"), entry("2026-12-09", "c"), entry("2026-12-10", "d"))
+        assertEquals(
+            listOf("b", "c"),
+            repo.recipeIdsInRange(utcMidnight("2026-12-08"), utcMidnight("2026-12-09")),
+        )
+    }
+
+    @Test
+    fun rangeKeepsRepeatedRecipesAndSkipsCustomMeals() = runBlocking {
+        val repo = repoWith(
+            entry("2026-12-07", "a"),
+            entry("2026-12-08", "custom:Takeout"),
+            entry("2026-12-09", "a"),
+        )
+        assertEquals(
+            listOf("a", "a"),
+            repo.recipeIdsInRange(utcMidnight("2026-12-07"), utcMidnight("2026-12-09")),
+        )
+    }
+
+    @Test
+    fun rangeIsEmptyWhenNothingPlannedOrEndBeforeStart() = runBlocking {
+        val repo = repoWith(entry("2026-12-07", "a"))
+        assertEquals(emptyList<String>(), repo.recipeIdsInRange(utcMidnight("2026-12-20"), utcMidnight("2026-12-21")))
+        assertEquals(emptyList<String>(), repo.recipeIdsInRange(utcMidnight("2026-12-09"), utcMidnight("2026-12-07")))
+    }
+}
+
+private class FakeMealPlanDao(private val entries: List<MealPlanEntry>) : MealPlanEntryDao {
+    override fun observeAll(): Flow<List<MealPlanEntry>> = flowOf(entries)
+    override suspend fun getRange(start: String, end: String): List<MealPlanEntry> =
+        entries.filter { !it.deleted && it.plannedDate >= start && it.plannedDate <= end }
+    override suspend fun getAll(): List<MealPlanEntry> = entries
+    override suspend fun upsert(entry: MealPlanEntry) {}
+    override suspend fun upsertAll(entries: List<MealPlanEntry>) {}
+    override suspend fun delete(id: String) {}
+    override suspend fun deleteAll() {}
 }
 
 private class FakeApi(private val aggregate: AggregateResponse) : ChalkboardApi by noopApi() {
@@ -115,23 +113,6 @@ private fun noopApi(): ChalkboardApi = java.lang.reflect.Proxy.newProxyInstance(
 ) { _, method, _ ->
     throw UnsupportedOperationException("noopApi: ${method.name}")
 } as ChalkboardApi
-
-private class FakeCalendarDao(private val events: List<CalendarEvent>) : CalendarEventDao {
-    override fun observeAll(): Flow<List<CalendarEvent>> = flowOf(events)
-    override fun observeRange(start: Long, end: Long): Flow<List<CalendarEvent>> = flowOf(events)
-    override suspend fun findById(id: String): CalendarEvent? = events.firstOrNull { it.id == id }
-    override suspend fun getAll(): List<CalendarEvent> = events
-    override suspend fun upsert(event: CalendarEvent) {}
-    override suspend fun upsertAll(events: List<CalendarEvent>) {}
-    override suspend fun deleteDeviceExcept(keep: List<String>) {}
-}
-
-private class FakeDinnerPinDao(private val recipeId: String?) : DinnerPinDao {
-    override fun observe(): Flow<DinnerPin?> =
-        flowOf(recipeId?.let { DinnerPin(recipeId = it) })
-    override suspend fun set(pin: DinnerPin) {}
-    override suspend fun clear() {}
-}
 
 private class FakePantryDao(private val names: List<String>) : PantryDao {
     override fun observeAll(): Flow<List<PantryItemEntity>> = flowOf(

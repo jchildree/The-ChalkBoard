@@ -244,7 +244,7 @@ private fun ModeToggle(mode: SourceMode, onSelect: (SourceMode) -> Unit) {
         Pill(label = "Recipes", selected = mode == SourceMode.AdHoc, modifier = Modifier.weight(1f)) {
             onSelect(SourceMode.AdHoc)
         }
-        Pill(label = "Calendar", selected = mode == SourceMode.Calendar, modifier = Modifier.weight(1f)) {
+        Pill(label = "Meal plan", selected = mode == SourceMode.Calendar, modifier = Modifier.weight(1f)) {
             onSelect(SourceMode.Calendar)
         }
     }
@@ -443,8 +443,9 @@ internal fun formatLine(line: LineItemDto): String {
 private fun formatScale(scale: Double): String =
     if (scale == scale.toLong().toDouble()) scale.toLong().toString() else scale.toString()
 
+// The date picker's value is midnight UTC of the chosen day, so show it in UTC or it reads a day early.
 private fun formatDate(ts: Long): String =
-    SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(ts))
+    SimpleDateFormat("MMM d", Locale.getDefault()).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(Date(ts))
 
 private fun LazyListScope.myList(
     items: List<ShoppingListItem>,
