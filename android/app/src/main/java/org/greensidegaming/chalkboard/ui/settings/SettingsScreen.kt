@@ -164,6 +164,14 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         ) {
                             Text(if (subscribing) "Working..." else "Subscribe")
                         }
+                    } else {
+                        Text(
+                            text = "A family admin can subscribe for everyone.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChalkPurpleText,
+                        )
+                    }
+                    if (isAdmin && !entitlement.founder) {
                         var founderOpen by remember { mutableStateOf(false) }
                         ChalkChipButton(text = "Have a founder code?", onClick = { founderOpen = true })
                         if (founderOpen) {
@@ -193,12 +201,6 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                                 },
                             )
                         }
-                    } else {
-                        Text(
-                            text = "A family admin can subscribe for everyone.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ChalkPurpleText,
-                        )
                     }
                     val activity = context as? android.app.Activity
                     val adsOn by org.greensidegaming.chalkboard.ads.Ads.ready.collectAsState()
