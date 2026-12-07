@@ -96,6 +96,7 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val greetingCustom by viewModel.greetingCustom.collectAsState()
     val appearance by viewModel.appearance.collectAsState()
     val dinnerTime by viewModel.dinnerTime.collectAsState()
+    val altitudeFeet by viewModel.altitudeFeet.collectAsState()
     val context = LocalContext.current
 
     Column(
@@ -305,6 +306,30 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                }
+            }
+        }
+
+        Card {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Altitude",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                )
+                Text(
+                    text = "Above about 3,000 ft baking needs changes. Recipes then show tips and can adjust the amounts. Saved on this phone.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurpleText,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    org.greensidegaming.chalkboard.data.cookbook.Altitude.CHOICES.forEach { (feet, label) ->
+                        ChalkChipButton(
+                            text = label,
+                            selected = altitudeFeet == feet,
+                            onClick = { viewModel.setAltitude(feet) },
+                        )
+                    }
                 }
             }
         }

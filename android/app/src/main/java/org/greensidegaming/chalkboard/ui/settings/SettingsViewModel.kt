@@ -126,6 +126,14 @@ class SettingsViewModel(
     fun setHighContrast(v: Boolean) { viewModelScope.launch { settingsPrefs.setHighContrast(v) } }
     fun setLargeTargets(v: Boolean) { viewModelScope.launch { settingsPrefs.setLargeTargets(v) } }
 
+    val altitudeFeet: StateFlow<Int?> = settingsPrefs.altitudeFeet.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = null,
+    )
+
+    fun setAltitude(feet: Int) { viewModelScope.launch { settingsPrefs.setAltitude(feet) } }
+
     val dinnerTime: StateFlow<Int> = settingsPrefs.dinnerTime.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),

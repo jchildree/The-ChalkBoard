@@ -48,3 +48,10 @@ fun tidyQuantity(text: String): String {
     val (amount, rest) = parseAmount(text) ?: return text
     return "${formatAmount(amount)} $rest".trim()
 }
+
+/** "2 cups flour" at factor 1.5 -> "3 cups flour". Lines with no leading amount are kept. */
+fun scaleLine(line: String, factor: Double): String {
+    if (factor == 1.0) return line
+    val (amount, rest) = parseAmount(line) ?: return line
+    return "${formatAmount(amount * factor)} $rest".trim()
+}
