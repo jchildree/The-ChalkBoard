@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import org.greensidegaming.chalkboard.data.shopping.ShoppingListItem
+import org.greensidegaming.chalkboard.data.shopping.isSameItemName
 import org.greensidegaming.chalkboard.ui.components.ChalkCheckBox
 import org.greensidegaming.chalkboard.ui.components.ChalkChipButton
 import org.greensidegaming.chalkboard.ui.components.PrimaryButton
@@ -457,7 +458,7 @@ private fun LazyListScope.myList(
     onClearChecked: () -> Unit,
     onFinish: () -> Unit,
 ) {
-    item { AddItemRow(onAdd = onAdd) }
+    item { AddItemRow(existing = items, onAdd = onAdd) }
 
     if (items.isEmpty()) {
         item {
@@ -520,7 +521,7 @@ private fun FinishShopping(count: Int, onConfirm: () -> Unit) {
 }
 
 @Composable
-private fun AddItemRow(onAdd: (String, String, String) -> Unit) {
+private fun AddItemRow(existing: List<ShoppingListItem>, onAdd: (String, String, String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var qty by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf("") }
@@ -553,6 +554,15 @@ private fun AddItemRow(onAdd: (String, String, String) -> Unit) {
                 modifier = Modifier.weight(0.45f),
             )
             ChalkRoundIconButton(icon = Icons.Filled.Add, description = "Add item", onClick = submit)
+        }
+        val duplicate = existing.firstOrNull { isSameItemName(it.name, name) }
+        if (duplicate != null) {
+            val amount = duplicate.quantity.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""
+            Text(
+                text = "${duplicate.name} is already on your list$amount. Adding will update that line.",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = ChalkPurple,
+            )
         }
         CategoryPicker(value = category, onValueChange = { category = it }, label = "Category (optional)", compact = true)
     }

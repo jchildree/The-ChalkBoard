@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -42,6 +43,10 @@ fun missingStaples(owned: List<String>): List<Staple> {
     return StarterStaples.filter { it.name.lowercase() !in have }
 }
 
+/** The pantry line with this name, ignoring case and spaces around it. */
+fun findPantryItem(items: List<PantryItemEntity>, name: String): PantryItemEntity? =
+    items.firstOrNull { name.trim().isNotEmpty() && it.name.trim().equals(name.trim(), ignoreCase = true) }
+
 class PantryViewModel(
     private val pantryDao: PantryDao,
     private val pricingRepository: PricingRepository,
@@ -64,14 +69,19 @@ class PantryViewModel(
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
+            val amount = quantity.coerceAtLeast(1)
+            val now = System.currentTimeMillis()
+            // The same item again raises its amount instead of adding a second line.
+            val existing = findPantryItem(pantryDao.observeAll().first(), trimmed)
             pantryDao.upsert(
-                PantryItemEntity(
-                    id = UUID.randomUUID().toString(),
-                    name = trimmed,
-                    category = category.trim().ifEmpty { "Uncategorized" },
-                    quantity = quantity.coerceAtLeast(1),
-                    updatedAt = System.currentTimeMillis(),
-                ),
+                existing?.copy(quantity = existing.quantity + amount, updatedAt = now)
+                    ?: PantryItemEntity(
+                        id = UUID.randomUUID().toString(),
+                        name = trimmed,
+                        category = category.trim().ifEmpty { "Uncategorized" },
+                        quantity = amount,
+                        updatedAt = now,
+                    ),
             )
             org.greensidegaming.chalkboard.ads.Ads.afterUserAdd()
         }

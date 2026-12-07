@@ -55,6 +55,32 @@ class ShoppingListRepositoryTest {
     }
 
     @Test
+    fun addingTheSameItemAgainUpdatesTheAmount() = runBlocking {
+        repo.add("Bread", "1")
+        repo.add(" bread ", "2")
+        val live = dao.getLive()
+        assertEquals(1, live.size)
+        assertEquals("3", live[0].quantity)
+    }
+
+    @Test
+    fun addingADifferentUnitJoinsAmountsAndUntick() = runBlocking {
+        repo.add("Milk", "1 gallon")
+        dao.upsert(dao.getLive().single().copy(checked = true))
+        repo.add("milk", "2 cartons")
+        val line = dao.getLive().single()
+        assertEquals("1 gallon + 2 cartons", line.quantity)
+        assertFalse(line.checked)
+    }
+
+    @Test
+    fun addingWithNoAmountKeepsTheExistingAmount() = runBlocking {
+        repo.add("Eggs", "12")
+        repo.add("Eggs")
+        assertEquals("12", dao.getLive().single().quantity)
+    }
+
+    @Test
     fun addAllSkipsNamesAlreadyOnList() = runBlocking {
         repo.add("Flour")
         val added = repo.addAll(

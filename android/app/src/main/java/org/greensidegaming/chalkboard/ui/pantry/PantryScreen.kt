@@ -117,6 +117,7 @@ fun PantryScreen(
 
     if (showAdd) {
         AddPantryDialog(
+            existing = items,
             onDismiss = { showAdd = false },
             onAdd = { name, category, quantity ->
                 viewModel.add(name, category, quantity)
@@ -316,6 +317,7 @@ internal fun StaplesDialog(staples: List<Staple>, onDismiss: () -> Unit, onAdd: 
 
 @Composable
 private fun AddPantryDialog(
+    existing: List<PantryItemEntity>,
     onDismiss: () -> Unit,
     onAdd: (name: String, category: String, quantity: Int) -> Unit,
 ) {
@@ -329,6 +331,14 @@ private fun AddPantryDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true)
+                findPantryItem(existing, name)?.let { dup ->
+                    val total = dup.quantity + (quantity.toIntOrNull() ?: 1).coerceAtLeast(1)
+                    Text(
+                        text = "${dup.name} is already in your pantry (${dup.quantity}). Adding raises it to $total.",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = ChalkPurpleText,
+                    )
+                }
                 CategoryPicker(value = category, onValueChange = { category = it })
                 OutlinedTextField(
                     value = quantity,
