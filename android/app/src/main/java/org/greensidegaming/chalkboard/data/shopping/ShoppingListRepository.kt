@@ -13,8 +13,23 @@ class ShoppingListRepository(
 ) {
     fun observe(): Flow<List<ShoppingListItem>> = dao.observeLive()
 
+    // A name already on the list updates that line instead of adding another. Amounts with the same
+    // unit are summed; otherwise they are joined ("1 gallon + 2 cartons") so nothing typed is lost.
+    // A line already ticked off comes back as still needed.
     suspend fun add(name: String, quantity: String = "", aisle: String = "") {
-        if (insert(name, quantity, aisle) != null) onLocalMutation()
+        val existing = dao.getLive().firstOrNull { isSameItemName(it.name, name) }
+        if (existing == null) {
+            if (insert(name, quantity, aisle) != null) onLocalMutation()
+            return
+        }
+        val incoming = quantity.trim()
+        val merged = mergeQuantity(existing.quantity, incoming) ?: when {
+            incoming.isEmpty() -> existing.quantity
+            existing.quantity.isBlank() -> incoming
+            else -> "${existing.quantity} + $incoming"
+        }
+        dao.upsert(existing.copy(quantity = merged, checked = false, updatedTs = System.currentTimeMillis(), rowVersion = 0))
+        onLocalMutation()
     }
 
     // Adds one line, merging into an existing line of the same name. Returns that line's id.
@@ -153,6 +168,9 @@ class ShoppingListRepository(
         return id
     }
 }
+
+internal fun isSameItemName(a: String, b: String): Boolean =
+    a.trim().isNotEmpty() && a.trim().equals(b.trim(), ignoreCase = true)
 
 /**
  * Sums two list quantities such as "2 tbsp" and "1 tbsp" -> "3 tbsp". Returns null when they cannot
