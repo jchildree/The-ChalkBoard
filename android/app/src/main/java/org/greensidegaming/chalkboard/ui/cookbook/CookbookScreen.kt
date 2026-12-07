@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.FileDownload
 import org.greensidegaming.chalkboard.ui.components.ChalkChipButton
+import org.greensidegaming.chalkboard.ui.components.ChalkTextButton
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -88,6 +89,8 @@ import org.greensidegaming.chalkboard.data.cookbook.totalMinutes
 import org.greensidegaming.chalkboard.data.cookbook.ParsedCookwareDto
 import org.greensidegaming.chalkboard.data.cookbook.ParsedIngredientDto
 import org.greensidegaming.chalkboard.data.cookbook.RecipeEntity
+import org.greensidegaming.chalkboard.data.cookbook.Altitude
+import org.greensidegaming.chalkboard.data.cookbook.scaleLine
 import org.greensidegaming.chalkboard.data.cookbook.scaleParsed
 import org.greensidegaming.chalkboard.data.shopping.LineItemDto
 import org.greensidegaming.chalkboard.ui.components.ChalkTopBar
@@ -231,8 +234,14 @@ fun CookbookScreen(
     if (selected != null) {
         BackHandler { selectedId = null }
         val isPlusActive by viewModel.isPlusActive.collectAsState()
+        val altitudeFeet by viewModel.altitudeFeet.collectAsState()
+        val altitudeAsked by viewModel.altitudeAsked.collectAsState()
         RecipeDetail(
             row = selected,
+            altitudeFeet = altitudeFeet,
+            altitudeAsked = altitudeAsked,
+            onAltitude = viewModel::setAltitude,
+            onSkipAltitude = viewModel::skipAltitudePrompt,
             pinned = state.pinnedId == selected.recipe.id,
             isPlusActive = isPlusActive,
             onTogglePin = { viewModel.togglePin(selected.recipe.id) },
@@ -518,6 +527,10 @@ internal fun RecipeDetail(
     onDelete: () -> Unit,
     onStartCooking: () -> Unit,
     onShareToCommunity: () -> Unit = {},
+    altitudeFeet: Int? = null,
+    altitudeAsked: Boolean = true,
+    onAltitude: (Int) -> Unit = {},
+    onSkipAltitude: () -> Unit = {},
     onAddMissing: (List<LineItemDto>) -> Unit,
     onBack: () -> Unit,
     onOpenChalky: () -> Unit = {},
@@ -526,7 +539,19 @@ internal fun RecipeDetail(
     modifier: Modifier = Modifier,
 ) {
     val recipe = row.recipe
-    var servingsFactor by remember { mutableStateOf(1.0) }
+    // Servings is what people think in; the amounts are scaled by servings / what the recipe makes.
+    val baseServings = recipeServings(recipe)
+    var servings by remember(recipe.id) { mutableStateOf(baseServings) }
+    var looseFactor by remember(recipe.id) { mutableStateOf(1.0) }
+    val servingsFactor = if (baseServings > 0) servings.coerceAtLeast(1).toDouble() / baseServings else looseFactor
+    var altitudeApplied by remember(recipe.id) { mutableStateOf(false) }
+    val ingredientNames = recipe.parsed?.ingredients?.map { it.name } ?: recipe.ingredients
+    val baking = remember(recipe.id, ingredientNames) { Altitude.isBaking(ingredientNames) }
+    val high = Altitude.isHigh(altitudeFeet)
+    val applyAltitude = altitudeApplied && high && baking
+    if (baking && altitudeFeet == null && !altitudeAsked) {
+        AltitudeDialog(onPick = onAltitude, onSkip = onSkipAltitude)
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -611,18 +636,28 @@ internal fun RecipeDetail(
         val detailSteps = effectiveSteps(recipe)
         if (parsed != null) {
             val scaled = scaleParsed(parsed, servingsFactor)
+            val shown = if (applyAltitude) {
+                scaled.ingredients.map { it.copy(quantity = Altitude.adjustAmount(it.name, it.quantity, altitudeFeet!!)) }
+            } else {
+                scaled.ingredients
+            }
             ServingsStepper(
-                baseServings = parsed.servings,
+                baseServings = baseServings,
+                servings = servings,
                 factor = servingsFactor,
-                onChange = { servingsFactor = it },
+                onServings = { servings = it },
+                onFactor = { looseFactor = it },
             )
+            if (high && (baking || Altitude.boils(detailSteps))) {
+                AltitudeCard(altitudeFeet!!, baking, Altitude.boils(detailSteps), altitudeApplied) { altitudeApplied = !altitudeApplied }
+            }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = "Ingredients",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = ChalkInk,
                 )
-                scaled.ingredients.forEach { ingredient ->
+                shown.forEach { ingredient ->
                     val have = hasEnough(ingredient.name, ingredient.quantity, ingredient.unit, row.stock)
                     Text(
                         text = "${checkBox(have)} ${formatIngredient(ingredient)}",
@@ -631,7 +666,7 @@ internal fun RecipeDetail(
                     )
                 }
                 AddMissingButton(
-                    missing = scaled.ingredients
+                    missing = shown
                         .filterNot { hasEnough(it.name, it.quantity, it.unit, row.stock) }
                         .map { LineItemDto(it.name, it.quantity, it.unit) },
                     onAdd = onAddMissing,
@@ -675,24 +710,40 @@ internal fun RecipeDetail(
                 }
             }
         } else {
+            val lines = recipe.ingredients.map { raw ->
+                val scaledLine = scaleLine(raw, servingsFactor)
+                if (applyAltitude) Altitude.adjustLine(scaledLine, altitudeFeet!!) else scaledLine
+            }
+            if (recipe.ingredients.isNotEmpty()) {
+                ServingsStepper(
+                    baseServings = baseServings,
+                    servings = servings,
+                    factor = servingsFactor,
+                    onServings = { servings = it },
+                    onFactor = { looseFactor = it },
+                )
+            }
+            if (high && (baking || Altitude.boils(detailSteps))) {
+                AltitudeCard(altitudeFeet!!, baking, Altitude.boils(detailSteps), altitudeApplied) { altitudeApplied = !altitudeApplied }
+            }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = "Ingredients",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = ChalkInk,
                 )
-                recipe.ingredients.forEach { ingredient ->
+                recipe.ingredients.forEachIndexed { i, ingredient ->
                     val have = hasEnough(ingredient, 0.0, "", row.stock)
                     Text(
-                        text = "${checkBox(have)} $ingredient",
+                        text = "${checkBox(have)} ${lines[i]}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (have) ChalkInk else ChalkPurpleText,
                     )
                 }
                 AddMissingButton(
-                    missing = recipe.ingredients
-                        .filterNot { hasEnough(it, 0.0, "", row.stock) }
-                        .map { LineItemDto(it, 0.0) },
+                    missing = recipe.ingredients.withIndex()
+                        .filterNot { (_, it) -> hasEnough(it, 0.0, "", row.stock) }
+                        .map { (i, _) -> LineItemDto(lines[i], 0.0) },
                     onAdd = onAddMissing,
                 )
             }
@@ -1324,14 +1375,20 @@ private fun formatCookware(cookware: ParsedCookwareDto): String {
 @Composable
 private fun ServingsStepper(
     baseServings: Int,
+    servings: Int,
     factor: Double,
-    onChange: (Double) -> Unit,
+    onServings: (Int) -> Unit,
+    onFactor: (Double) -> Unit,
 ) {
-    val label = if (baseServings > 0) {
-        val scaled = baseServings * factor
-        "Serves $baseServings -> ${formatAmount(scaled)}"
-    } else {
-        "Servings ${formatQty(factor)}x"
+    // With a known serving count the buttons move one serving at a time; without one they scale by half steps.
+    val byServings = baseServings > 0
+    val maxServings = (baseServings * 4).coerceIn(12, 99)
+    val canDown = if (byServings) servings > 1 else factor > 0.5
+    val canUp = if (byServings) servings < maxServings else factor < 4.0
+    val label = when {
+        !byServings -> "Servings ${formatQty(factor)}x"
+        servings == baseServings -> "Servings: $servings"
+        else -> "Servings: $servings (recipe makes $baseServings)"
     }
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -1343,14 +1400,16 @@ private fun ServingsStepper(
                 .heightIn(min = MinTapTarget)
                 .clip(RoundedCornerShape(22.dp))
                 .background(ChalkPurpleWash)
-                .clickable(enabled = factor > 0.5) { onChange((factor - 0.5).coerceAtLeast(0.5)) }
+                .clickable(enabled = canDown) {
+                    if (byServings) onServings(servings - 1) else onFactor((factor - 0.5).coerceAtLeast(0.5))
+                }
                 .padding(horizontal = 18.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = "-",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = if (factor > 0.5) ChalkPurpleText else ChalkBorder,
+                color = if (canDown) ChalkPurpleText else ChalkBorder,
             )
         }
         Text(
@@ -1364,15 +1423,70 @@ private fun ServingsStepper(
                 .heightIn(min = MinTapTarget)
                 .clip(RoundedCornerShape(22.dp))
                 .background(ChalkPurpleWash)
-                .clickable(enabled = factor < 4.0) { onChange((factor + 0.5).coerceAtMost(4.0)) }
+                .clickable(enabled = canUp) {
+                    if (byServings) onServings(servings + 1) else onFactor((factor + 0.5).coerceAtMost(4.0))
+                }
                 .padding(horizontal = 18.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = "+",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = if (factor < 4.0) ChalkPurpleText else ChalkBorder,
+                color = if (canUp) ChalkPurpleText else ChalkBorder,
             )
         }
     }
+}
+
+@Composable
+private fun AltitudeCard(feet: Int, baking: Boolean, boils: Boolean, applied: Boolean, onToggle: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = ChalkPurpleWash,
+        border = BorderStroke(1.dp, ChalkBorder),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = "At altitude (${"%,d".format(feet)} ft)",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = ChalkInk,
+            )
+            if (baking) {
+                Altitude.changes(feet).forEach {
+                    Text(text = "- $it", style = MaterialTheme.typography.bodySmall, color = ChalkPurpleText)
+                }
+                ChalkChipButton(
+                    text = if (applied) "Adjusted - tap to undo" else "Adjust ingredients",
+                    onClick = onToggle,
+                    selected = applied,
+                )
+            }
+            Altitude.tips(feet, baking, boils).forEach {
+                Text(text = it, style = MaterialTheme.typography.bodySmall, color = ChalkPurpleText)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AltitudeDialog(onPick: (Int) -> Unit, onSkip: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onSkip,
+        title = { Text("Cooking at altitude?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Above about 3,000 ft, baking needs less baking powder and sugar, more liquid and a hotter oven. " +
+                        "Where do you live? You can change this in Settings.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Altitude.CHOICES.forEach { (feet, label) ->
+                    ChalkChipButton(text = label, onClick = { onPick(feet) }, modifier = Modifier.fillMaxWidth())
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { ChalkTextButton(onClick = onSkip) { Text("Not now") } },
+    )
 }

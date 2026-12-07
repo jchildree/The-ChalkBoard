@@ -28,6 +28,8 @@ private object Keys {
     val CLEARED_EVENTS = stringSetPreferencesKey("cleared_events")
     val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
     val CLEARED_REMINDERS = stringSetPreferencesKey("cleared_reminders")
+    val ALTITUDE_FEET = intPreferencesKey("altitude_feet")
+    val ALTITUDE_ASKED = booleanPreferencesKey("altitude_asked")
 }
 
 data class AppearanceSettings(
@@ -71,6 +73,21 @@ class SettingsPrefs(private val context: Context) {
     suspend fun clearEvent(id: String) {
         context.settingsDataStore.edit { it[Keys.CLEARED_EVENTS] = it[Keys.CLEARED_EVENTS].orEmpty() + id }
     }
+
+    // Feet above sea level; 0 means below 3,000 ft and null means never answered. Per phone.
+    val altitudeFeet: Flow<Int?> = context.settingsDataStore.data.map { it[Keys.ALTITUDE_FEET] }
+
+    // True once the baking-recipe prompt has been answered or dismissed, so it asks only once.
+    val altitudeAsked: Flow<Boolean> = context.settingsDataStore.data.map { it[Keys.ALTITUDE_ASKED] ?: false }
+
+    suspend fun setAltitude(feet: Int) {
+        context.settingsDataStore.edit {
+            it[Keys.ALTITUDE_FEET] = feet.coerceAtLeast(0)
+            it[Keys.ALTITUDE_ASKED] = true
+        }
+    }
+
+    suspend fun setAltitudeAsked() { context.settingsDataStore.edit { it[Keys.ALTITUDE_ASKED] = true } }
 
     val onboardingDone: Flow<Boolean> = context.settingsDataStore.data.map { it[Keys.ONBOARDING_DONE] ?: false }
 

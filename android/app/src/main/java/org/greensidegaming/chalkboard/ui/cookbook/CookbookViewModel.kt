@@ -90,7 +90,18 @@ class CookbookViewModel(
     private val importRepository: RecipeImportRepositoryImpl,
     private val entitlementRepository: EntitlementRepository,
     private val shoppingList: ShoppingListRepository,
+    private val settingsPrefs: org.greensidegaming.chalkboard.data.settings.SettingsPrefs,
 ) : ViewModel() {
+
+    val altitudeFeet: StateFlow<Int?> = settingsPrefs.altitudeFeet.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    // Starts true so the prompt cannot flash before the saved answer loads.
+    val altitudeAsked: StateFlow<Boolean> = settingsPrefs.altitudeAsked.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setAltitude(feet: Int) { viewModelScope.launch { settingsPrefs.setAltitude(feet) } }
+
+    fun skipAltitudePrompt() { viewModelScope.launch { settingsPrefs.setAltitudeAsked() } }
+
 
     fun addToShoppingList(lines: List<LineItemDto>) {
         viewModelScope.launch { shoppingList.addAll(lines) }
@@ -426,6 +437,7 @@ class CookbookViewModel(
                     importRepository = RecipeImportRepositoryImpl(app.api),
                     entitlementRepository = EntitlementRepository(app.api),
                     shoppingList = app.shoppingListRepository,
+                    settingsPrefs = app.settingsPrefs,
                 )
             }
         }
