@@ -5,7 +5,7 @@
                                            "hooks":  [
                                                          {
                                                              "type":  "command",
-                                                             "command":  "node \"C:\\Users\\GreenSide\\repos\\The ChalkBoard\\.claude\\hooks\\captain-caveman.js\"",
+                                                             "command":  "node \"E:\\repos\\The-ChalkBoard\\.claude\\hooks\\captain-caveman.js\"",
                                                              "timeout":  5000
                                                          }
                                                      ]
@@ -14,7 +14,7 @@
                                            "hooks":  [
                                                          {
                                                              "type":  "command",
-                                                             "command":  "node \"C:\\Users\\GreenSide\\repos\\The ChalkBoard\\.claude\\hooks\\caveman-activate.js\"",
+                                                             "command":  "node \"E:\\repos\\The-ChalkBoard\\.claude\\hooks\\caveman-activate.js\"",
                                                              "timeout":  5000
                                                          }
                                                      ]
@@ -23,7 +23,7 @@
                                            "hooks":  [
                                                          {
                                                              "type":  "command",
-                                                             "command":  "node \"C:\\Users\\GreenSide\\repos\\The ChalkBoard\\.claude\\hooks\\skill-metadata-loader.js\"",
+                                                             "command":  "node \"E:\\repos\\The-ChalkBoard\\.claude\\hooks\\skill-metadata-loader.js\"",
                                                              "timeout":  5000
                                                          }
                                                      ]
@@ -32,7 +32,7 @@
                                            "hooks":  [
                                                          {
                                                              "type":  "command",
-                                                             "command":  "node \"C:\\Users\\GreenSide\\repos\\The ChalkBoard\\.claude\\hooks\\wiki-memory-inject.js\"",
+                                                             "command":  "node \"E:\\repos\\The-ChalkBoard\\.claude\\hooks\\wiki-memory-inject.js\"",
                                                              "timeout":  5000
                                                          }
                                                      ]
@@ -43,7 +43,7 @@
                                                "hooks":  [
                                                              {
                                                                  "type":  "command",
-                                                                 "command":  "node \"C:\\Users\\GreenSide\\repos\\The ChalkBoard\\.claude\\hooks\\caveman-mode-tracker.js\"",
+                                                                 "command":  "node \"E:\\repos\\The-ChalkBoard\\.claude\\hooks\\caveman-mode-tracker.js\"",
                                                                  "timeout":  5000
                                                              }
                                                          ]
@@ -55,7 +55,7 @@
                                           "hooks":  [
                                                         {
                                                             "type":  "command",
-                                                            "command":  "node \"C:\\Users\\GreenSide\\repos\\The ChalkBoard\\.claude\\hooks\\check-encoding.js\"",
+                                                            "command":  "node \"E:\\repos\\The-ChalkBoard\\.claude\\hooks\\check-encoding.js\"",
                                                             "timeout":  5000
                                                         }
                                                     ]
