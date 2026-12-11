@@ -23,6 +23,7 @@ import org.greensidegaming.chalkboard.data.sync.SyncWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 class ChalkboardApp : Application() {
     val database: ChalkboardDatabase by lazy { ChalkboardDatabase.get(this) }
@@ -133,6 +134,14 @@ class ChalkboardApp : Application() {
         )
         SyncWorker.schedulePeriodic(this)
         CoroutineScope(Dispatchers.IO).launch { seedRecipes() }
+        // One time: recipes synced before the server sent step amounts re-download from the start.
+        CoroutineScope(Dispatchers.IO).launch {
+            if (!settingsPrefs.recipePartsResync.first()) {
+                database.recipeSyncStateDao().clear()
+                settingsPrefs.setRecipePartsResync()
+                SyncWorker.syncNow(this@ChalkboardApp)
+            }
+        }
         // Pantry is written from several screens; watching the table covers all of them.
         CoroutineScope(Dispatchers.IO).launch {
             database.pantryDao().observePendingCount().collect { if (it > 0) SyncWorker.syncNow(this@ChalkboardApp) }
