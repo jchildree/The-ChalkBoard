@@ -30,6 +30,7 @@ private object Keys {
     val CLEARED_REMINDERS = stringSetPreferencesKey("cleared_reminders")
     val ALTITUDE_FEET = intPreferencesKey("altitude_feet")
     val ALTITUDE_ASKED = booleanPreferencesKey("altitude_asked")
+    val RECIPE_PARTS_RESYNC = booleanPreferencesKey("recipe_parts_resync")
 }
 
 data class AppearanceSettings(
@@ -86,6 +87,11 @@ class SettingsPrefs(private val context: Context) {
             it[Keys.ALTITUDE_ASKED] = true
         }
     }
+
+    /** True once the one-time recipe re-download (for step amounts) has been queued. */
+    val recipePartsResync: Flow<Boolean> = context.settingsDataStore.data.map { it[Keys.RECIPE_PARTS_RESYNC] ?: false }
+
+    suspend fun setRecipePartsResync() { context.settingsDataStore.edit { it[Keys.RECIPE_PARTS_RESYNC] = true } }
 
     suspend fun setAltitudeAsked() { context.settingsDataStore.edit { it[Keys.ALTITUDE_ASKED] = true } }
 
