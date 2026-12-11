@@ -483,6 +483,7 @@ class SyncRepository(
         val current = projectSupplyItemDao.findById(id) ?: return
         projectSupplyItemDao.upsert(current.copy(deleted = true, updatedTs = now()))
         markProjectPending(PROJECT_ENTITY_SUPPLY, id)
+        refreshProjectSpent(current.projectId)
     }
 
     private suspend fun markProjectPending(entityType: String, entityId: String) {

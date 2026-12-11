@@ -216,6 +216,7 @@ fun ProjectsScreen(
                     onPush = { viewModel.pushSupplyToGrocery(supply) },
                     onQuantity = { viewModel.setSupplyQuantity(supply, it) },
                     onPrice = { viewModel.setSupplyPrice(supply, it) },
+                    onClear = { viewModel.clearSupply(supply) },
                 )
             }
         }
@@ -321,7 +322,13 @@ private fun StepRow(step: ProjectStep, onToggle: () -> Unit) {
 }
 
 @Composable
-private fun SupplyRow(supply: ProjectSupplyItem, onPush: () -> Unit, onQuantity: (Int) -> Unit, onPrice: (Int?) -> Unit) {
+private fun SupplyRow(
+    supply: ProjectSupplyItem,
+    onPush: () -> Unit,
+    onQuantity: (Int) -> Unit,
+    onPrice: (Int?) -> Unit,
+    onClear: () -> Unit,
+) {
     val added = supply.groceryItemId != null
     var editing by remember { mutableStateOf(false) }
     var editingPrice by remember { mutableStateOf(false) }
@@ -390,6 +397,7 @@ private fun SupplyRow(supply: ProjectSupplyItem, onPush: () -> Unit, onQuantity:
                         onClick = { editingPrice = true },
                         compact = true,
                     )
+                    ChalkChipButton(text = "clear", onClick = onClear, compact = true)
                 }
             }
             Box(

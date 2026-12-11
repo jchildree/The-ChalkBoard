@@ -33,4 +33,13 @@ class HomeGreetingTest {
         assertEquals("Pops", greetingName("custom", " Pops ", "Joe"))
         assertEquals("Joe", greetingName("custom", "", "Joe"))
     }
+
+    @Test
+    fun iconFollowsSunriseAndSunset() {
+        val sun = "\u2600\uFE0F"
+        val moon = "\uD83C\uDF19"
+        listOf(6, 12, 15).forEach { assertEquals(sun, timeOfDayIcon(it)) }
+        listOf(16, 18, 19).forEach { assertEquals(sun + moon, timeOfDayIcon(it)) }
+        listOf(20, 23, 0, 5).forEach { assertEquals(moon, timeOfDayIcon(it)) }
+    }
 }

@@ -165,6 +165,11 @@ class ProjectsViewModel(
         }
     }
 
+    /** Takes a supply off the list without adding it to the grocery list. */
+    fun clearSupply(supply: ProjectSupplyItem) {
+        viewModelScope.launch { syncRepository.deleteProjectSupplyItem(supply.id) }
+    }
+
     fun pushSupplyToGrocery(supply: ProjectSupplyItem) {
         if (supply.groceryItemId != null) return
         viewModelScope.launch {
