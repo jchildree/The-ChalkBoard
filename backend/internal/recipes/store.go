@@ -148,6 +148,7 @@ func applyRecipeMutation(ctx context.Context, tx pgx.Tx, householdID string, m R
 	}
 	m.ImageURL = cleanImageURL(m.ImageURL, stored.ImageURL)
 	reconcileSource(&m, stored)
+	fillTags(&m)
 	_, err = tx.Exec(ctx, upsertRecipe,
 		m.ID, householdID, m.Title, m.Description, m.Minutes, m.Cuisine,
 		m.Protein, m.Ingredients, m.Steps, m.Allergens, m.CookSource, m.UpdatedTs, m.Deleted, m.ImageURL,
@@ -283,7 +284,9 @@ WHERE is_community = true AND community_hidden = false AND deleted = false
   AND ($1::text = '' OR title ILIKE '%' || $1 || '%')
   AND ($2::text = '' OR cuisine ILIKE $2)
   AND ($3::text = '' OR protein ILIKE $3)
-  AND ($4::text = '' OR allergens ILIKE '%' || $4 || '%')
+  AND ($4::text = '' OR NOT (
+      regexp_replace(lower(title || ' ' || cook_source || ' ' || ingredients || ' ' || allergens), $7::text, ' ', 'g') ~ $8::text
+  ))
   AND ($5::text = '' OR (updated_ts, id) < (
       (SELECT updated_ts FROM recipes WHERE id = NULLIF($5::text, '')::uuid),
       NULLIF($5::text, '')::uuid
@@ -300,10 +303,15 @@ func (s *Store) ListCommunity(ctx context.Context, householdID, search, cuisine,
 	if limit <= 0 || limit > 50 {
 		limit = 20
 	}
+	// An unknown dietary name filters nothing, so the empty string stands in for it.
+	dietSafe, dietExcl, known := dietFilter(dietary)
+	if !known {
+		dietary = ""
+	}
 	var out []Recipe
 	err := db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
 		// fetch limit+1 to detect whether another page exists
-		rows, err := tx.Query(ctx, listCommunitySQL, search, cuisine, protein, dietary, cursor, limit+1)
+		rows, err := tx.Query(ctx, listCommunitySQL, search, cuisine, protein, dietary, cursor, limit+1, dietSafe, dietExcl)
 		if err != nil {
 			return err
 		}
