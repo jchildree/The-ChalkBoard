@@ -98,6 +98,36 @@ class ImportRecipeViewModelTest {
     }
 
     @Test
+    fun cloneSavesOnThePhoneWithoutCallingTheServer() = runBlocking {
+        val saved = mutableListOf<String>()
+        val recipes = listOf(CommunityRecipeDto(id = "c1", title = "Community Pasta"))
+        val vm = localVm(recipes, saved, existing = emptyList())
+        vm.communityState.first { it is CommunityUiState.Loaded }
+
+        vm.cloneCommunity("c1")
+
+        val state = vm.state.first { it is ImportRecipeState.Added }
+        assertEquals("Community Pasta", (state as ImportRecipeState.Added).title)
+        assertEquals(listOf("Community Pasta"), saved)
+    }
+
+    @Test
+    fun localCloneOfATitleAlreadyHeldAsksFirst() = runBlocking {
+        val saved = mutableListOf<String>()
+        val recipes = listOf(CommunityRecipeDto(id = "c1", title = "Community Pasta"))
+        val vm = localVm(recipes, saved, existing = listOf("community pasta"))
+        vm.communityState.first { it is CommunityUiState.Loaded }
+
+        vm.cloneCommunity("c1")
+        assertTrue(vm.state.first { it is ImportRecipeState.Duplicate } is ImportRecipeState.Duplicate)
+        assertTrue(saved.isEmpty())
+
+        vm.cloneCommunity("c1", force = true)
+        vm.state.first { it is ImportRecipeState.Added }
+        assertEquals(listOf("Community Pasta"), saved)
+    }
+
+    @Test
     fun loadCommunity_plusActive_emitsLoaded() = runBlocking {
         val recipes = listOf(CommunityRecipeDto(id = "r1", title = "Pasta"))
         val vm = makeVm(
@@ -229,3 +259,14 @@ private fun fakeRepo(
         return flagResult
     }
 }
+
+private fun localVm(
+    recipes: List<CommunityRecipeDto>,
+    saved: MutableList<String>,
+    existing: List<String>,
+): ImportRecipeViewModel = ImportRecipeViewModel(
+    repository = fakeRepo(listResult = CommunityListResponse(recipes, "")),
+    getEntitlement = { EntitlementDto("plus", "active") },
+    saveLocal = { saved += it.title },
+    localTitles = { existing },
+)
