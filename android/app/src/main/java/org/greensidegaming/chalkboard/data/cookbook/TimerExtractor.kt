@@ -69,6 +69,18 @@ private fun modeFor(text: String, start: Int, end: Int): String? {
         ?.replaceFirstChar { it.uppercase() }
 }
 
+// "Leftovers keep 24 hours in the refrigerator" is a storage time, not something to count down.
+private val STORAGE_RE = Regex(
+    """\b(stor(?:e|ed|es|age|ing)|keeps|kept|leftovers?|airtight|shelf[- ]life|(?:will|can)\s+last)\b|\bup\s+to\b.*\b(?:refrigerat\w*|fridge|freez\w*)\b|\b(?:refrigerat\w*|fridge|freez\w*)\b.*\bup\s+to\b""",
+    RegexOption.IGNORE_CASE,
+)
+
+private fun isStorageTime(text: String, start: Int, end: Int): Boolean {
+    val from = CLAUSE_BREAK_RE.findAll(text.substring(0, start)).lastOrNull()?.range?.last?.plus(1) ?: 0
+    val to = CLAUSE_BREAK_RE.find(text, end)?.range?.first ?: text.length
+    return STORAGE_RE.containsMatchIn(text.substring(from, to))
+}
+
 fun extractTimers(stepText: String): List<StepTimer> {
     val hasModes = MODE_RE.findAll(stepText).map { it.value.lowercase() }.toSet().size == 2
     val matches = mutableListOf<RawMatch>()
@@ -107,6 +119,7 @@ fun extractTimers(stepText: String): List<StepTimer> {
         }
     }
 
+    matches.removeAll { isStorageTime(stepText, it.start, it.end) }
     matches.sortBy { it.start }
 
     val words = stepText.split(Regex("\\s+"))

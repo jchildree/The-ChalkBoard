@@ -19,6 +19,7 @@ import org.greensidegaming.chalkboard.data.cookbook.RecipeImportRepository
 import org.greensidegaming.chalkboard.data.cookbook.RecipeImportRepositoryImpl
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 sealed interface ImportRecipeState {
@@ -54,6 +55,9 @@ sealed interface CommunityUiState {
 class ImportRecipeViewModel(
     private val repository: RecipeImportRepository,
     private val getEntitlement: suspend () -> EntitlementDto,
+    // Local-first add: file the copy on the phone, let normal sync carry it to the server.
+    private val saveLocal: (suspend (CommunityRecipeDto) -> Unit)? = null,
+    private val localTitles: suspend () -> List<String> = { emptyList() },
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<ImportRecipeState>(ImportRecipeState.Idle)
@@ -173,11 +177,22 @@ class ImportRecipeViewModel(
         _urlImports.value = _urlImports.value.filter { it.url != url }
     }
 
-    // The server already files the copy in the household; the app only needs to sync.
+    // The copy is saved on the phone first, so it shows in the cookbook at once; sync sends it to the server after.
     fun cloneCommunity(id: String, force: Boolean = false) {
         viewModelScope.launch {
             _state.value = ImportRecipeState.Loading
             try {
+                val local = saveLocal
+                val source = (_communityState.value as? CommunityUiState.Loaded)?.recipes?.firstOrNull { it.id == id }
+                if (local != null && source != null) {
+                    if (!force && localTitles().any { it.trim().equals(source.title.trim(), ignoreCase = true) }) {
+                        _state.value = ImportRecipeState.Duplicate(id, source.title)
+                        return@launch
+                    }
+                    local(source)
+                    _state.value = ImportRecipeState.Added(source.title)
+                    return@launch
+                }
                 val cloned = repository.cloneCommunityRecipe(id, force)
                 _state.value = ImportRecipeState.Added(cloned.title)
             } catch (e: DuplicateRecipeException) {
@@ -200,6 +215,21 @@ class ImportRecipeViewModel(
                 ImportRecipeViewModel(
                     repository = RecipeImportRepositoryImpl(app.api),
                     getEntitlement = { entRepo.get() },
+                    saveLocal = { c ->
+                        app.syncRepository.createRecipe(
+                            title = c.title,
+                            description = c.description,
+                            minutes = c.minutes,
+                            ingredients = c.ingredients.split("\n").filter { it.isNotBlank() },
+                            steps = c.steps.split("\n").filter { it.isNotBlank() },
+                            allergens = c.allergens.split("\n").filter { it.isNotBlank() },
+                            cuisine = c.cuisine,
+                            protein = c.protein,
+                            cookSource = c.cookSource,
+                            imageUrl = c.imageUrl,
+                        )
+                    },
+                    localTitles = { app.syncRepository.recipes.first().map { it.title } },
                 )
             }
         }

@@ -91,6 +91,7 @@ import org.greensidegaming.chalkboard.data.cookbook.ParsedIngredientDto
 import org.greensidegaming.chalkboard.data.cookbook.RecipeEntity
 import org.greensidegaming.chalkboard.data.cookbook.Altitude
 import org.greensidegaming.chalkboard.data.cookbook.scaleLine
+import org.greensidegaming.chalkboard.data.cookbook.renderStep
 import org.greensidegaming.chalkboard.data.cookbook.scaleParsed
 import org.greensidegaming.chalkboard.data.shopping.LineItemDto
 import org.greensidegaming.chalkboard.ui.components.ChalkTopBar
@@ -121,6 +122,7 @@ fun CookbookScreen(
     var editingNew by remember { mutableStateOf(false) }
     var cooking by remember { mutableStateOf<RecipeEntity?>(null) }
     var stepIndex by remember { mutableStateOf(0) }
+    var cookFactor by remember { mutableStateOf(1.0) }
     var pendingDelete by remember { mutableStateOf<RecipeEntity?>(null) }
 
     val context = LocalContext.current
@@ -173,7 +175,7 @@ fun CookbookScreen(
 
     val cookingRecipe = cooking
     if (cookingRecipe != null) {
-        val cookSteps = effectiveSteps(cookingRecipe)
+        val cookSteps = effectiveSteps(cookingRecipe, cookFactor)
         BackHandler { cooking = null }
         CookModeSheet(
             recipe = cookingRecipe,
@@ -250,7 +252,8 @@ fun CookbookScreen(
                 editing = true
             },
             onDelete = { pendingDelete = selected.recipe },
-            onStartCooking = {
+            onStartCooking = { factor ->
+                cookFactor = factor
                 cooking = selected.recipe
                 stepIndex = 0
             },
@@ -525,7 +528,7 @@ internal fun RecipeDetail(
     onTogglePin: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
-    onStartCooking: () -> Unit,
+    onStartCooking: (Double) -> Unit,
     onShareToCommunity: () -> Unit = {},
     altitudeFeet: Int? = null,
     altitudeAsked: Boolean = true,
@@ -541,7 +544,7 @@ internal fun RecipeDetail(
     val recipe = row.recipe
     // Servings is what people think in; the amounts are scaled by servings / what the recipe makes.
     val baseServings = recipeServings(recipe)
-    var servings by remember(recipe.id) { mutableStateOf(baseServings) }
+    var servings by remember(recipe.id, baseServings) { mutableStateOf(baseServings) }
     var looseFactor by remember(recipe.id) { mutableStateOf(1.0) }
     val servingsFactor = if (baseServings > 0) servings.coerceAtLeast(1).toDouble() / baseServings else looseFactor
     var altitudeApplied by remember(recipe.id) { mutableStateOf(false) }
@@ -633,8 +636,9 @@ internal fun RecipeDetail(
         }
 
         val parsed = recipe.parsed
-        val detailSteps = effectiveSteps(recipe)
-        if (parsed != null) {
+        val detailSteps = effectiveSteps(recipe, servingsFactor)
+        // Parsed with no ingredients (a recipe saved as plain text) scales from the text lines instead.
+        if (parsed != null && (parsed.ingredients.isNotEmpty() || recipe.ingredients.isEmpty())) {
             val scaled = scaleParsed(parsed, servingsFactor)
             val shown = if (applyAltitude) {
                 scaled.ingredients.map { it.copy(quantity = Altitude.adjustAmount(it.name, it.quantity, altitudeFeet!!)) }
@@ -769,7 +773,7 @@ internal fun RecipeDetail(
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = ChalkInk,
                     )
-                    ChalkChipButton(text = "Start cooking", onClick = onStartCooking, compact = true)
+                    ChalkChipButton(text = "Start cooking", onClick = { onStartCooking(servingsFactor) }, compact = true)
                 }
                 detailSteps.forEachIndexed { index, step ->
                     Text(
@@ -787,7 +791,7 @@ internal fun RecipeDetail(
                 .heightIn(min = MinTapTarget)
                 .clip(RoundedCornerShape(22.dp))
                 .background(if (detailSteps.isEmpty()) ChalkPurpleWash else ChalkPurple)
-                .clickable(enabled = detailSteps.isNotEmpty(), onClick = onStartCooking)
+                .clickable(enabled = detailSteps.isNotEmpty(), onClick = { onStartCooking(servingsFactor) })
                 .padding(vertical = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -1351,9 +1355,14 @@ private fun splitLines(text: String): List<String> =
 private fun splitStepLines(text: String): List<String> =
     text.split("\n").map { it.trim() }.filter { it.isNotEmpty() }
 
-internal fun effectiveSteps(recipe: RecipeEntity): List<String> {
-    val parsedSteps = recipe.parsed?.steps
-    return if (!parsedSteps.isNullOrEmpty()) parsedSteps else recipe.steps
+internal fun effectiveSteps(recipe: RecipeEntity, factor: Double = 1.0): List<String> {
+    val parsed = recipe.parsed
+    val parsedSteps = parsed?.steps
+    if (parsed != null && !parsedSteps.isNullOrEmpty()) {
+        // Parts carry the amounts the plain steps leave out; use them only when they line up.
+        return if (parsed.stepParts.size == parsedSteps.size) parsed.stepParts.map { renderStep(it, factor) } else parsedSteps
+    }
+    return recipe.steps
 }
 
 private fun formatQty(value: Double): String =

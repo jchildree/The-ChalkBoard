@@ -233,6 +233,7 @@ fun CalendarScreen(
             val cleared by prefs.clearedEvents.collectAsState(initial = emptySet())
             val clearScope = androidx.compose.runtime.rememberCoroutineScope()
             Agenda(
+                day = selectedDay,
                 events = state.events.filter { it.id !in cleared },
                 onClear = { id -> clearScope.launch { prefs.clearEvent(id) } },
                 meals = meals,
@@ -424,6 +425,7 @@ private fun DayCell(
 
 @Composable
 private fun Agenda(
+    day: LocalDate,
     events: List<CalendarEvent>,
     onClear: (String) -> Unit,
     meals: List<PlannedMeal>,
@@ -431,7 +433,6 @@ private fun Agenda(
     onOpenMeal: (PlannedMeal) -> Unit,
 ) {
     val today = LocalDate.now()
-    val tomorrow = today.plusDays(1)
     val grouped = events.sortedBy { it.startsAt }.groupBy { dateOf(it.startsAt) }
 
     var pendingClear by remember { mutableStateOf<CalendarEvent?>(null) }
@@ -447,50 +448,42 @@ private fun Agenda(
         )
     }
 
-    val mealsByDay = meals.groupBy { it.date }
-    val days = (grouped.keys + mealsByDay.keys).filter { !it.isBefore(today) }.sorted()
-
-    if (days.isEmpty()) {
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, ChalkBorder),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(
-                text = "No events yet.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = ChalkPurpleText,
-                modifier = Modifier.padding(16.dp),
-            )
-        }
-        return
-    }
+    val dayEvents = grouped[day].orEmpty()
+    val dayMeals = meals.filter { it.date == day }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        days.forEach { day ->
-            val header = when (day) {
-                today -> "TODAY"
-                tomorrow -> "TOMORROW"
-                else -> "${day.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).uppercase()} ${day.monthValue}/${day.dayOfMonth}"
+        Text(
+            text = if (day == today) {
+                "EVENTS TODAY"
+            } else {
+                "EVENTS ${day.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).uppercase()} ${day.monthValue}/${day.dayOfMonth}"
+            },
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+            color = ChalkInk,
+        )
+        if (dayEvents.isEmpty() && dayMeals.isEmpty()) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, ChalkBorder),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = "Nothing on this day.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ChalkPurpleText,
+                    modifier = Modifier.padding(16.dp),
+                )
             }
-            Text(
-                text = header,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.sp,
-                ),
-                color = ChalkInk,
-            )
-            grouped[day].orEmpty().forEach { event ->
-                if (event.source == "device") {
-                    ClearableEventRow(event = event, onOpen = onOpen, onClear = { pendingClear = event })
-                } else {
-                    EventRow(event = event, onClick = { onOpen(event.id) })
-                }
-            }
-            mealsByDay[day].orEmpty().forEach { meal -> MealRow(meal = meal, onClick = { onOpenMeal(meal) }) }
         }
+        dayEvents.forEach { event ->
+            if (event.source == "device") {
+                ClearableEventRow(event = event, onOpen = onOpen, onClear = { pendingClear = event })
+            } else {
+                EventRow(event = event, onClick = { onOpen(event.id) })
+            }
+        }
+        dayMeals.forEach { meal -> MealRow(meal = meal, onClick = { onOpenMeal(meal) }) }
     }
 }
 

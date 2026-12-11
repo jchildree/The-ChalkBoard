@@ -102,4 +102,15 @@ class TimerExtractorTest {
         }
         assertEquals(true, extractTimers("Bake 20 or 25 minutes.").single().isRange)
     }
+
+    @Test
+    fun `storage times are not timers`() {
+        listOf(
+            "Leftovers can be stored for 24 hours in the refrigerator",
+            "Store in an airtight container for up to 48 hours",
+            "Refrigerate for up to 12 hours",
+        ).forEach { assertEquals(it, 0, extractTimers(it).size) }
+        assertEquals(1, extractTimers("Refrigerate dough 2 hours until firm").size)
+        assertEquals(1, extractTimers("Bake 20 minutes. Store leftovers up to 24 hours.").size)
+    }
 }

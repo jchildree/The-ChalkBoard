@@ -484,7 +484,15 @@ private fun LazyListScope.myList(
         items(group, key = { it.id }) { ListItemRow(it, onChecked, onRemove, onMove, onQuantity) }
     }
 
+    item(key = "finish") { FinishShopping(count = items.size, onConfirm = onFinish) }
+
     if (done.isNotEmpty()) {
+        item(key = "done-gap") {
+            androidx.compose.foundation.layout.Column {
+                Spacer(Modifier.height(12.dp))
+                androidx.compose.material3.HorizontalDivider(thickness = 3.dp, color = ChalkPurpleMid)
+            }
+        }
         item(key = "done-header") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -501,8 +509,6 @@ private fun LazyListScope.myList(
         }
         items(done, key = { it.id }) { ListItemRow(it, onChecked, onRemove, onMove, onQuantity) }
     }
-
-    item(key = "finish") { FinishShopping(count = items.size, onConfirm = onFinish) }
 }
 
 @Composable

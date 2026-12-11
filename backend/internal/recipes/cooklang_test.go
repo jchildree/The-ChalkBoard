@@ -65,3 +65,47 @@ func TestSynthesizeRoundTrip(t *testing.T) {
 		t.Fatalf("salt ingredient missing; ingredients=%+v; src=%q", p.Ingredients, src)
 	}
 }
+
+func TestParseReadsMixedFractionsAndRanges(t *testing.T) {
+	src := "Mix @flour{1 1/2%cups}, @sugar{\u00bd%cup} and @eggs{2-3}.\n"
+	p, err := Parse(src)
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	want := map[string]float64{"flour": 1.5, "sugar": 0.5, "eggs": 3}
+	for _, ing := range p.Ingredients {
+		if ing.Quantity != want[ing.Name] {
+			t.Errorf("%s qty = %v, want %v", ing.Name, ing.Quantity, want[ing.Name])
+		}
+	}
+}
+
+func TestParseStepPartsKeepAmounts(t *testing.T) {
+	p, err := Parse("Add @flour{2%cups} and stir ~{5%minutes}.\n\nServe.\n")
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	if len(p.StepParts) != len(p.Steps) || len(p.Steps) != 2 {
+		t.Fatalf("parts %d steps %d, want 2 each", len(p.StepParts), len(p.Steps))
+	}
+	var flour *StepPart
+	for i := range p.StepParts[0] {
+		if p.StepParts[0][i].Kind == "ingredient" {
+			flour = &p.StepParts[0][i]
+		}
+	}
+	if flour == nil || flour.Text != "flour" || flour.Quantity != 2 || flour.Unit != "cups" {
+		t.Fatalf("flour part = %+v", flour)
+	}
+}
+
+func TestSynthesizeMixedFraction(t *testing.T) {
+	p, err := Parse(SynthesizeCookSource("1 1/2 cups flour\n\u00bd tsp salt", ""))
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	if len(p.Ingredients) != 2 || p.Ingredients[0].Name != "flour" || p.Ingredients[0].Quantity != 1.5 ||
+		p.Ingredients[1].Name != "salt" || p.Ingredients[1].Quantity != 0.5 {
+		t.Fatalf("ingredients = %+v", p.Ingredients)
+	}
+}
