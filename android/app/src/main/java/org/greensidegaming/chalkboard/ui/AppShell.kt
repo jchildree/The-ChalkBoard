@@ -406,6 +406,7 @@ fun AppShell(onLogout: () -> Unit) {
                 val row = state.allRows.firstOrNull { it.recipe.id == recipeId }
                 var cooking by remember { mutableStateOf(false) }
                 var cookStep by remember { mutableStateOf(0) }
+                var cookFactor by remember { mutableStateOf(1.0) }
 
                 if (row == null) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -415,7 +416,7 @@ fun AppShell(onLogout: () -> Unit) {
                 }
 
                 if (cooking) {
-                    val steps = effectiveSteps(row.recipe)
+                    val steps = effectiveSteps(row.recipe, cookFactor)
                     CookModeSheet(
                         recipe = row.recipe,
                         steps = steps,
@@ -442,7 +443,7 @@ fun AppShell(onLogout: () -> Unit) {
                         }
                     },
                     onDelete = { cookbookViewModel.deleteRecipe(recipeId); navController.popBackStack() },
-                    onStartCooking = { cooking = true },
+                    onStartCooking = { factor -> cookFactor = factor; cooking = true },
                     onAddMissing = cookbookViewModel::addToShoppingList,
                     onBack = { navController.popBackStack() },
                     onOpenChalky = chalkyNav,

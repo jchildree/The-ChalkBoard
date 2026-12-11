@@ -23,4 +23,10 @@ class AmountsTest {
         assertEquals("1/3 cup", tidyQuantity("0.3333333333333333 cup"))
         assertEquals("a bunch", tidyQuantity("a bunch"))
     }
+
+    @Test
+    fun `scaleLine reads unicode fractions and ranges`() {
+        assertEquals("3 cups flour", scaleLine("1\u00bd cups flour", 2.0))
+        assertEquals("4-6 cloves garlic", scaleLine("2-3 cloves garlic", 2.0))
+    }
 }

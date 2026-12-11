@@ -23,6 +23,15 @@ data class ParsedTimerDto(
     @SerialName("raw") val raw: String = "",
 )
 
+/** One piece of a step in reading order; kind is text, ingredient, cookware or timer. */
+@Serializable
+data class ParsedStepPartDto(
+    @SerialName("kind") val kind: String,
+    @SerialName("text") val text: String = "",
+    @SerialName("quantity") val quantity: Double = 0.0,
+    @SerialName("unit") val unit: String = "",
+)
+
 @Serializable
 data class ParsedRecipeDto(
     @SerialName("ingredients") val ingredients: List<ParsedIngredientDto> = emptyList(),
@@ -31,6 +40,7 @@ data class ParsedRecipeDto(
     @SerialName("steps") val steps: List<String> = emptyList(),
     @SerialName("metadata") val metadata: Map<String, String> = emptyMap(),
     @SerialName("servings") val servings: Int = 0,
+    @SerialName("step_parts") val stepParts: List<List<ParsedStepPartDto>> = emptyList(),
 )
 
 @Serializable
