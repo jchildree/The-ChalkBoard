@@ -47,6 +47,10 @@ func run() error {
 		return err
 	}
 
+	if err := recipes.BackfillTags(ctx, cfg.DatabaseURL); err != nil {
+		log.Printf("recipe tag backfill: %v", err)
+	}
+
 	pool, err := db.NewPool(ctx, cfg.DatabaseURL, cfg.DBAppRole)
 	if err != nil {
 		return err
