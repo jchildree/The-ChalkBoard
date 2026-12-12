@@ -122,7 +122,7 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         ChalkTopBar(
-            title = "$greeting ☀",
+            title = "$greeting ${timeOfDayIcon(LocalTime.now().hour)}",
             onOpenChalky = onOpenChalky,
             onOpenSettings = onOpenSettings,
             onLogout = onLogout,
@@ -423,6 +423,14 @@ private fun QuickActionButton(
             textAlign = TextAlign.Center,
         )
     }
+}
+
+// Average sunrise is about 6:00 and sunset about 18:00 worldwide. Day runs from sunrise to two
+// hours before sunset, dusk is two hours either side of sunset, night is the rest.
+fun timeOfDayIcon(hour: Int): String = when (hour) {
+    in 6..15 -> "\u2600\uFE0F" // sun
+    in 16..19 -> "\u2600\uFE0F\uD83C\uDF19" // sun and moon together
+    else -> "\uD83C\uDF19" // moon
 }
 
 fun greetingFor(hour: Int, name: String): String = when (hour) {

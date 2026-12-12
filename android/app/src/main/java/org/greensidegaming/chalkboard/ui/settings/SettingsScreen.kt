@@ -5,6 +5,7 @@ import org.greensidegaming.chalkboard.LaunchFlags
 import org.greensidegaming.chalkboard.ui.components.pickDinnerTime
 import org.greensidegaming.chalkboard.ui.components.formatDinnerTime
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.launch
@@ -299,9 +300,19 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     }
                 }
                 if (greetingChoice == org.greensidegaming.chalkboard.data.settings.GREETING_CUSTOM) {
+                    // Typing goes through local state: the saved value arrives a moment later, and
+                    // binding the field to it makes the cursor jump to the start.
+                    var typed by remember { mutableStateOf("") }
+                    var loaded by remember { mutableStateOf(false) }
+                    LaunchedEffect(greetingCustom) {
+                        if (!loaded && greetingCustom.isNotEmpty()) {
+                            typed = greetingCustom
+                            loaded = true
+                        }
+                    }
                     androidx.compose.material3.OutlinedTextField(
-                        value = greetingCustom,
-                        onValueChange = viewModel::setGreetingCustom,
+                        value = typed,
+                        onValueChange = { typed = it; viewModel.setGreetingCustom(it) },
                         label = { Text("Name or nickname") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
