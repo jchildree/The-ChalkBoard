@@ -68,3 +68,22 @@ data class ResetPasswordRequest(val email: String, val code: String, val passwor
 
 @Serializable
 data class SetPasswordRequest(val password: String)
+
+@Serializable
+data class HouseholdDto(
+    @SerialName("household_id") val householdId: String,
+    @SerialName("name") val name: String,
+    @SerialName("role") val role: String,
+    @SerialName("current") val current: Boolean,
+)
+
+@Serializable
+data class HouseholdsResponse(
+    @SerialName("households") val households: List<HouseholdDto> = emptyList(),
+)
+
+@Serializable
+data class JoinHouseholdRequest(@SerialName("code") val code: String)
+
+@Serializable
+data class SwitchHouseholdRequest(@SerialName("household_id") val householdId: String)

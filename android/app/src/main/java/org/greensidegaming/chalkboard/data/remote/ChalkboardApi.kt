@@ -108,6 +108,15 @@ interface ChalkboardApi {
     @GET("v1/me")
     suspend fun me(): Response<MeDto>
 
+    @GET("v1/me/households")
+    suspend fun myHouseholds(): Response<HouseholdsResponse>
+
+    @POST("v1/me/households/join")
+    suspend fun joinHousehold(@Body request: JoinHouseholdRequest): Response<AuthResponse>
+
+    @POST("v1/me/households/switch")
+    suspend fun switchHousehold(@Body request: SwitchHouseholdRequest): Response<AuthResponse>
+
     @GET("v1/entitlement")
     suspend fun getEntitlement(): Response<EntitlementDto>
 

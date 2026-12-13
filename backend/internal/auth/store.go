@@ -68,29 +68,42 @@ func (s *Store) Signup(ctx context.Context, householdName, email, displayName, p
 }
 
 func (s *Store) Login(ctx context.Context, email, password string) (Session, error) {
-	var userID, householdID string
-	var passwordHash *string
-	err := s.pool.QueryRow(ctx,
+	rows, err := s.pool.Query(ctx,
 		"SELECT user_id, household_id, password_hash FROM login_lookup($1)",
 		email,
-	).Scan(&userID, &householdID, &passwordHash)
-	if errors.Is(err, pgx.ErrNoRows) {
-		CheckDummyPassword(password)
-		return Session{}, ErrInvalidCredentials
-	}
+	)
 	if err != nil {
 		return Session{}, err
 	}
+	defer rows.Close()
 
-	if passwordHash == nil {
+	// One row per household the person belongs to, most recently used first. Linked rows share
+	// a hash, so each distinct hash is checked once.
+	tried := map[string]bool{}
+	found := false
+	for rows.Next() {
+		var userID, householdID string
+		var passwordHash *string
+		if err := rows.Scan(&userID, &householdID, &passwordHash); err != nil {
+			return Session{}, err
+		}
+		found = true
+		if passwordHash == nil || tried[*passwordHash] {
+			continue
+		}
+		tried[*passwordHash] = true
+		if CheckPassword(*passwordHash, password) {
+			rows.Close()
+			return s.createSession(ctx, householdID, userID)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return Session{}, err
+	}
+	if !found || len(tried) == 0 {
 		CheckDummyPassword(password)
-		return Session{}, ErrInvalidCredentials
 	}
-	if !CheckPassword(*passwordHash, password) {
-		return Session{}, ErrInvalidCredentials
-	}
-
-	return s.createSession(ctx, householdID, userID)
+	return Session{}, ErrInvalidCredentials
 }
 
 func (s *Store) Authenticate(ctx context.Context, plaintextToken string) (Principal, error) {

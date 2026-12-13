@@ -101,7 +101,9 @@ func (s *Store) ResetPassword(ctx context.Context, email, code, newPassword stri
 		if _, err := tx.Exec(ctx, "DELETE FROM password_resets WHERE user_id = $1", userID); err != nil {
 			return err
 		}
-		return replacePassword(ctx, tx, userID, hash)
+		// The email is proven, so every household this person is in gets the new password.
+		_, err = tx.Exec(ctx, "SELECT set_password_by_email($1, $2)", email, hash)
+		return err
 	})
 	if err == nil && !ok {
 		return ErrBadResetCode
