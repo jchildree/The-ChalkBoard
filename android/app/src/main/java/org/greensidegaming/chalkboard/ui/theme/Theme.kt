@@ -53,8 +53,8 @@ fun ChalkboardTheme(
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * Appearance.textScale)) {
         MaterialTheme(
             colorScheme = chalkColors(dark),
-            typography = ChalkboardTypography,
-            shapes = ChalkboardShapes,
+            typography = Appearance.premium?.typography(ChalkboardTypography) ?: ChalkboardTypography,
+            shapes = Appearance.premium?.shapes ?: ChalkboardShapes,
             content = content,
         )
     }

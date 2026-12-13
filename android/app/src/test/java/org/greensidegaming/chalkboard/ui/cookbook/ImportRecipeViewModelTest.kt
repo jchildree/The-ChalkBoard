@@ -4,7 +4,6 @@ import org.greensidegaming.chalkboard.data.billing.EntitlementDto
 import org.greensidegaming.chalkboard.data.cookbook.CommunityListResponse
 import org.greensidegaming.chalkboard.data.cookbook.CommunityRecipeDto
 import org.greensidegaming.chalkboard.data.cookbook.DedupResponse
-import org.greensidegaming.chalkboard.data.cookbook.DuplicateRecipeException
 import org.greensidegaming.chalkboard.data.cookbook.FlagResponse
 import org.greensidegaming.chalkboard.data.cookbook.ForbiddenException
 import org.greensidegaming.chalkboard.data.cookbook.ImportRecipeResponse
@@ -63,68 +62,41 @@ class ImportRecipeViewModelTest {
     }
 
     @Test
-    fun cloneOfAnExistingRecipeAsksBeforeAddingAgain() = runBlocking {
-        val repo = object : RecipeImportRepository by fakeRepo() {
-            override suspend fun cloneCommunityRecipe(id: String, force: Boolean): CommunityRecipeDto {
-                if (!force) throw DuplicateRecipeException("Community Pasta")
-                return CommunityRecipeDto(id = id, title = "Community Pasta")
-            }
-        }
-        val vm = makeVm(repo)
+    fun addsEveryPickedRecipeInOneGo() = runBlocking {
+        val saved = mutableListOf<String>()
+        val pasta = CommunityRecipeDto(id = "c1", title = "Community Pasta")
+        val soup = CommunityRecipeDto(id = "c2", title = "Soup")
+        val cake = CommunityRecipeDto(id = "c3", title = "Cake")
+        val vm = localVm(listOf(pasta, soup, cake), saved, existing = emptyList())
 
-        vm.cloneCommunity("c1")
+        listOf(pasta, soup, cake, cake).forEach(vm::toggleSelected)
+        vm.addSelected()
+
+        val state = vm.state.first { it is ImportRecipeState.Added } as ImportRecipeState.Added
+        assertEquals(2, state.count)
+        assertEquals(listOf("Community Pasta", "Soup"), saved)
+        assertTrue(vm.selected.value.isEmpty())
+    }
+
+    @Test
+    fun aTitleAlreadyHeldStaysPickedUntilConfirmed() = runBlocking {
+        val saved = mutableListOf<String>()
+        val pasta = CommunityRecipeDto(id = "c1", title = "Community Pasta")
+        val soup = CommunityRecipeDto(id = "c2", title = "Soup")
+        val vm = localVm(listOf(pasta, soup), saved, existing = listOf("community pasta"))
+
+        vm.toggleSelected(pasta)
+        vm.toggleSelected(soup)
+        vm.addSelected()
+
         val dup = vm.state.first { it is ImportRecipeState.Duplicate } as ImportRecipeState.Duplicate
-        assertEquals("Community Pasta", dup.title)
+        assertEquals(listOf("Community Pasta"), dup.titles)
+        assertEquals(1, dup.added)
+        assertEquals(setOf("c1"), vm.selected.value.keys)
 
-        vm.cloneCommunity(dup.id, force = true)
-        assertTrue(vm.state.first { it is ImportRecipeState.Added } is ImportRecipeState.Added)
-    }
-
-    @Test
-    fun cloneCommunitySuccessEmitsAdded() = runBlocking {
-        val cloned = CommunityRecipeDto(
-            id = "c1",
-            title = "Community Pasta",
-            cookSource = "## pasta",
-            ingredients = "flour\neggs",
-        )
-        val vm = makeVm(fakeRepo(cloneResult = cloned))
-
-        vm.cloneCommunity("c1")
-
-        val state = vm.state.first { it !is ImportRecipeState.Loading && it !is ImportRecipeState.Idle }
-        assertTrue("expected Added, got $state", state is ImportRecipeState.Added)
-        assertEquals("Community Pasta", (state as ImportRecipeState.Added).title)
-    }
-
-    @Test
-    fun cloneSavesOnThePhoneWithoutCallingTheServer() = runBlocking {
-        val saved = mutableListOf<String>()
-        val recipes = listOf(CommunityRecipeDto(id = "c1", title = "Community Pasta"))
-        val vm = localVm(recipes, saved, existing = emptyList())
-        vm.communityState.first { it is CommunityUiState.Loaded }
-
-        vm.cloneCommunity("c1")
-
-        val state = vm.state.first { it is ImportRecipeState.Added }
-        assertEquals("Community Pasta", (state as ImportRecipeState.Added).title)
-        assertEquals(listOf("Community Pasta"), saved)
-    }
-
-    @Test
-    fun localCloneOfATitleAlreadyHeldAsksFirst() = runBlocking {
-        val saved = mutableListOf<String>()
-        val recipes = listOf(CommunityRecipeDto(id = "c1", title = "Community Pasta"))
-        val vm = localVm(recipes, saved, existing = listOf("community pasta"))
-        vm.communityState.first { it is CommunityUiState.Loaded }
-
-        vm.cloneCommunity("c1")
-        assertTrue(vm.state.first { it is ImportRecipeState.Duplicate } is ImportRecipeState.Duplicate)
-        assertTrue(saved.isEmpty())
-
-        vm.cloneCommunity("c1", force = true)
+        vm.addSelected(force = true)
         vm.state.first { it is ImportRecipeState.Added }
-        assertEquals(listOf("Community Pasta"), saved)
+        assertEquals(listOf("Soup", "Community Pasta"), saved)
     }
 
     @Test

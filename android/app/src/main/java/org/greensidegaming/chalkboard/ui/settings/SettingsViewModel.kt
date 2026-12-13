@@ -122,6 +122,7 @@ class SettingsViewModel(
 
     fun setThemeMode(v: String) { viewModelScope.launch { settingsPrefs.setThemeMode(v) } }
     fun setHueShift(v: Int) { viewModelScope.launch { settingsPrefs.setHueShift(v) } }
+    fun setPremiumStyle(id: String) { viewModelScope.launch { settingsPrefs.setPremiumStyle(id) } }
     fun setTextScale(v: Float) { viewModelScope.launch { settingsPrefs.setTextScale(v) } }
     fun setHighContrast(v: Boolean) { viewModelScope.launch { settingsPrefs.setHighContrast(v) } }
     fun setLargeTargets(v: Boolean) { viewModelScope.launch { settingsPrefs.setLargeTargets(v) } }

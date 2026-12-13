@@ -41,6 +41,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import org.greensidegaming.chalkboard.ui.theme.AccentOptions
+import org.greensidegaming.chalkboard.ui.theme.PremiumThemes
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material.icons.filled.Lock
 import org.greensidegaming.chalkboard.ui.theme.shiftHue
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -385,7 +388,7 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     AccentOptions.forEach { option ->
-                        val selected = appearance.hueShift == option.shift
+                        val selected = appearance.premiumStyle.isEmpty() && appearance.hueShift == option.shift
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(
                                 contentAlignment = Alignment.Center,
@@ -400,6 +403,49 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                                 if (selected) Icon(Icons.Filled.Check, contentDescription = "Selected", tint = Color.White)
                             }
                             Text(option.name, style = MaterialTheme.typography.labelSmall, color = ChalkInk)
+                        }
+                    }
+                }
+                Text(
+                    text = "Plus themes",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ChalkInk,
+                )
+                val isPlus = entitlement.isActive
+                Text(
+                    text = if (isPlus) {
+                        "Each one sets its own colors, so light or dark does not apply. Pick a color above to go back."
+                    } else {
+                        "Subscribe to ChalkBoard Plus above to use these."
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurpleText,
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    PremiumThemes.forEach { theme ->
+                        val selected = appearance.premiumStyle == theme.id
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .background(Brush.linearGradient(listOf(theme.deep, theme.primary)))
+                                    .border(if (selected) 4.dp else 1.dp, if (selected) ChalkInk else Color.White, CircleShape)
+                                    .semantics { contentDescription = theme.name + " theme" + if (isPlus) "" else ", Plus only" }
+                                    .clickable(enabled = isPlus) { viewModel.setPremiumStyle(theme.id) },
+                            ) {
+                                if (!isPlus) {
+                                    Icon(Icons.Filled.Lock, contentDescription = null, tint = Color.White)
+                                } else if (selected) {
+                                    Icon(Icons.Filled.Check, contentDescription = "Selected", tint = Color.White)
+                                }
+                            }
+                            Text(theme.name, style = MaterialTheme.typography.labelSmall, color = ChalkInk)
                         }
                     }
                 }

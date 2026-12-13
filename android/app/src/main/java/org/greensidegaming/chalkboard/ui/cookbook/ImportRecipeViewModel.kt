@@ -10,7 +10,6 @@ import org.greensidegaming.chalkboard.ChalkboardApp
 import org.greensidegaming.chalkboard.data.billing.EntitlementDto
 import org.greensidegaming.chalkboard.data.billing.EntitlementRepository
 import org.greensidegaming.chalkboard.data.cookbook.CommunityRecipeDto
-import org.greensidegaming.chalkboard.data.cookbook.DuplicateRecipeException
 import org.greensidegaming.chalkboard.data.cookbook.DedupCandidate
 import org.greensidegaming.chalkboard.data.cookbook.ForbiddenException
 import org.greensidegaming.chalkboard.data.cookbook.ImportRecipeResponse
@@ -25,8 +24,9 @@ import kotlinx.coroutines.launch
 sealed interface ImportRecipeState {
     data object Idle : ImportRecipeState
     data object Loading : ImportRecipeState
-    data class Added(val title: String) : ImportRecipeState
-    data class Duplicate(val id: String, val title: String) : ImportRecipeState
+    data class Added(val count: Int) : ImportRecipeState
+    /** Picks left unadded because the cookbook already has that title; they stay selected. */
+    data class Duplicate(val titles: List<String>, val added: Int) : ImportRecipeState
     data class Error(val message: String) : ImportRecipeState
 }
 
@@ -56,7 +56,7 @@ class ImportRecipeViewModel(
     private val repository: RecipeImportRepository,
     private val getEntitlement: suspend () -> EntitlementDto,
     // Local-first add: file the copy on the phone, let normal sync carry it to the server.
-    private val saveLocal: (suspend (CommunityRecipeDto) -> Unit)? = null,
+    private val saveLocal: suspend (CommunityRecipeDto) -> Unit = {},
     private val localTitles: suspend () -> List<String> = { emptyList() },
 ) : ViewModel() {
 
@@ -71,6 +71,10 @@ class ImportRecipeViewModel(
 
     private val _communityState = MutableStateFlow<CommunityUiState>(CommunityUiState.Loading)
     val communityState: StateFlow<CommunityUiState> = _communityState
+
+    // Keyed by id and holding the recipe, so picks survive a new search or filter.
+    private val _selected = MutableStateFlow<Map<String, CommunityRecipeDto>>(emptyMap())
+    val selected: StateFlow<Map<String, CommunityRecipeDto>> = _selected
 
     private var activeSearch = ""
     private var activeCuisine = ""
@@ -131,6 +135,7 @@ class ImportRecipeViewModel(
     fun flagRecipe(id: String, onHiddenGlobally: () -> Unit) {
         val current = _communityState.value as? CommunityUiState.Loaded ?: return
         _communityState.value = current.copy(recipes = current.recipes.filter { it.id != id })
+        _selected.value = _selected.value - id
         viewModelScope.launch {
             try {
                 val resp = repository.flagRecipe(id)
@@ -177,26 +182,41 @@ class ImportRecipeViewModel(
         _urlImports.value = _urlImports.value.filter { it.url != url }
     }
 
-    // The copy is saved on the phone first, so it shows in the cookbook at once; sync sends it to the server after.
-    fun cloneCommunity(id: String, force: Boolean = false) {
+    fun toggleSelected(recipe: CommunityRecipeDto) {
+        val picks = _selected.value
+        _selected.value = if (recipe.id in picks) picks - recipe.id else picks + (recipe.id to recipe)
+    }
+
+    fun clearSelected() {
+        _selected.value = emptyMap()
+        resetToIdle()
+    }
+
+    // Copies are saved on the phone first, so they show in the cookbook at once; sync sends them to the server after.
+    fun addSelected(force: Boolean = false) {
+        if (_state.value == ImportRecipeState.Loading) return
+        _state.value = ImportRecipeState.Loading
         viewModelScope.launch {
-            _state.value = ImportRecipeState.Loading
             try {
-                val local = saveLocal
-                val source = (_communityState.value as? CommunityUiState.Loaded)?.recipes?.firstOrNull { it.id == id }
-                if (local != null && source != null) {
-                    if (!force && localTitles().any { it.trim().equals(source.title.trim(), ignoreCase = true) }) {
-                        _state.value = ImportRecipeState.Duplicate(id, source.title)
-                        return@launch
+                val held = localTitles().map { it.trim().lowercase() }.toMutableSet()
+                val skipped = mutableListOf<String>()
+                var added = 0
+                for (recipe in _selected.value.values.toList()) {
+                    val title = recipe.title.trim().lowercase()
+                    if (!force && title in held) {
+                        skipped += recipe.title
+                        continue
                     }
-                    local(source)
-                    _state.value = ImportRecipeState.Added(source.title)
-                    return@launch
+                    saveLocal(recipe)
+                    held += title
+                    added++
+                    _selected.value = _selected.value - recipe.id
                 }
-                val cloned = repository.cloneCommunityRecipe(id, force)
-                _state.value = ImportRecipeState.Added(cloned.title)
-            } catch (e: DuplicateRecipeException) {
-                _state.value = ImportRecipeState.Duplicate(id, e.title)
+                _state.value = if (skipped.isEmpty()) {
+                    ImportRecipeState.Added(added)
+                } else {
+                    ImportRecipeState.Duplicate(skipped, added)
+                }
             } catch (e: Exception) {
                 _state.value = ImportRecipeState.Error(e.message ?: "Unknown error")
             }
