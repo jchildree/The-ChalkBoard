@@ -211,11 +211,11 @@ fun InboxScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            SectionLabel("KID REQUESTS - ${state.requests.size} WAITING")
+            SectionLabel("FAMILY REQUESTS - ${state.requests.size} WAITING")
             ChalkChipButton(text = "Ask", onClick = { showAddRequest = true }, icon = Icons.Outlined.Add)
         }
         if (state.requests.isEmpty()) {
-            EmptyLane("No requests yet. Kids add here; an adult approves to the grocery list.")
+            EmptyLane("No requests yet. Family adds here; an adult approves to the grocery list.")
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.requests.forEach { request ->
