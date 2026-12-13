@@ -42,7 +42,7 @@ class ChalkboardApp : Application() {
         }
     }
     val api: ChalkboardApi by lazy { buildApi(tokenStore, lazyCleaner) }
-    val authRepository: AuthRepository by lazy { AuthRepository(api, tokenStore, lazyCleaner) }
+    val authRepository: AuthRepository by lazy { AuthRepository(api, tokenStore, lazyCleaner) { SyncWorker.syncAll(this) } }
     val documentFiles: org.greensidegaming.chalkboard.data.inbox.DocumentFiles by lazy {
         org.greensidegaming.chalkboard.data.inbox.DocumentFiles(java.io.File(noBackupFilesDir, "doc_files"), java.io.File(cacheDir, "share"), api)
     }

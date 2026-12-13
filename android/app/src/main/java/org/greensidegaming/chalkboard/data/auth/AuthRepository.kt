@@ -8,6 +8,10 @@ import org.greensidegaming.chalkboard.data.remote.DeleteAccountRequest
 import org.greensidegaming.chalkboard.data.remote.AcceptInviteRequest
 import org.greensidegaming.chalkboard.data.remote.ChalkboardApi
 import org.greensidegaming.chalkboard.data.remote.CreateInviteRequest
+import org.greensidegaming.chalkboard.data.remote.AuthResponse
+import org.greensidegaming.chalkboard.data.remote.HouseholdDto
+import org.greensidegaming.chalkboard.data.remote.JoinHouseholdRequest
+import org.greensidegaming.chalkboard.data.remote.SwitchHouseholdRequest
 import org.greensidegaming.chalkboard.data.remote.LoginRequest
 import org.greensidegaming.chalkboard.data.remote.SignupRequest
 import org.greensidegaming.chalkboard.data.sync.PendingMutationCleaner
@@ -30,6 +34,8 @@ class AuthRepository(
     private val api: ChalkboardApi,
     private val tokenStore: TokenStore,
     private val pendingCleaner: PendingMutationCleaner,
+    // Full sync (upload, then download). Run before the phone is wiped, and after a family change.
+    private val syncAll: suspend () -> Unit = {},
 ) {
     val isLoggedIn: Flow<Boolean> = tokenStore.isLoggedIn
 
@@ -88,12 +94,64 @@ class AuthRepository(
     }
 
     suspend fun logout() {
+        syncBestEffort()
         try {
             api.logout()
         } finally {
             pendingCleaner.clearAllPending()
             tokenStore.clear()
         }
+    }
+
+    // Offline or slow: give up after 20s so signing out or switching never hangs.
+    private suspend fun syncBestEffort() {
+        runCatching { kotlinx.coroutines.withTimeoutOrNull(20_000) { syncAll() } }
+    }
+
+    suspend fun households(): List<HouseholdDto> = try {
+        api.myHouseholds().body()?.households ?: emptyList()
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    /** Joins another family with an invite code and switches to it. Null on success, else a message. */
+    suspend fun joinFamily(code: String): String? = changeFamily(
+        call = { api.joinHousehold(JoinHouseholdRequest(code.trim())) },
+        failure = {
+            when (it) {
+                400 -> "That invite code is not valid or has expired."
+                409 -> "You are already in that family."
+                else -> "Could not join the family ($it)."
+            }
+        },
+    )
+
+    /** Moves to another family this account belongs to. Null on success, else a message. */
+    suspend fun switchFamily(householdId: String): String? = changeFamily(
+        call = { api.switchHousehold(SwitchHouseholdRequest(householdId)) },
+        failure = { "Could not switch families ($it)." },
+    )
+
+    private suspend fun changeFamily(
+        call: suspend () -> retrofit2.Response<AuthResponse>,
+        failure: (Int) -> String,
+    ): String? {
+        // The phone holds one family at a time: upload this one's edits before it is cleared.
+        syncBestEffort()
+        val response = try {
+            call()
+        } catch (_: Exception) {
+            return "Could not reach the server."
+        }
+        val body = response.body()
+        if (!response.isSuccessful || body == null) return failure(response.code())
+        withContext(NonCancellable) {
+            pendingCleaner.clearAllPending()
+            tokenStore.saveSession(body.token, body.userId, body.householdId)
+            refreshRole()
+            syncBestEffort()
+        }
+        return null
     }
 
     /** Deletes this account on the server, then wipes the phone. Returns null, or why it failed. */

@@ -478,6 +478,9 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
         }
 
+        SectionLabel("FAMILIES")
+        Card { FamiliesSection() }
+
         SectionLabel("ACCOUNT")
         Card { DeleteAccountSection() }
     }

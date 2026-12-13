@@ -20,6 +20,12 @@ class SyncWorker(
 
     override suspend fun doWork(): Result {
         val app = applicationContext as? ChalkboardApp ?: return Result.failure()
+        return if (syncAll(app)) Result.success() else Result.retry()
+    }
+
+    companion object {
+    /** One full push and pull of every feature; false if any part failed. */
+    suspend fun syncAll(app: ChalkboardApp): Boolean {
         val itemsOk = app.syncRepository.sync()
         val calendarOk = app.syncRepository.syncCalendar()
         val projectsOk = app.syncRepository.syncProjects()
@@ -34,10 +40,9 @@ class SyncWorker(
         val workoutsOk = runCatching { app.workoutRepository.sync() }.getOrDefault(false)
         val pantryOk = runCatching { app.pantryRepository.sync() }.getOrDefault(false)
         runCatching { app.mealPlanRepository.sync() }
-        return if (shoppingOk && itemsOk && calendarOk && projectsOk && recipesOk && requestsOk && documentsOk && tasksOk && allergensOk && healthLogsOk && workoutsOk && pantryOk && filesOk) Result.success() else Result.retry()
+        return shoppingOk && itemsOk && calendarOk && projectsOk && recipesOk && requestsOk && documentsOk && tasksOk && allergensOk && healthLogsOk && workoutsOk && pantryOk && filesOk
     }
 
-    companion object {
         private const val PERIODIC_WORK = "chalkboard-sync-periodic"
         private const val ONE_SHOT_WORK = "chalkboard-sync-oneshot"
 

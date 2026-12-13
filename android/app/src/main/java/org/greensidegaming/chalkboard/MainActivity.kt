@@ -64,7 +64,11 @@ class MainActivity : ComponentActivity() {
                         when (onboardingDone) {
                             null -> Unit
                             false -> OnboardingScreen(onDone = { scope.launch { prefs.setOnboardingDone() } })
-                            true -> AppShell(onLogout = { authViewModel.logout() })
+                            true -> {
+                                // A new family means a fresh app shell, so nothing from the last one lingers.
+                                val familyId by (application as ChalkboardApp).tokenStore.householdId.collectAsState(initial = null)
+                                androidx.compose.runtime.key(familyId) { AppShell(onLogout = { authViewModel.logout() }) }
+                            }
                         }
                     } else {
                         AuthNavHost(
