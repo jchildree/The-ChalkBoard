@@ -244,10 +244,9 @@ func TestIntegrationInviteFlow(t *testing.T) {
 		"display_name": "Ida2",
 		"password":     "hunter2hunter2",
 	})
-	if code != http.StatusBadRequest {
-		t.Fatalf("reuse invite status = %d, want 400", code)
+	if code != http.StatusCreated {
+		t.Fatalf("second person, same invite = %d, want 201: %s", code, raw)
 	}
-	assertNoPgLeak(t, raw)
 
 	code, _, raw = do(t, h, http.MethodPost, "/v1/invites/accept", "", map[string]string{
 		"code":         "definitely-not-a-real-code",
