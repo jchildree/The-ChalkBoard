@@ -87,6 +87,9 @@ import org.greensidegaming.chalkboard.ui.theme.ChalkMetalIndicator
 import org.greensidegaming.chalkboard.ui.theme.ChalkOnMetal
 import org.greensidegaming.chalkboard.ui.theme.ChalkOnMetalMuted
 import org.greensidegaming.chalkboard.ui.theme.NavLabelStyle
+import org.greensidegaming.chalkboard.widget.DEST_SHOPPING
+import org.greensidegaming.chalkboard.widget.DEST_TASKS
+import org.greensidegaming.chalkboard.widget.WIDGET_DEST
 
 private enum class Tab(val route: String, val label: String, @DrawableRes val icon: Int) {
     INBOX("inbox", "Family", R.drawable.nav_inbox),
@@ -156,18 +159,37 @@ fun AppShell(onLogout: () -> Unit) {
         }
     }
 
+    var calendarStartTab by remember { mutableIntStateOf(0) }
     var resetTick by remember { mutableIntStateOf(0) }
     val haptics = LocalHapticFeedback.current
 
     // Long press or double tap: land on the tab's main menu, not where it was left.
     fun resetTab(route: String) {
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        calendarStartTab = 0
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = false }
             launchSingleTop = true
             restoreState = false
         }
         resetTick++
+    }
+
+    // A home screen widget button names a screen; open it once.
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    var widgetHandled by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val dest = activity?.intent?.getStringExtra(WIDGET_DEST)
+        activity?.intent?.removeExtra(WIDGET_DEST)
+        if (widgetHandled) return@LaunchedEffect
+        widgetHandled = true
+        when (dest) {
+            DEST_TASKS -> {
+                calendarStartTab = 1
+                selectTab(Tab.CALENDAR.route)
+            }
+            DEST_SHOPPING -> navController.navigate("shopping")
+        }
     }
 
     val chalkyNav = { navController.navigate("chalky") }
@@ -385,6 +407,7 @@ fun AppShell(onLogout: () -> Unit) {
             }
             composable(Tab.CALENDAR.route) {
                 CalendarScreen(
+                    initialTab = calendarStartTab,
                     onViewRecipe = { id -> navController.navigate("view-recipe/$id") },
                     onOpenChalky = chalkyNav,
                     onOpenSettings = settingsNav,

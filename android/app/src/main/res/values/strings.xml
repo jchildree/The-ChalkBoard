@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Chalkboard</string>
+    <string name="widget_description">Today, dinner and the shopping list</string>
+    <string name="widget_add_task">+ Task</string>
+    <string name="widget_add_item">+ Item</string>
 </resources>
