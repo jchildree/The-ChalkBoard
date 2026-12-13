@@ -40,6 +40,7 @@ class SyncWorker(
         val workoutsOk = runCatching { app.workoutRepository.sync() }.getOrDefault(false)
         val pantryOk = runCatching { app.pantryRepository.sync() }.getOrDefault(false)
         runCatching { app.mealPlanRepository.sync() }
+        org.greensidegaming.chalkboard.widget.updateWidgets(app)
         return shoppingOk && itemsOk && calendarOk && projectsOk && recipesOk && requestsOk && documentsOk && tasksOk && allergensOk && healthLogsOk && workoutsOk && pantryOk && filesOk
     }
 

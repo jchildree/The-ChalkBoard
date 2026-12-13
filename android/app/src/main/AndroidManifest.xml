@@ -49,6 +49,27 @@
             </intent-filter>
         </activity>
 
+        <receiver
+            android:name=".widget.ChalkWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/chalk_widget_info" />
+        </receiver>
+
+        <!-- Exported because the launcher opens it. -->
+        <activity
+            android:name=".widget.WidgetConfigActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Chalkboard">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".data.health.WalkService"
             android:exported="false"

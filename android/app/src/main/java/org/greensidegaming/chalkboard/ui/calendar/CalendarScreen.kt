@@ -106,11 +106,12 @@ fun CalendarScreen(
     onLogout: () -> Unit = {},
     onViewRecipe: (String) -> Unit = {},
     modifier: Modifier = Modifier,
+    initialTab: Int = 0,
 ) {
     val viewModel: CalendarViewModel = viewModel(factory = CalendarViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
 
-    var tab by rememberSaveable { mutableStateOf(0) }
+    var tab by rememberSaveable { mutableStateOf(initialTab) }
     var visibleMonth by remember { mutableStateOf(YearMonth.now()) }
     var selectedDay by remember { mutableStateOf(LocalDate.now()) }
     var showForm by remember { mutableStateOf(false) }

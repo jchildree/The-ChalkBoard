@@ -13,6 +13,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import org.greensidegaming.chalkboard.widget.updateWidgets
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -26,6 +29,12 @@ import org.greensidegaming.chalkboard.ui.theme.Appearance
 import org.greensidegaming.chalkboard.ui.theme.ChalkboardTheme
 
 class MainActivity : ComponentActivity() {
+    override fun onStop() {
+        super.onStop()
+        // Home screen widgets show what was just changed here, synced or not.
+        CoroutineScope(Dispatchers.IO).launch { updateWidgets(applicationContext) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Health Connect opens the app to ask why it wants health data: show the privacy policy.
