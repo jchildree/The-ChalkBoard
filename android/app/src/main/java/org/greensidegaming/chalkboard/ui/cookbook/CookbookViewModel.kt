@@ -1,16 +1,12 @@
 package org.greensidegaming.chalkboard.ui.cookbook
 
 import org.greensidegaming.chalkboard.ui.launchWrite
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.ContentValues
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
-import androidx.core.app.NotificationCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -18,12 +14,12 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import org.greensidegaming.chalkboard.ChalkboardApp
 import org.greensidegaming.chalkboard.data.billing.EntitlementRepository
+import org.greensidegaming.chalkboard.data.cookbook.CookTimers
 import org.greensidegaming.chalkboard.data.cookbook.DinnerPin
 import org.greensidegaming.chalkboard.data.cookbook.DinnerPinDao
 import org.greensidegaming.chalkboard.data.cookbook.RecipeDao
 import org.greensidegaming.chalkboard.data.cookbook.RecipeEntity
 import org.greensidegaming.chalkboard.data.cookbook.RecipeImportRepositoryImpl
-import org.greensidegaming.chalkboard.data.cookbook.StepTimer
 import org.greensidegaming.chalkboard.data.cookbook.allergen.AllergenPrefs
 import org.greensidegaming.chalkboard.data.cookbook.allergen.allAllergens
 import org.greensidegaming.chalkboard.data.cookbook.allergen.avoidedInRecipe
@@ -35,8 +31,6 @@ import org.greensidegaming.chalkboard.data.shopping.LineItemDto
 import org.greensidegaming.chalkboard.data.shopping.ShoppingListRepository
 import org.greensidegaming.chalkboard.data.sync.SyncRepository
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -119,11 +113,26 @@ class CookbookViewModel(
     private val _timerState = MutableStateFlow(CookTimerState())
     val timerState: StateFlow<CookTimerState> = _timerState.asStateFlow()
 
-    private val countdownJobs = mutableMapOf<Int, Job>()
+    private var stepKey = ""
 
-    fun loadTimersForStep(stepText: String) {
-        cancelCountdowns()
+    /** [key] names this recipe step, so its saved timers are found again. */
+    fun loadTimersForStep(key: String, stepText: String) {
+        stepKey = key
         _timerState.value = CookTimerState(timers = extractTimers(stepText))
+        refreshTimers()
+    }
+
+    /** Reads the saved timers; the clock is theirs, not the screen's. */
+    fun refreshTimers() {
+        val saved = CookTimers.all(appContext)
+        val now = System.currentTimeMillis()
+        _timerState.update { state ->
+            val mine = state.timers.indices.mapNotNull { i -> saved["$stepKey/$i"]?.let { i to it } }.toMap()
+            state.copy(
+                timers = state.timers.mapIndexed { i, t -> mine[i]?.let { t.copy(seconds = it.totalSeconds) } ?: t },
+                remaining = mine.mapValues { it.value.secondsLeft(now) },
+            )
+        }
     }
 
     /** Picks the time to run for a range timer that has not started yet. */
@@ -135,47 +144,15 @@ class CookbookViewModel(
     }
 
     /** Timers are independent: any of them can run, several at once. */
-    fun startTimer(context: Context, index: Int) {
+    fun startTimer(index: Int, recipeTitle: String) {
         val timer = _timerState.value.timers.getOrNull(index) ?: return
-        countdownJobs.remove(index)?.cancel()
-        _timerState.update { it.copy(remaining = it.remaining + (index to timer.seconds)) }
-        countdownJobs[index] = viewModelScope.launch {
-            var remaining = timer.seconds
-            while (remaining > 0) {
-                delay(1_000)
-                remaining--
-                _timerState.update { it.copy(remaining = it.remaining + (index to remaining)) }
-            }
-            postTimerNotification(context, timer)
-        }
+        CookTimers.start(appContext, "$stepKey/$index", timer.seconds, "$recipeTitle - ${timer.label}")
+        refreshTimers()
     }
 
     fun resetTimer(index: Int) {
-        countdownJobs.remove(index)?.cancel()
-        _timerState.update { it.copy(remaining = it.remaining - index) }
-    }
-
-    private fun cancelCountdowns() {
-        countdownJobs.values.forEach { it.cancel() }
-        countdownJobs.clear()
-    }
-
-    private fun postTimerNotification(context: Context, timer: StepTimer) {
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val openIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-            ?: Intent()
-        val pi = PendingIntent.getActivity(
-            context, 0, openIntent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val notification = NotificationCompat.Builder(context, "cook_timers")
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Timer done")
-            .setContentText(timer.label)
-            .setAutoCancel(true)
-            .setContentIntent(pi)
-            .build()
-        nm.notify(timer.label.hashCode(), notification)
+        CookTimers.stop(appContext, "$stepKey/$index")
+        refreshTimers()
     }
 
     val uiState: StateFlow<CookbookUiState> = combine(

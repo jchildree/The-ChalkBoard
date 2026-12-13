@@ -2,8 +2,6 @@ package org.greensidegaming.chalkboard
 
 import kotlinx.coroutines.withContext
 import android.app.Application
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.Context
 import org.greensidegaming.chalkboard.data.ChalkboardDatabase
 import org.greensidegaming.chalkboard.data.auth.AuthRepository
@@ -128,10 +126,7 @@ class ChalkboardApp : Application() {
     override fun onCreate() {
         super.onCreate()
         org.greensidegaming.chalkboard.ads.Ads.init(this)
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(
-            NotificationChannel("cook_timers", "Cooking Timers", NotificationManager.IMPORTANCE_HIGH)
-        )
+        org.greensidegaming.chalkboard.data.cookbook.CookTimers.createChannels(this)
         SyncWorker.schedulePeriodic(this)
         CoroutineScope(Dispatchers.IO).launch { seedRecipes() }
         // One time: recipes synced before the server sent step amounts re-download from the start.

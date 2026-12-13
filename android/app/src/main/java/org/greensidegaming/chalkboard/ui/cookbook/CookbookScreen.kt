@@ -1,5 +1,9 @@
 package org.greensidegaming.chalkboard.ui.cookbook
 
+import androidx.core.app.NotificationManagerCompat
+import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.DisposableEffect
 import org.greensidegaming.chalkboard.LaunchFlags
 import org.greensidegaming.chalkboard.data.cookbook.formatAmount
 import org.greensidegaming.chalkboard.data.cookbook.rangeChoices
@@ -1076,7 +1080,14 @@ internal fun CookModeSheet(
 
     val notificationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { /* countdown runs regardless; notification fires only when granted */ }
+    ) { /* countdown runs regardless; the alarm rings only when granted */ }
+
+    // The screen stays on while cooking; released on leaving cook mode.
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
 
     Column(
         modifier = modifier
@@ -1112,8 +1123,12 @@ internal fun CookModeSheet(
 
         val safeIndex = stepIndex.coerceIn(0, steps.lastIndex)
 
-        LaunchedEffect(safeIndex) {
-            viewModel.loadTimersForStep(steps[safeIndex])
+        LaunchedEffect(recipe.id, safeIndex) {
+            viewModel.loadTimersForStep("${recipe.id}/$safeIndex", steps[safeIndex])
+            while (true) {
+                delay(500)
+                viewModel.refreshTimers()
+            }
         }
 
         Row(
@@ -1141,6 +1156,14 @@ internal fun CookModeSheet(
             )
         }
 
+        if (timerState.remaining.isNotEmpty() && !NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            Text(
+                text = "Notifications are off, so the timer alarm cannot ring. Turn them on in phone settings.",
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                color = ChalkError,
+            )
+        }
+
         StepTimerSection(
             state = timerState,
             onStart = { index ->
@@ -1152,7 +1175,7 @@ internal fun CookModeSheet(
                         notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                 }
-                viewModel.startTimer(context, index)
+                viewModel.startTimer(index, recipe.title)
             },
             onReset = viewModel::resetTimer,
             onPick = viewModel::setTimerSeconds,
@@ -1335,7 +1358,7 @@ private fun StepTimerSection(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = if (left == null) "Start" else "Reset",
+                            text = if (left == null) "Start" else if (isDone) "Stop alarm" else "Reset",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = if (left == null) ChalkOnPurple else ChalkPurpleText,
                         )
