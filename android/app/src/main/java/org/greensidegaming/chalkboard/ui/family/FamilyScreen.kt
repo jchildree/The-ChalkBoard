@@ -102,7 +102,7 @@ fun FamilyScreen(
             }
 
             if (state.invites.isNotEmpty()) {
-                Text(text = "PENDING INVITES", style = MaterialTheme.typography.labelMedium, color = ChalkPurpleText)
+                Text(text = "ACTIVE INVITE CODES", style = MaterialTheme.typography.labelMedium, color = ChalkPurpleText)
                 state.invites.forEach { inv ->
                     Card {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -128,7 +128,7 @@ fun FamilyScreen(
             title = { Text(roleLabel(inv.role) + " invite ready") },
             text = {
                 Text(
-                    "Code: " + inv.code + "\n\nShare it with them. It works once and expires in 7 days." +
+                    "Code: " + inv.code + "\n\nShare it with them. Anyone with this code can join for 7 days, until you revoke it." +
                         if (inv.role == "kid") " They pick a username instead of using an email." else "",
                 )
             },

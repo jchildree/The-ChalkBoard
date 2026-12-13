@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -58,8 +59,14 @@ func TestIntegrationExistingUserJoinsSecondFamily(t *testing.T) {
 		}
 	}
 
-	if code, _, _ := do(t, h, http.MethodPost, "/v1/me/households/join", tokenOne, map[string]string{"code": invite}); code != http.StatusBadRequest {
-		t.Fatalf("reused invite = %d, want 400", code)
+	if code, _, _ := do(t, h, http.MethodPost, "/v1/me/households/join", tokenOne, map[string]string{"code": invite}); code != http.StatusConflict {
+		t.Fatalf("same person, same code = %d, want 409", code)
+	}
+	// One code adds more than one person, typed in either case.
+	second := signupToken(t, h, "Home Three")
+	if code, _, raw := do(t, h, http.MethodPost, "/v1/me/households/join", second,
+		map[string]string{"code": strings.ToLower(invite)}); code != http.StatusCreated {
+		t.Fatalf("second person, same code = %d, want 201: %s", code, raw)
 	}
 	if code, _, _ := do(t, h, http.MethodPost, "/v1/me/households/join", tokenTwo,
 		map[string]string{"code": newInviteCode(t, h, tokenOther)}); code != http.StatusConflict {
