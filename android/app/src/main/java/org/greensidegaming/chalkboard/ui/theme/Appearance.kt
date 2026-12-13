@@ -22,15 +22,18 @@ object Appearance {
     var largeTargets by mutableStateOf(false)
     var themeMode by mutableStateOf(THEME_SYSTEM)
     var dark by mutableStateOf(false)
+    /** The active Plus theme, or null for the classic look. It overrides color and light or dark. */
+    var premium by mutableStateOf<PremiumTheme?>(null)
 
-    fun isDark(systemDark: Boolean): Boolean = when (themeMode) {
+    fun isDark(systemDark: Boolean): Boolean = premium?.dark ?: when (themeMode) {
         THEME_DARK -> true
         THEME_LIGHT -> false
         else -> systemDark
     }
 
     fun apply(s: AppearanceSettings) {
-        hueShift = s.hueShift.toFloat()
+        premium = premiumTheme(s.premiumStyle)
+        hueShift = premium?.artHue ?: s.hueShift.toFloat()
         textScale = s.textScale
         highContrast = s.highContrast
         largeTargets = s.largeTargets

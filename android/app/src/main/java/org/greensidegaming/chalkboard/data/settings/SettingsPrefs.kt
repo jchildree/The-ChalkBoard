@@ -19,6 +19,7 @@ private object Keys {
     val GREETING_CHOICE = stringPreferencesKey("greeting_choice")
     val GREETING_CUSTOM = stringPreferencesKey("greeting_custom")
     val HUE_SHIFT = intPreferencesKey("accent_hue_shift")
+    val PREMIUM_STYLE = stringPreferencesKey("premium_style")
     val TEXT_SCALE = floatPreferencesKey("text_scale")
     val HIGH_CONTRAST = booleanPreferencesKey("high_contrast")
     val LARGE_TARGETS = booleanPreferencesKey("large_targets")
@@ -39,6 +40,7 @@ data class AppearanceSettings(
     val highContrast: Boolean = false,
     val largeTargets: Boolean = false,
     val themeMode: String = THEME_SYSTEM,
+    val premiumStyle: String = "",
 )
 
 /** Minutes after midnight: 7:15 PM. */
@@ -132,11 +134,16 @@ class SettingsPrefs(private val context: Context) {
             highContrast = it[Keys.HIGH_CONTRAST] ?: false,
             largeTargets = it[Keys.LARGE_TARGETS] ?: false,
             themeMode = it[Keys.THEME_MODE] ?: THEME_SYSTEM,
+            premiumStyle = it[Keys.PREMIUM_STYLE].orEmpty(),
         )
     }
 
     suspend fun setThemeMode(v: String) { context.settingsDataStore.edit { it[Keys.THEME_MODE] = v } }
-    suspend fun setHueShift(v: Int) { context.settingsDataStore.edit { it[Keys.HUE_SHIFT] = v } }
+    // Picking a plain color leaves the Plus theme.
+    suspend fun setHueShift(v: Int) {
+        context.settingsDataStore.edit { it[Keys.HUE_SHIFT] = v; it.remove(Keys.PREMIUM_STYLE) }
+    }
+    suspend fun setPremiumStyle(id: String) { context.settingsDataStore.edit { it[Keys.PREMIUM_STYLE] = id } }
     suspend fun setTextScale(v: Float) { context.settingsDataStore.edit { it[Keys.TEXT_SCALE] = v } }
     suspend fun setHighContrast(v: Boolean) { context.settingsDataStore.edit { it[Keys.HIGH_CONTRAST] = v } }
     suspend fun setLargeTargets(v: Boolean) { context.settingsDataStore.edit { it[Keys.LARGE_TARGETS] = v } }

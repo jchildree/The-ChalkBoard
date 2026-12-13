@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -58,6 +59,14 @@ class MainActivity : ComponentActivity() {
                             org.greensidegaming.chalkboard.ads.Ads.refresh()
                             org.greensidegaming.chalkboard.ads.Ads.start(this@MainActivity)
                             (application as ChalkboardApp).deviceCalendar.refresh()
+                        }
+                    }
+                    // A lapsed or different account drops the Plus theme. Offline keeps it.
+                    LaunchedEffect(isLoggedIn) {
+                        if (isLoggedIn && prefs.appearance.first().premiumStyle.isNotEmpty()) {
+                            val api = (application as ChalkboardApp).api
+                            val plan = org.greensidegaming.chalkboard.data.billing.EntitlementRepository(api).getOrNull()
+                            if (plan != null && !(plan.plan == "plus" && plan.status == "active")) prefs.setPremiumStyle("")
                         }
                     }
                     if (isLoggedIn) {

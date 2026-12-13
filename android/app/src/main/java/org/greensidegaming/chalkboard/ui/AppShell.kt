@@ -81,7 +81,7 @@ import org.greensidegaming.chalkboard.ui.settings.SettingsScreen
 import org.greensidegaming.chalkboard.ui.shopping.ShoppingScreen
 import org.greensidegaming.chalkboard.ui.components.ChalkBrandBar
 import org.greensidegaming.chalkboard.ui.more.MoreScreen
-import org.greensidegaming.chalkboard.ui.theme.ChalkBackdropBrush
+import org.greensidegaming.chalkboard.ui.theme.chalkBackdrop
 import org.greensidegaming.chalkboard.ui.theme.ChalkMetalBrush
 import org.greensidegaming.chalkboard.ui.theme.ChalkMetalIndicator
 import org.greensidegaming.chalkboard.ui.theme.ChalkOnMetal
@@ -173,7 +173,7 @@ fun AppShell(onLogout: () -> Unit) {
     val chalkyNav = { navController.navigate("chalky") }
     val settingsNav = { navController.navigate("settings") }
 
-    Box(modifier = Modifier.fillMaxSize().background(ChalkBackdropBrush)) {
+    Box(modifier = Modifier.fillMaxSize().chalkBackdrop()) {
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
