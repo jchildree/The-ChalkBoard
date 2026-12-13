@@ -8,9 +8,15 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Checkbox
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,7 +54,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -81,6 +86,7 @@ fun ImportRecipeScreen(
     var selectedTab by remember { mutableIntStateOf(if (LaunchFlags.PLUS) 0 else 1) }
     val urlImports by viewModel.urlImports.collectAsState()
     val urlLoading by viewModel.urlLoading.collectAsState()
+    val selected by viewModel.selected.collectAsState()
 
     when (importState) {
         is ImportRecipeState.Added -> {
@@ -93,8 +99,8 @@ fun ImportRecipeScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ChalkTopBar(
             title = if (LaunchFlags.PLUS) "Browse & Import" else "Import from link",
@@ -144,13 +150,14 @@ fun ImportRecipeScreen(
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = if (s.title.isBlank()) "You already have this recipe." else "You already have \"${s.title}\".",
+                            text = (if (s.added > 0) "Added ${s.added}. " else "") +
+                                "You already have: " + s.titles.joinToString(),
                             style = MaterialTheme.typography.bodyMedium,
                             color = ChalkInk,
                         )
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            org.greensidegaming.chalkboard.ui.components.ChalkChipButton(text = "Add anyway", onClick = { viewModel.cloneCommunity(s.id, force = true) }, modifier = Modifier.weight(1f), large = true)
-                            org.greensidegaming.chalkboard.ui.components.ChalkChipButton(text = "Dismiss", onClick = { viewModel.resetToIdle() }, modifier = Modifier.weight(1f), large = true)
+                            org.greensidegaming.chalkboard.ui.components.ChalkChipButton(text = "Add anyway", onClick = { viewModel.addSelected(force = true) }, modifier = Modifier.weight(1f), large = true)
+                            org.greensidegaming.chalkboard.ui.components.ChalkChipButton(text = "Dismiss", onClick = { viewModel.clearSelected() }, modifier = Modifier.weight(1f), large = true)
                         }
                     }
                 }
@@ -158,13 +165,16 @@ fun ImportRecipeScreen(
             else -> Unit
         }
 
-        val isCloneLoading = importState is ImportRecipeState.Loading
+        val isAdding = importState is ImportRecipeState.Loading
 
         when (selectedTab) {
             0 -> CommunityTab(
                 state = communityState,
-                isCloneLoading = isCloneLoading,
-                onClone = { viewModel.cloneCommunity(it) },
+                isAdding = isAdding,
+                selected = selected.keys,
+                onToggle = viewModel::toggleSelected,
+                onAddSelected = { viewModel.addSelected() },
+                onClearSelected = viewModel::clearSelected,
                 onLoadMore = { viewModel.loadMoreCommunity() },
                 onSearch = { search, cuisine, protein, dietary ->
                     viewModel.loadCommunity(search, cuisine, protein, dietary)
@@ -193,8 +203,11 @@ private val dietaryOptions = listOf("", "Gluten-free", "Dairy-free", "Nut-free",
 @Composable
 private fun CommunityTab(
     state: CommunityUiState,
-    isCloneLoading: Boolean,
-    onClone: (String) -> Unit,
+    isAdding: Boolean,
+    selected: Set<String>,
+    onToggle: (CommunityRecipeDto) -> Unit,
+    onAddSelected: () -> Unit,
+    onClearSelected: () -> Unit,
     onLoadMore: () -> Unit,
     onSearch: (search: String, cuisine: String, protein: String, dietary: String) -> Unit,
     onFlag: (String) -> Unit,
@@ -211,25 +224,31 @@ private fun CommunityTab(
     }
 
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = "Library recipes and photos from nicholaswilde.io/recipes (Apache-2.0). Tap to visit.",
-            style = MaterialTheme.typography.labelMedium,
-            color = ChalkPurple,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = MinTapTarget)
-                .clickable { uriHandler.openUri("https://nicholaswilde.io/recipes/") },
-        )
-        OutlinedTextField(
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        BasicTextField(
             value = search,
             onValueChange = {
                 search = it
                 onSearch(it, cuisine, protein, dietary)
             },
-            placeholder = { Text("Search recipes") },
             singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = ChalkInk),
+            cursorBrush = SolidColor(ChalkPurple),
             modifier = Modifier.fillMaxWidth(),
+            decorationBox = { field ->
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = MinTapTarget)
+                        .border(1.dp, ChalkBorder, RoundedCornerShape(22.dp))
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (search.isEmpty()) {
+                        Text("Search recipes", style = MaterialTheme.typography.bodyMedium, color = ChalkPurpleText)
+                    }
+                    field()
+                }
+            },
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -295,14 +314,23 @@ private fun CommunityTab(
                     }
                     LazyColumn(
                         state = listState,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
                     ) {
+                        // Scrolls away with the list, so it costs no fixed space.
+                        item {
+                            Text(
+                                text = "Recipes and photos: nicholaswilde.io/recipes (Apache-2.0)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ChalkPurple,
+                                modifier = Modifier.clickable { uriHandler.openUri("https://nicholaswilde.io/recipes/") },
+                            )
+                        }
                         items(state.recipes, key = { it.id }) { recipe ->
                             CommunityRecipeCard(
                                 recipe = recipe,
-                                isCloneLoading = isCloneLoading,
-                                onClone = { onClone(recipe.id) },
+                                selected = recipe.id in selected,
+                                onToggle = { onToggle(recipe) },
                                 onFlag = { onFlag(recipe.id) },
                             )
                         }
@@ -320,6 +348,18 @@ private fun CommunityTab(
                 }
             }
             else -> Unit
+        }
+
+        if (selected.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                ChalkChipButton(text = "Clear", onClick = onClearSelected, enabled = !isAdding, large = true)
+                PrimaryButton(
+                    text = if (isAdding) "Adding..." else "Add ${selected.size} to My Cookbook",
+                    onClick = onAddSelected,
+                    enabled = !isAdding,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
@@ -353,11 +393,12 @@ private fun CycleChip(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CommunityRecipeCard(
     recipe: CommunityRecipeDto,
-    isCloneLoading: Boolean,
-    onClone: () -> Unit,
+    selected: Boolean,
+    onToggle: () -> Unit,
     onFlag: () -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
@@ -365,50 +406,38 @@ private fun CommunityRecipeCard(
     Box {
         Surface(
             shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, ChalkBorder),
+            color = if (selected) ChalkPurpleWash else MaterialTheme.colorScheme.surface,
+            border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) ChalkPurple else ChalkBorder),
             modifier = Modifier
                 .fillMaxWidth()
-                .pointerInput(Unit) {
-                    detectTapGestures(onLongPress = { showMenu = true })
-                },
+                .clip(RoundedCornerShape(14.dp))
+                .combinedClickable(onClick = onToggle, onLongClick = { showMenu = true }),
         ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            Row(
+                modifier = Modifier.padding(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    RecipeTile(id = recipe.id, title = recipe.title, size = 56.dp, imageUrl = recipe.imageUrl)
+                RecipeTile(id = recipe.id, title = recipe.title, size = 56.dp, imageUrl = recipe.imageUrl)
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = recipe.title,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = ChalkInk,
-                        modifier = Modifier.weight(1f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    if (recipe.description.isNotBlank()) {
+                        Text(
+                            text = recipe.description,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = ChalkPurpleText,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
-                if (recipe.description.isNotBlank()) {
-                    Text(
-                        text = recipe.description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = ChalkPurpleText,
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = MinTapTarget)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(if (isCloneLoading) ChalkPurpleWash else ChalkPurple)
-                        .clickable(enabled = !isCloneLoading, onClick = onClone)
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "Add to My Cookbook",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = if (isCloneLoading) ChalkPurpleText else ChalkOnPurple,
-                    )
-                }
+                Checkbox(checked = selected, onCheckedChange = null)
             }
         }
 
