@@ -76,6 +76,8 @@ import org.greensidegaming.chalkboard.data.health.WorkoutSyncState
 import org.greensidegaming.chalkboard.data.tasks.TaskDao
 import org.greensidegaming.chalkboard.data.tasks.TaskEntity
 
+internal const val DB_VERSION = 28
+
 @Database(
     entities = [
         Household::class,
@@ -118,8 +120,8 @@ import org.greensidegaming.chalkboard.data.tasks.TaskEntity
         WorkoutEntry::class,
         WorkoutSyncState::class,
     ],
-    version = 28,
-    exportSchema = false,
+    version = DB_VERSION,
+    exportSchema = true,
 )
 @TypeConverters(InboxConverters::class, CookbookConverters::class)
 abstract class ChalkboardDatabase : RoomDatabase() {
@@ -254,6 +256,22 @@ abstract class ChalkboardDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATIONS by lazy {
+            arrayOf(
+                MIGRATION_17_18,
+                MIGRATION_18_19,
+                MIGRATION_19_20,
+                MIGRATION_20_21,
+                MIGRATION_21_22,
+                MIGRATION_22_23,
+                MIGRATION_23_24,
+                MIGRATION_24_25,
+                MIGRATION_25_26,
+                MIGRATION_26_27,
+                MIGRATION_27_28,
+            )
+        }
+
         @Volatile
         private var instance: ChalkboardDatabase? = null
 
@@ -264,10 +282,9 @@ abstract class ChalkboardDatabase : RoomDatabase() {
                     ChalkboardDatabase::class.java,
                     "chalkboard.db",
                 )
-                    .addMigrations(MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28)
-                    // Pre-release app: no migration path maintained yet. Drop and
-                    // recreate on schema bump; local data is disposable pre-launch.
-                    .fallbackToDestructiveMigration()
+                    // No destructive fallback: a version bump without a migration must fail loudly
+                    // instead of erasing the phone. Releases start at version 27.
+                    .addMigrations(*MIGRATIONS)
                     .build().also { instance = it }
             }
     }
