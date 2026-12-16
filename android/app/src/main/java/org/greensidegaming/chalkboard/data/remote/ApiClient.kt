@@ -2,7 +2,6 @@ package org.greensidegaming.chalkboard.data.remote
 
 import org.greensidegaming.chalkboard.BuildConfig
 import org.greensidegaming.chalkboard.data.auth.TokenStore
-import org.greensidegaming.chalkboard.data.sync.PendingMutationCleaner
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -16,7 +15,6 @@ private val json = Json { ignoreUnknownKeys = true }
 
 fun buildApi(
     tokenStore: TokenStore,
-    pendingCleaner: PendingMutationCleaner,
     baseUrl: String = BuildConfig.API_BASE_URL,
 ): ChalkboardApi {
     val authInterceptor = okhttp3.Interceptor { chain ->
@@ -29,11 +27,10 @@ fun buildApi(
             chain.request()
         }
         val response = chain.proceed(request)
-        if (response.code == 401) {
-            runBlocking {
-                pendingCleaner.clearAllPending()
-                tokenStore.clear()
-            }
+        // Only a rejected token ends the session; a wrong password at login is also a 401.
+        // Local data and unsent edits stay until a different account signs in.
+        if (response.code == 401 && token != null) {
+            runBlocking { tokenStore.expireSession() }
         }
         response
     }

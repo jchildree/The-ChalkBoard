@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -130,5 +131,47 @@ func TestCrossHouseholdIsolation(t *testing.T) {
 	}
 	if count != 0 {
 		t.Fatalf("household A saw %d of household B's users; RLS leak", count)
+	}
+}
+
+func TestAuthenticateRenewsSessionInUse(t *testing.T) {
+	store := integrationPool(t)
+	ctx := context.Background()
+
+	sess, err := store.Signup(ctx, "House R", uniqueEmail("renew"), "Rae", "hunter2hunter2")
+	if err != nil {
+		t.Fatalf("Signup: %v", err)
+	}
+	setExpiry := func(in time.Duration) {
+		t.Helper()
+		err := db.WithHousehold(ctx, store.pool, sess.HouseholdID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, "UPDATE sessions SET expires_at = $2 WHERE token_hash = $1",
+				HashToken(sess.Token), time.Now().Add(in))
+			return err
+		})
+		if err != nil {
+			t.Fatalf("set expiry: %v", err)
+		}
+	}
+	expiry := func() (at time.Time) {
+		t.Helper()
+		err := store.pool.QueryRow(ctx, "SELECT expires_at FROM session_lookup($1)", HashToken(sess.Token)).Scan(&at)
+		if err != nil {
+			t.Fatalf("lookup: %v", err)
+		}
+		return at
+	}
+
+	setExpiry(time.Hour)
+	if _, err := store.Authenticate(ctx, sess.Token); err != nil {
+		t.Fatalf("Authenticate: %v", err)
+	}
+	if left := time.Until(expiry()); left < sessionTTL-time.Minute {
+		t.Fatalf("expiry not renewed: %s left", left)
+	}
+
+	setExpiry(-time.Hour)
+	if _, err := store.Authenticate(ctx, sess.Token); !errors.Is(err, ErrInvalidSession) {
+		t.Fatalf("expired session: got %v want ErrInvalidSession", err)
 	}
 }

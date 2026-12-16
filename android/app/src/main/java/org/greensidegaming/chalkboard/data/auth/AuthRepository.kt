@@ -16,6 +16,7 @@ import org.greensidegaming.chalkboard.data.remote.LoginRequest
 import org.greensidegaming.chalkboard.data.remote.SignupRequest
 import org.greensidegaming.chalkboard.data.sync.PendingMutationCleaner
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 sealed class AuthResult {
     data class Success(val token: String, val userId: String, val householdId: String) : AuthResult()
@@ -65,7 +66,7 @@ class AuthRepository(
             when (response.code()) {
                 201 -> {
                     val body = response.body() ?: return AuthResult.Error("empty response")
-                    tokenStore.saveSession(body.token, body.userId, body.householdId)
+                    startSession(body)
                     AuthResult.Success(body.token, body.userId, body.householdId)
                 }
                 409 -> AuthResult.Duplicate
@@ -82,7 +83,7 @@ class AuthRepository(
             when (response.code()) {
                 200 -> {
                     val body = response.body() ?: return AuthResult.Error("empty response")
-                    tokenStore.saveSession(body.token, body.userId, body.householdId)
+                    startSession(body)
                     AuthResult.Success(body.token, body.userId, body.householdId)
                 }
                 401 -> AuthResult.InvalidCredentials
@@ -91,6 +92,15 @@ class AuthRepository(
         } catch (e: Exception) {
             AuthResult.Error(e.message ?: "network error")
         }
+    }
+
+    // Data left by an expired session is wiped before anyone else can see or upload it.
+    private suspend fun startSession(body: AuthResponse) = withContext(NonCancellable) {
+        if (isDifferentOwner(tokenStore.userId.first(), tokenStore.householdId.first(), body.userId, body.householdId)) {
+            pendingCleaner.clearAllPending()
+            tokenStore.clear()
+        }
+        tokenStore.saveSession(body.token, body.userId, body.householdId)
     }
 
     suspend fun logout() {
@@ -222,7 +232,7 @@ class AuthRepository(
             when (response.code()) {
                 201 -> {
                     val body = response.body() ?: return AuthResult.Error("empty response")
-                    tokenStore.saveSession(body.token, body.userId, body.householdId)
+                    startSession(body)
                     AuthResult.Success(body.token, body.userId, body.householdId)
                 }
                 400 -> AuthResult.InvalidInvite
