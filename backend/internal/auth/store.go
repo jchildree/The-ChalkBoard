@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -15,7 +16,9 @@ import (
 
 const (
 	sessionTTL = 30 * 24 * time.Hour
-	inviteTTL  = 7 * 24 * time.Hour
+	// How stale a session's expiry may get before a request pushes it out again.
+	sessionRenewAfter = 24 * time.Hour
+	inviteTTL         = 7 * 24 * time.Hour
 )
 
 var (
@@ -122,6 +125,20 @@ func (s *Store) Authenticate(ctx context.Context, plaintextToken string) (Princi
 
 	if !expiresAt.After(time.Now()) {
 		return Principal{}, ErrInvalidSession
+	}
+
+	// A session in use stays alive; only one left idle for sessionTTL ends. Writing at most
+	// once a day keeps most requests read-only.
+	if time.Until(expiresAt) < sessionTTL-sessionRenewAfter {
+		err := db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, "UPDATE sessions SET expires_at = $2 WHERE token_hash = $1",
+				HashToken(plaintextToken), time.Now().Add(sessionTTL))
+			return err
+		})
+		if err != nil {
+			// The session is still valid; the next request tries again.
+			log.Printf("renew session: %v", err)
+		}
 	}
 
 	return Principal{UserID: userID, HouseholdID: householdID, Role: role}, nil

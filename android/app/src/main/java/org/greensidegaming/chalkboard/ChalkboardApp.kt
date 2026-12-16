@@ -28,7 +28,7 @@ class ChalkboardApp : Application() {
     val tokenStore: TokenStore by lazy { TokenStore(this) }
     private val lazyCleaner by lazy {
         object : org.greensidegaming.chalkboard.data.sync.PendingMutationCleaner {
-            // Runs at logout and on a 401. Everything local belongs to the household leaving,
+            // Runs at logout, account change and account deletion. Everything local belongs to the household leaving,
             // so none of it may be shown to, or pushed by, the next one.
             override suspend fun clearAllPending() = withContext(Dispatchers.IO) {
                 database.clearAllTables()
@@ -39,7 +39,7 @@ class ChalkboardApp : Application() {
             }
         }
     }
-    val api: ChalkboardApi by lazy { buildApi(tokenStore, lazyCleaner) }
+    val api: ChalkboardApi by lazy { buildApi(tokenStore) }
     val authRepository: AuthRepository by lazy { AuthRepository(api, tokenStore, lazyCleaner) { SyncWorker.syncAll(this) } }
     val documentFiles: org.greensidegaming.chalkboard.data.inbox.DocumentFiles by lazy {
         org.greensidegaming.chalkboard.data.inbox.DocumentFiles(java.io.File(noBackupFilesDir, "doc_files"), java.io.File(cacheDir, "share"), api)

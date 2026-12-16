@@ -19,6 +19,10 @@ private object Keys {
     val DISPLAY_NAME = stringPreferencesKey("display_name")
 }
 
+/** True when the data on the phone belongs to someone other than the account signing in. */
+internal fun isDifferentOwner(lastUser: String?, lastHousehold: String?, user: String, household: String): Boolean =
+    lastUser != null && (lastUser != user || lastHousehold != household)
+
 class TokenStore(private val context: Context) {
 
     val token: Flow<String?> = context.dataStore.data.map { it[Keys.TOKEN] }
@@ -47,6 +51,11 @@ class TokenStore(private val context: Context) {
 
     suspend fun saveDisplayName(name: String) {
         context.dataStore.edit { it[Keys.DISPLAY_NAME] = name }
+    }
+
+    /** The server ended the session. Whose data is on the phone is kept, so signing back in keeps it. */
+    suspend fun expireSession() {
+        context.dataStore.edit { it.remove(Keys.TOKEN) }
     }
 
     suspend fun clear() {
