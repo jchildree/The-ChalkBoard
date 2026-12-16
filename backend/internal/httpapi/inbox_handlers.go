@@ -34,7 +34,8 @@ func (s *Server) handleInboxOCR(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req ocrRequest
-	if !decodeJSON(w, r, &req) {
+	// Room for the largest image plus the JSON around it.
+	if !decodeJSONUpTo(w, r, &req, maxBase64Size+1024) {
 		return
 	}
 	if req.ImageBase64 == "" {
