@@ -32,6 +32,7 @@ private object Keys {
     val ALTITUDE_FEET = intPreferencesKey("altitude_feet")
     val ALTITUDE_ASKED = booleanPreferencesKey("altitude_asked")
     val RECIPE_PARTS_RESYNC = booleanPreferencesKey("recipe_parts_resync")
+    val SYNC_FAILED = booleanPreferencesKey("sync_failed")
 }
 
 data class AppearanceSettings(
@@ -89,6 +90,10 @@ class SettingsPrefs(private val context: Context) {
             it[Keys.ALTITUDE_ASKED] = true
         }
     }
+
+    val syncFailed: Flow<Boolean> = context.settingsDataStore.data.map { it[Keys.SYNC_FAILED] ?: false }
+
+    suspend fun setSyncFailed(failed: Boolean) { context.settingsDataStore.edit { it[Keys.SYNC_FAILED] = failed } }
 
     /** True once the one-time recipe re-download (for step amounts) has been queued. */
     val recipePartsResync: Flow<Boolean> = context.settingsDataStore.data.map { it[Keys.RECIPE_PARTS_RESYNC] ?: false }

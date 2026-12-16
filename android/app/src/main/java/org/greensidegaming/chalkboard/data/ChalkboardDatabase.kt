@@ -129,6 +129,7 @@ abstract class ChalkboardDatabase : RoomDatabase() {
     abstract fun itemDao(): ItemDao
     abstract fun pendingMutationDao(): PendingMutationDao
     abstract fun syncStateDao(): SyncStateDao
+    abstract fun syncStatusDao(): org.greensidegaming.chalkboard.data.sync.SyncStatusDao
     abstract fun pantryDao(): PantryDao
     abstract fun paperDao(): PaperDao
     abstract fun requestDao(): RequestDao

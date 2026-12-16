@@ -201,6 +201,7 @@ fun AppShell(onLogout: () -> Unit) {
         topBar = {
             val entry by navController.currentBackStackEntryAsState()
             val onMore = entry?.destination?.hierarchy?.any { it.route == Tab.MORE.route || it.route in moreRoutes } == true
+            androidx.compose.foundation.layout.Column {
             ChalkBrandBar(
                 onOpenChalky = chalkyNav,
                 moreButton = {
@@ -221,6 +222,8 @@ fun AppShell(onLogout: () -> Unit) {
                     }
                 },
             )
+            org.greensidegaming.chalkboard.ui.components.SyncBanner()
+            }
         },
         bottomBar = {
             val backStackEntry by navController.currentBackStackEntryAsState()
