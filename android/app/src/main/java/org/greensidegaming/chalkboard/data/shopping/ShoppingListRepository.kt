@@ -1,5 +1,6 @@
 package org.greensidegaming.chalkboard.data.shopping
 
+import org.greensidegaming.chalkboard.data.sync.pushInBatches
 import org.greensidegaming.chalkboard.data.cookbook.parseAmount
 import org.greensidegaming.chalkboard.data.cookbook.formatAmount
 import org.greensidegaming.chalkboard.data.remote.ChalkboardApi
@@ -140,7 +141,7 @@ class ShoppingListRepository(
             dao.upsert(it.copy(updatedTs = now, rowVersion = 0))
         }
         val pending = dao.getPending().map { it.toDto() }
-        val response = api.syncShoppingList(ShoppingListSyncRequest(since = cursor, mutations = pending))
+        val response = pushInBatches(pending) { api.syncShoppingList(ShoppingListSyncRequest(since = cursor, mutations = it)) }
         val body = response.body()
         if (!response.isSuccessful || body == null) return false
 

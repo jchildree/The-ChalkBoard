@@ -241,7 +241,7 @@ class SyncRepository(
         val since = syncStateDao.cursor() ?: 0L
 
         val response = try {
-            val resp = api.sync(SyncRequest(since = since, mutations = mutations))
+            val resp = pushInBatches(mutations) { api.sync(SyncRequest(since = since, mutations = it)) }
             if (!resp.isSuccessful) return false
             resp.body() ?: return false
         } catch (e: Exception) {
@@ -341,7 +341,7 @@ class SyncRepository(
         val since = calendarSyncStateDao.cursor() ?: 0L
 
         val response = try {
-            val resp = api.syncCalendar(CalendarSyncRequest(since = since, mutations = mutations))
+            val resp = pushInBatches(mutations) { api.syncCalendar(CalendarSyncRequest(since = since, mutations = it)) }
             if (!resp.isSuccessful) return false
             resp.body() ?: return false
         } catch (e: Exception) {
@@ -505,14 +505,24 @@ class SyncRepository(
         val since = projectSyncStateDao.cursor() ?: 0L
 
         val response = try {
-            val resp = api.syncProjects(
-                ProjectSyncRequest(
-                    since = since,
-                    projects = projectMutations,
-                    steps = stepMutations,
-                    supplies = supplyMutations,
-                ),
-            )
+            // One list so projects still go up before their steps and supplies.
+            val all: List<Any> = projectMutations + stepMutations + supplyMutations
+            val resp = pushSized(all, { dto ->
+                when (dto) {
+                    is ProjectDto -> jsonBytes(dto)
+                    is ProjectStepDto -> jsonBytes(dto)
+                    else -> jsonBytes(dto as ProjectSupplyItemDto)
+                }
+            }) { batch ->
+                api.syncProjects(
+                    ProjectSyncRequest(
+                        since = since,
+                        projects = batch.filterIsInstance<ProjectDto>(),
+                        steps = batch.filterIsInstance<ProjectStepDto>(),
+                        supplies = batch.filterIsInstance<ProjectSupplyItemDto>(),
+                    ),
+                )
+            }
             if (!resp.isSuccessful) return false
             resp.body() ?: return false
         } catch (e: Exception) {
@@ -626,7 +636,7 @@ class SyncRepository(
         val since = recipeSyncStateDao.cursor() ?: 0L
 
         val response = try {
-            val resp = api.syncRecipes(RecipeSyncRequest(since = since, mutations = mutations))
+            val resp = pushInBatches(mutations) { api.syncRecipes(RecipeSyncRequest(since = since, mutations = it)) }
             if (!resp.isSuccessful) return false
             resp.body() ?: return false
         } catch (e: Exception) {
@@ -688,7 +698,7 @@ class SyncRepository(
         val since = requestSyncStateDao.cursor() ?: 0L
 
         val response = try {
-            val resp = api.syncRequests(RequestSyncRequest(since = since, mutations = mutations))
+            val resp = pushInBatches(mutations) { api.syncRequests(RequestSyncRequest(since = since, mutations = it)) }
             if (!resp.isSuccessful) return false
             resp.body() ?: return false
         } catch (e: Exception) {
@@ -750,7 +760,7 @@ class SyncRepository(
         val since = documentSyncStateDao.cursor() ?: 0L
 
         val response = try {
-            val resp = api.syncDocuments(DocumentSyncRequest(since = since, mutations = mutations))
+            val resp = pushInBatches(mutations) { api.syncDocuments(DocumentSyncRequest(since = since, mutations = it)) }
             if (!resp.isSuccessful) return false
             resp.body() ?: return false
         } catch (e: Exception) {
@@ -822,7 +832,7 @@ class SyncRepository(
         val since = taskSyncStateDao.cursor() ?: 0L
 
         val response = try {
-            val resp = api.syncTasks(TaskSyncRequest(since = since, mutations = mutations))
+            val resp = pushInBatches(mutations) { api.syncTasks(TaskSyncRequest(since = since, mutations = it)) }
             if (!resp.isSuccessful) return false
             resp.body() ?: return false
         } catch (e: Exception) {
@@ -891,9 +901,17 @@ class SyncRepository(
         val sinceWeights = state?.cursorWeights ?: 0L
 
         val response = try {
-            val resp = api.syncHealthLogs(
-                HealthLogsSyncRequest(sinceWalks = sinceWalks, sinceWeights = sinceWeights, walks = walkMuts, weights = weightMuts)
-            )
+            val all: List<Any> = walkMuts + weightMuts
+            val resp = pushSized(all, { if (it is WalkDto) jsonBytes(it) else jsonBytes(it as WeightDto) }) { batch ->
+                api.syncHealthLogs(
+                    HealthLogsSyncRequest(
+                        sinceWalks = sinceWalks,
+                        sinceWeights = sinceWeights,
+                        walks = batch.filterIsInstance<WalkDto>(),
+                        weights = batch.filterIsInstance<WeightDto>(),
+                    ),
+                )
+            }
             if (!resp.isSuccessful) return false
             resp.body() ?: return false
         } catch (e: Exception) {

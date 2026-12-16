@@ -1,5 +1,6 @@
 package org.greensidegaming.chalkboard.data.health
 
+import org.greensidegaming.chalkboard.data.sync.pushInBatches
 import org.greensidegaming.chalkboard.data.remote.ChalkboardApi
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
@@ -61,7 +62,7 @@ class WorkoutRepository(
     suspend fun sync(): Boolean {
         val cursor = dao.cursor() ?: 0L
         val pending = dao.getPending().map { it.toDto() }
-        val response = api.syncWorkouts(WorkoutSyncRequest(since = cursor, mutations = pending))
+        val response = pushInBatches(pending) { api.syncWorkouts(WorkoutSyncRequest(since = cursor, mutations = it)) }
         val body = response.body()
         if (!response.isSuccessful || body == null) return false
 

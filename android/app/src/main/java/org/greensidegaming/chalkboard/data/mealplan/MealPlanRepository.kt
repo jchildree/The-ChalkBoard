@@ -1,5 +1,6 @@
 package org.greensidegaming.chalkboard.data.mealplan
 
+import org.greensidegaming.chalkboard.data.sync.pushInBatches
 import org.greensidegaming.chalkboard.data.cookbook.RecipeEntity
 import org.greensidegaming.chalkboard.data.remote.ChalkboardApi
 import org.greensidegaming.chalkboard.data.shopping.AggregateRequest
@@ -66,7 +67,7 @@ class MealPlanRepository(
             .filter { it.rowVersion == 0L }
             .map { it.toDto() }
 
-        val response = api.syncMealPlan(MealPlanSyncRequest(since = cursor, mutations = pending))
+        val response = pushInBatches(pending) { api.syncMealPlan(MealPlanSyncRequest(since = cursor, mutations = it)) }
         val body = response.body()
         if (!response.isSuccessful || body == null) return
 
