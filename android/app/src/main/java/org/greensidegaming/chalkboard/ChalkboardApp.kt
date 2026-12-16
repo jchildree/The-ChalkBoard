@@ -35,6 +35,7 @@ class ChalkboardApp : Application() {
                 documentFiles.clear()
                 AllergenPrefs(this@ChalkboardApp).clear()
                 seedPrefs.edit().clear().commit()
+                settingsPrefs.setSyncFailed(false)
                 seedRecipes()
             }
         }
