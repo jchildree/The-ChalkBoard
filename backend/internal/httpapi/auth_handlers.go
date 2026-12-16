@@ -146,7 +146,12 @@ func (s *Server) mountV1(r chi.Router) {
 // decodeJSON reads a size-limited JSON body into dst. It returns false and
 // writes a 400 with a fixed message when the body is malformed.
 func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
-	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+	return decodeJSONUpTo(w, r, dst, maxBodyBytes)
+}
+
+// decodeJSONUpTo is decodeJSON for the few routes that carry more than maxBodyBytes.
+func decodeJSONUpTo(w http.ResponseWriter, r *http.Request, dst any, limit int64) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	if err := json.NewDecoder(r.Body).Decode(dst); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
 		return false

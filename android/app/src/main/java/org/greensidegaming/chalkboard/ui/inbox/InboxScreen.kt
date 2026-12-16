@@ -1,5 +1,8 @@
 package org.greensidegaming.chalkboard.ui.inbox
 
+import kotlinx.coroutines.launch
+import org.greensidegaming.chalkboard.ui.cookbook.shrinkPhoto
+import androidx.compose.runtime.rememberCoroutineScope
 import org.greensidegaming.chalkboard.ChalkboardApp
 import org.greensidegaming.chalkboard.LaunchFlags
 import org.greensidegaming.chalkboard.ui.components.ChalkTextButton
@@ -71,6 +74,10 @@ import org.greensidegaming.chalkboard.ui.theme.ChalkPurpleWash
 import org.greensidegaming.chalkboard.ui.components.ChalkTopBar
 import org.greensidegaming.chalkboard.ui.theme.MinTapTarget
 
+// Large enough to read small print; small enough to fit under 1 MiB once encoded.
+private const val RECEIPT_MAX_PX = 2000
+private const val RECEIPT_MAX_BYTES = 700_000
+
 @Composable
 fun InboxScreen(
     onOpenProjects: () -> Unit,
@@ -94,11 +101,13 @@ fun InboxScreen(
     val scanLimitMessage by viewModel.scanLimitMessage.collectAsState()
     val canDecide by viewModel.canDecide.collectAsState()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
-            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            val mediaType = context.contentResolver.getType(uri) ?: "image/jpeg"
-            if (bytes != null) viewModel.scanReceipt(bytes, mediaType)
+            scope.launch {
+                val bytes = shrinkPhoto(context, uri, RECEIPT_MAX_PX, RECEIPT_MAX_BYTES)
+                if (bytes != null) viewModel.scanReceipt(bytes, "image/jpeg")
+            }
         }
     }
     var showAddRequest by remember { mutableStateOf(false) }

@@ -13,6 +13,8 @@ import androidx.compose.runtime.LaunchedEffect
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -64,16 +66,21 @@ internal fun decodeDataImage(url: String): Bitmap? = runCatching {
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
 }.getOrNull()
 
-internal suspend fun photoToDataUri(context: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
+internal suspend fun photoToDataUri(context: Context, uri: Uri): String? =
+    shrinkPhoto(context, uri, MAX_PHOTO_PX, MAX_PHOTO_BYTES)
+        ?.let { "data:image/jpeg;base64," + Base64.encodeToString(it, Base64.NO_WRAP) }
+
+/** The photo as an upright JPEG no longer than [maxPx] on a side, aiming for [maxBytes]. */
+internal suspend fun shrinkPhoto(context: Context, uri: Uri, maxPx: Int, maxBytes: Int): ByteArray? = withContext(Dispatchers.IO) {
     runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
         var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > MAX_PHOTO_PX * 2) sample *= 2
+        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > maxPx * 2) sample *= 2
         val opts = BitmapFactory.Options().apply { inSampleSize = sample }
         val bmp = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
             ?: return@runCatching null
-        val scale = MAX_PHOTO_PX.toFloat() / maxOf(bmp.width, bmp.height)
+        val scale = maxPx.toFloat() / maxOf(bmp.width, bmp.height)
         val scaled = if (scale < 1f) {
             Bitmap.createScaledBitmap(
                 bmp,
@@ -84,15 +91,29 @@ internal suspend fun photoToDataUri(context: Context, uri: Uri): String? = withC
         } else {
             bmp
         }
+        // Cameras record rotation as a tag, which re-encoding drops.
+        val degrees = context.contentResolver.openInputStream(uri)?.use {
+            when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                else -> 0f
+            }
+        } ?: 0f
+        val upright = if (degrees == 0f) {
+            scaled
+        } else {
+            Bitmap.createBitmap(scaled, 0, 0, scaled.width, scaled.height, Matrix().apply { postRotate(degrees) }, true)
+        }
         var quality = 85
         var bytes: ByteArray
         do {
             val out = ByteArrayOutputStream()
-            scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)
+            upright.compress(Bitmap.CompressFormat.JPEG, quality, out)
             bytes = out.toByteArray()
             quality -= 10
-        } while (bytes.size > MAX_PHOTO_BYTES && quality > 25)
-        "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+        } while (bytes.size > maxBytes && quality > 25)
+        bytes
     }.getOrNull()
 }
 

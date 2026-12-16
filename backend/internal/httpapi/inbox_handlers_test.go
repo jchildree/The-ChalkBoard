@@ -88,3 +88,15 @@ func TestInboxOCRQuotaExceededReturns429(t *testing.T) {
 		t.Fatalf("headers/body wrong: %v %s", w.Header(), w.Body.String())
 	}
 }
+
+// A phone photo is well over the 1 MiB limit on ordinary JSON routes.
+func TestInboxOCRAcceptsPhotoSizedImage(t *testing.T) {
+	s := &Server{ocr: fakeExtractor{}}
+	img := base64.StdEncoding.EncodeToString(make([]byte, 4<<20))
+	w := httptest.NewRecorder()
+	s.handleInboxOCR(w, ocrRequestWithPrincipal(`{"image_base64":"`+img+`"}`))
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status: got %d want 200 (%s)", w.Code, w.Body.String())
+	}
+}
