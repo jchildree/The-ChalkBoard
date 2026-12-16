@@ -46,6 +46,14 @@ func NewPool(ctx context.Context, databaseURL, appRole string) (*pgxpool.Pool, e
 // WithHousehold runs fn inside a tx that has app.household_id set for RLS.
 // SET LOCAL cannot take a bind param, so set_config is used to pass the uuid
 // as a bound value.
+//
+// The same statement takes a per-household lock held until commit, so one
+// household's transactions run one at a time. Sync needs this: row_version is
+// taken at write time, so without it a slow writer could commit a lower version
+// after a phone had already pulled past it, and that phone would never see it.
+// fn must not call WithHousehold again (it would wait on itself) or do network IO.
+// ponytail: community recipes are shared across households and not covered;
+// add a global lock on publish if one ever goes missing.
 func WithHousehold(ctx context.Context, pool *pgxpool.Pool, householdID string, fn func(pgx.Tx) error) error {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
@@ -53,7 +61,7 @@ func WithHousehold(ctx context.Context, pool *pgxpool.Pool, householdID string, 
 	}
 	defer tx.Rollback(ctx)
 
-	if _, err := tx.Exec(ctx, "SELECT set_config('app.household_id', $1, true)", householdID); err != nil {
+	if _, err := tx.Exec(ctx, "SELECT set_config('app.household_id', $1, true), pg_advisory_xact_lock(hashtextextended($1, 0))", householdID); err != nil {
 		return err
 	}
 
