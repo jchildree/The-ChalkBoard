@@ -92,7 +92,7 @@ func (s *Server) mountV1(r chi.Router) {
 			r.With(s.authRL.Middleware).Post("/me/households/join", s.handleJoinHousehold)
 			r.Post("/me/households/switch", s.handleSwitchHousehold)
 			r.With(s.authRL.Middleware).Post("/me/delete", s.handleDeleteAccount)
-			r.With(s.contactRL.Middleware).Post("/contact", s.handleContact)
+			r.With(s.contactRL.Middleware, slowRoute).Post("/contact", s.handleContact)
 			r.Get("/entitlement", s.handleEntitlementGet)
 			r.With(s.requireRole("admin")).Post("/entitlement/verify", s.handleEntitlementVerify)
 			r.With(s.requireRole("admin"), s.founderRL.Middleware).Post("/entitlement/founder", s.handleFounderRedeem)
@@ -104,12 +104,12 @@ func (s *Server) mountV1(r chi.Router) {
 				r.Put("/documents/files/{id}", s.handleDocumentFileUpload)
 				r.Get("/documents/files/{id}", s.handleDocumentFileDownload)
 				r.Post("/recipes/dedup-check", s.handleDedupCheck)
-				r.Post("/recipes/import", s.handleImportRecipe)
+				r.With(slowRoute).Post("/recipes/import", s.handleImportRecipe)
 				r.Get("/recipes/community", s.handleListCommunity)
 				r.Post("/recipes/community", s.handlePublishCommunity)
 				r.Post("/recipes/community/{id}/flag", s.handleFlagCommunity)
 				r.Post("/recipes/community/{id}/clone", s.handleCloneRecipe)
-				r.Get("/recipes/export.pdf", s.handleExportPDF)
+				r.With(slowRoute).Get("/recipes/export.pdf", s.handleExportPDF)
 				r.Post("/shopping/aggregate", s.handleShoppingAggregate)
 				r.Get("/shopping/aisles", s.handleGetAisles)
 				r.Put("/shopping/aisles", s.handlePutAisles)
@@ -128,11 +128,11 @@ func (s *Server) mountV1(r chi.Router) {
 				}
 
 				if s.chalkyEnabled() {
-					r.Post("/chalky/chat", s.handleChalkyChat)
+					r.With(slowRoute).Post("/chalky/chat", s.handleChalkyChat)
 				}
 
 				if s.ocrEnabled() {
-					r.Post("/inbox/ocr", s.handleInboxOCR)
+					r.With(slowRoute).Post("/inbox/ocr", s.handleInboxOCR)
 				}
 			})
 		})
