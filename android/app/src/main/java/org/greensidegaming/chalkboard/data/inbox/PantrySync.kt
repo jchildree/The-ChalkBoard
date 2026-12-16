@@ -1,5 +1,6 @@
 package org.greensidegaming.chalkboard.data.inbox
 
+import org.greensidegaming.chalkboard.data.sync.pushInBatches
 import org.greensidegaming.chalkboard.data.remote.ChalkboardApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -35,13 +36,11 @@ fun PantryItemDto.toEntity() = PantryItemEntity(id, name, category, quantity, up
 fun mergeIncomingPantry(local: PantryItemEntity?, incoming: PantryItemDto): PantryItemEntity? =
     if (local != null && local.rowVersion == 0L && local.updatedAt > incoming.updatedTs) null else incoming.toEntity()
 
-// The server's per-request mutation limit; the rest goes on the next sync.
-private const val MAX_PUSH = 500
-
 class PantryRepository(private val api: ChalkboardApi, private val dao: PantryDao) {
     suspend fun sync(): Boolean {
-        val pending = dao.getPending().take(MAX_PUSH).map { it.toDto() }
-        val response = api.syncPantry(PantrySyncRequest(since = dao.cursor() ?: 0L, mutations = pending))
+        val pending = dao.getPending().map { it.toDto() }
+        val since = dao.cursor() ?: 0L
+        val response = pushInBatches(pending) { api.syncPantry(PantrySyncRequest(since = since, mutations = it)) }
         val body = response.body()
         if (!response.isSuccessful || body == null) return false
 
