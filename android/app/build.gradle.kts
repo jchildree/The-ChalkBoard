@@ -19,6 +19,11 @@ fun releaseSetting(name: String): String? =
 
 val releaseKeystore = releaseSetting("CHALKBOARD_KEYSTORE_FILE")
 
+// Committed so each version's schema can be diffed when writing the next migration.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 android {
     namespace = "org.greensidegaming.chalkboard"
     compileSdk = 36
