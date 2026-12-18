@@ -73,3 +73,22 @@ func (s *Server) handleRevokeInvite(w http.ResponseWriter, r *http.Request) {
 	p, _ := PrincipalFrom(r.Context())
 	memberResult(w, s.store.RevokeInvite(r.Context(), p.HouseholdID, chi.URLParam(r, "id")))
 }
+
+type setNameRequest struct {
+	Name string `json:"display_name"`
+}
+
+// handleSetMemberName lets an admin fix a name entered wrongly at signup, their own or anyone's.
+func (s *Server) handleSetMemberName(w http.ResponseWriter, r *http.Request) {
+	p, _ := PrincipalFrom(r.Context())
+	var req setNameRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	name := strings.TrimSpace(req.Name)
+	if name == "" || len(name) > maxFieldLen {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "name is required"})
+		return
+	}
+	memberResult(w, s.store.SetMemberName(r.Context(), p.HouseholdID, chi.URLParam(r, "id"), name))
+}

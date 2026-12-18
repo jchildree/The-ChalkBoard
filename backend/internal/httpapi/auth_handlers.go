@@ -76,6 +76,7 @@ func (s *Server) mountV1(r chi.Router) {
 			r.With(s.requireRole("admin")).Patch("/household/members/{id}", s.handleSetMemberRole)
 			r.With(s.requireRole("admin")).Delete("/household/members/{id}", s.handleRemoveMember)
 			r.With(s.requireRole("admin")).Put("/household/members/{id}/password", s.handleSetMemberPassword)
+			r.With(s.requireRole("admin")).Put("/household/members/{id}/name", s.handleSetMemberName)
 
 			// Kids keep: sync, calendar, projects, requests, health, me, entitlement.
 			r.Post("/sync", s.handleSync)

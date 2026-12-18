@@ -58,6 +58,8 @@ class FamilyViewModel(
 
     fun setRole(id: String, role: String) = change { repo.setRole(id, role) }
 
+    fun rename(id: String, name: String) = change { repo.setName(id, name) }
+
     fun remove(id: String) = change { repo.remove(id) }
 
     fun setPassword(member: MemberDto, password: String) {

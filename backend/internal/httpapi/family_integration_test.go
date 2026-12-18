@@ -8,9 +8,10 @@ import (
 )
 
 type memberRow struct {
-	ID        string `json:"id"`
-	LoginName string `json:"login_name"`
-	Role      string `json:"role"`
+	ID          string `json:"id"`
+	DisplayName string `json:"display_name"`
+	LoginName   string `json:"login_name"`
+	Role        string `json:"role"`
 }
 
 func listMembers(t *testing.T, h http.Handler, token string) []memberRow {
@@ -210,4 +211,39 @@ func TestIntegrationAdminRenamesFamily(t *testing.T) {
 	if !strings.Contains(raw, `"name":"The Smiths"`) {
 		t.Fatalf("family not renamed: %s", raw)
 	}
+}
+
+func TestIntegrationAdminRenamesMember(t *testing.T) {
+	h := integrationServer(t)
+	admin := signupToken(t, h, "Name Fix House")
+	_, kid := acceptInvite(t, h, admin, "kid", "pip"+uniqueEmail("")[1:6])
+	members := listMembers(t, h, admin)
+	var adminID string
+	for _, m := range members {
+		if m.Role == "admin" {
+			adminID = m.ID
+		}
+	}
+
+	if code, _, _ := do(t, h, http.MethodPut, "/v1/household/members/"+adminID+"/name", kid, map[string]string{"display_name": "Nope"}); code != http.StatusForbidden {
+		t.Fatalf("kid rename = %d, want 403", code)
+	}
+	if code, _, _ := do(t, h, http.MethodPut, "/v1/household/members/"+adminID+"/name", admin, map[string]string{"display_name": " "}); code != http.StatusBadRequest {
+		t.Fatalf("blank name = %d, want 400", code)
+	}
+	if code, _, _ := do(t, h, http.MethodPut, "/v1/household/members/00000000-0000-0000-0000-000000000000/name", admin, map[string]string{"display_name": "Ghost"}); code != http.StatusNotFound {
+		t.Fatalf("unknown member = %d, want 404", code)
+	}
+	if code, _, raw := do(t, h, http.MethodPut, "/v1/household/members/"+adminID+"/name", admin, map[string]string{"display_name": " Joe "}); code != http.StatusNoContent {
+		t.Fatalf("admin rename = %d, want 204: %s", code, raw)
+	}
+	for _, m := range listMembers(t, h, admin) {
+		if m.ID == adminID {
+			if m.DisplayName != "Joe" {
+				t.Fatalf("display name = %q, want Joe", m.DisplayName)
+			}
+			return
+		}
+	}
+	t.Fatal("renamed member missing from list")
 }

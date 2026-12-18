@@ -142,7 +142,9 @@ Chalky is part of ChalkBoard Plus. See section 10.
   calendar event.
 - **Family members:** adults and admins invite people (**Invite adult**,
   **Invite kid**), share or revoke invite codes, set a new password, change a
-  role, or remove someone from the family.
+  role. Admins can also **Rename** a member (fixes a name typed wrongly at
+  signup, yours too),
+  or remove someone from the family.
 
 ## 7. Cookbook
 

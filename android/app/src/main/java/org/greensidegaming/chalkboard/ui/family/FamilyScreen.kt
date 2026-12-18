@@ -61,6 +61,7 @@ fun FamilyScreen(
     val context = LocalContext.current
     var removing by remember { mutableStateOf<MemberDto?>(null) }
     var resetting by remember { mutableStateOf<MemberDto?>(null) }
+    var renaming by remember { mutableStateOf<MemberDto?>(null) }
     val myId by (context.applicationContext as ChalkboardApp).tokenStore.userId.collectAsState(initial = null)
 
     Column(
@@ -84,6 +85,7 @@ fun FamilyScreen(
                 canManage = isAdmin,
                 onRole = { vm.setRole(m.id, it) },
                 onRemove = { removing = m },
+                onRename = { renaming = m },
                 // Your own password is changed with "Forgot password?" at sign-in.
                 onResetPassword = if (myId != null && m.id != myId) ({ resetting = m }) else null,
             )
@@ -172,6 +174,32 @@ fun FamilyScreen(
         )
     }
 
+    renaming?.let { m ->
+        var name by remember(m.id) { mutableStateOf(m.displayName) }
+        AlertDialog(
+            onDismissRequest = { renaming = null },
+            title = { Text("Rename " + m.displayName) },
+            text = {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Name shown in the family") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = name.isNotBlank(),
+                    onClick = {
+                        vm.rename(m.id, name)
+                        renaming = null
+                    },
+                ) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text("Cancel") } },
+        )
+    }
+
     removing?.let { m ->
         AlertDialog(
             onDismissRequest = { removing = null },
@@ -205,6 +233,7 @@ private fun MemberRow(
     canManage: Boolean,
     onRole: (String) -> Unit,
     onRemove: () -> Unit,
+    onRename: () -> Unit,
     onResetPassword: (() -> Unit)?,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -231,6 +260,13 @@ private fun MemberRow(
                                 },
                             )
                         }
+                        DropdownMenuItem(
+                            text = { Text("Rename") },
+                            onClick = {
+                                menuOpen = false
+                                onRename()
+                            },
+                        )
                         if (onResetPassword != null) {
                             DropdownMenuItem(
                                 text = { Text("Set new password") },

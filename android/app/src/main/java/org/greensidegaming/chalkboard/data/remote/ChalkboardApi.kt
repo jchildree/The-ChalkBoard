@@ -150,6 +150,9 @@ interface ChalkboardApi {
     @POST("v1/auth/reset")
     suspend fun resetPassword(@Body request: ResetPasswordRequest): Response<Unit>
 
+    @retrofit2.http.PUT("v1/household/members/{id}/name")
+    suspend fun setMemberName(@retrofit2.http.Path("id") id: String, @Body request: SetNameRequest): Response<Unit>
+
     @retrofit2.http.PUT("v1/household/members/{id}/password")
     suspend fun setMemberPassword(@retrofit2.http.Path("id") id: String, @Body request: SetPasswordRequest): Response<Unit>
 

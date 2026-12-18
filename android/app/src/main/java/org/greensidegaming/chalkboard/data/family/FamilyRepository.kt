@@ -1,5 +1,6 @@
 package org.greensidegaming.chalkboard.data.family
 
+import org.greensidegaming.chalkboard.data.remote.SetNameRequest
 import org.greensidegaming.chalkboard.data.remote.SetPasswordRequest
 import org.greensidegaming.chalkboard.data.remote.ChalkboardApi
 import org.greensidegaming.chalkboard.data.remote.CreateInviteRequest
@@ -64,6 +65,8 @@ class FamilyRepository(private val api: ChalkboardApi) {
     suspend fun revokeInvite(id: String): String? = call { api.revokeInvite(id) }
 
     suspend fun setRole(id: String, role: String): String? = call { api.setMemberRole(id, SetRoleRequest(role)) }
+
+    suspend fun setName(id: String, name: String): String? = call { api.setMemberName(id, SetNameRequest(name.trim())) }
 
     suspend fun setPassword(id: String, password: String): String? =
         call { api.setMemberPassword(id, SetPasswordRequest(password)) }

@@ -70,6 +70,9 @@ data class ResetPasswordRequest(val email: String, val code: String, val passwor
 data class SetPasswordRequest(val password: String)
 
 @Serializable
+data class SetNameRequest(@SerialName("display_name") val displayName: String)
+
+@Serializable
 data class HouseholdDto(
     @SerialName("household_id") val householdId: String,
     @SerialName("name") val name: String,

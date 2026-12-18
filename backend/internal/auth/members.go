@@ -208,3 +208,17 @@ func (s *Store) RenameHousehold(ctx context.Context, householdID, name string) e
 		return nil
 	})
 }
+
+// SetMemberName changes the name shown for a member. RLS keeps it inside the caller's family.
+func (s *Store) SetMemberName(ctx context.Context, householdID, userID, name string) error {
+	return db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, "UPDATE users SET display_name = $2 WHERE id = $1", userID, name)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return ErrNotFound
+		}
+		return nil
+	})
+}
