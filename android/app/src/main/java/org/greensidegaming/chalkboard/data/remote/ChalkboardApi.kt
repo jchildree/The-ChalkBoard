@@ -111,6 +111,9 @@ interface ChalkboardApi {
     @GET("v1/me/households")
     suspend fun myHouseholds(): Response<HouseholdsResponse>
 
+    @retrofit2.http.PATCH("v1/household")
+    suspend fun renameHousehold(@Body request: RenameHouseholdRequest): Response<Unit>
+
     @POST("v1/me/households/join")
     suspend fun joinHousehold(@Body request: JoinHouseholdRequest): Response<AuthResponse>
 

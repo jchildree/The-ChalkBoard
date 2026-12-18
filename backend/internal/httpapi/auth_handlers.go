@@ -71,6 +71,7 @@ func (s *Server) mountV1(r chi.Router) {
 			r.With(s.requireRole("admin")).Post("/invites", s.handleCreateInvite)
 			r.With(s.requireRole("admin")).Get("/invites", s.handleListInvites)
 			r.With(s.requireRole("admin")).Delete("/invites/{id}", s.handleRevokeInvite)
+			r.With(s.requireRole("admin")).Patch("/household", s.handleRenameHousehold)
 			r.With(s.requireRole("adult")).Get("/household/members", s.handleListMembers)
 			r.With(s.requireRole("admin")).Patch("/household/members/{id}", s.handleSetMemberRole)
 			r.With(s.requireRole("admin")).Delete("/household/members/{id}", s.handleRemoveMember)

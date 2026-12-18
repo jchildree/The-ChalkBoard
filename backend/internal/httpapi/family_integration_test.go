@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -188,5 +189,25 @@ func TestIntegrationMeIncludesDisplayName(t *testing.T) {
 	admin := signupToken(t, h, "Name House")
 	if code, body, _ := do(t, h, http.MethodGet, "/v1/me", admin, nil); code != http.StatusOK || body["display_name"] != "Syncer" {
 		t.Fatalf("/me = %d %v, want display_name Syncer", code, body)
+	}
+}
+
+func TestIntegrationAdminRenamesFamily(t *testing.T) {
+	h := integrationServer(t)
+	admin := signupToken(t, h, "Mistyped Famly")
+	_, kid := acceptInvite(t, h, admin, "kid", "rae"+uniqueEmail("")[1:6])
+
+	if code, _, _ := do(t, h, http.MethodPatch, "/v1/household", kid, map[string]string{"name": "Nope"}); code != http.StatusForbidden {
+		t.Fatalf("kid rename = %d, want 403", code)
+	}
+	if code, _, _ := do(t, h, http.MethodPatch, "/v1/household", admin, map[string]string{"name": "  "}); code != http.StatusBadRequest {
+		t.Fatalf("blank rename = %d, want 400", code)
+	}
+	if code, _, raw := do(t, h, http.MethodPatch, "/v1/household", admin, map[string]string{"name": " The Smiths "}); code != http.StatusNoContent {
+		t.Fatalf("admin rename = %d, want 204: %s", code, raw)
+	}
+	_, _, raw := do(t, h, http.MethodGet, "/v1/me/households", admin, nil)
+	if !strings.Contains(raw, `"name":"The Smiths"`) {
+		t.Fatalf("family not renamed: %s", raw)
 	}
 }

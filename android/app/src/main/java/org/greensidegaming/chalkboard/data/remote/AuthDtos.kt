@@ -83,6 +83,9 @@ data class HouseholdsResponse(
 )
 
 @Serializable
+data class RenameHouseholdRequest(@SerialName("name") val name: String)
+
+@Serializable
 data class JoinHouseholdRequest(@SerialName("code") val code: String)
 
 @Serializable

@@ -512,6 +512,26 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             Card { ContactForm() }
         }
 
+        SectionLabel("HELP")
+        Card {
+            val scope = rememberCoroutineScope()
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Read how every part of the app works, or see the intro tour again.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ChalkPurpleText,
+                )
+                ChalkChipButton(text = "How-to guide", onClick = { org.greensidegaming.chalkboard.openGuide(context) }, large = true)
+                ChalkChipButton(
+                    text = "Replay intro tour",
+                    onClick = {
+                        scope.launch { (context.applicationContext as org.greensidegaming.chalkboard.ChalkboardApp).settingsPrefs.replayTour() }
+                    },
+                    large = true,
+                )
+            }
+        }
+
         SectionLabel("PRIVACY")
         Card {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
