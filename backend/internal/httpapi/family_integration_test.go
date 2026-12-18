@@ -8,10 +8,10 @@ import (
 )
 
 type memberRow struct {
-	ID        string `json:"id"`
+	ID          string `json:"id"`
 	DisplayName string `json:"display_name"`
-	LoginName string `json:"login_name"`
-	Role      string `json:"role"`
+	LoginName   string `json:"login_name"`
+	Role        string `json:"role"`
 }
 
 func listMembers(t *testing.T, h http.Handler, token string) []memberRow {
