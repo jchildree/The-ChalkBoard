@@ -36,10 +36,19 @@ fun FamiliesSection() {
     var joining by remember { mutableStateOf(false) }
     var code by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var renaming by remember { mutableStateOf(false) }
+    var newName by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) { families = app.authRepository.households() }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val current = families.firstOrNull { it.current }
+        if (current != null) {
+            Text(text = "Your family: ${current.name}", style = MaterialTheme.typography.bodyLarge)
+            if (current.role == "admin") {
+                ChalkChipButton(text = "Rename family", onClick = { newName = current.name; renaming = true }, large = true)
+            }
+        }
         if (families.size > 1) {
             families.forEach { f ->
                 Row(
@@ -75,6 +84,43 @@ fun FamiliesSection() {
         }
         error?.let { Text(it, color = ChalkError, style = MaterialTheme.typography.bodyMedium) }
         ChalkChipButton(text = "Join another family", onClick = { joining = true }, large = true)
+    }
+
+    if (renaming) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) { renaming = false; error = null } },
+            title = { Text("Rename family") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = newName,
+                        onValueChange = { newName = it; error = null },
+                        label = { Text("Family name") },
+                        singleLine = true,
+                    )
+                    error?.let { Text(it, color = ChalkError, style = MaterialTheme.typography.bodyMedium) }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !busy && newName.isNotBlank(),
+                    onClick = {
+                        busy = true
+                        scope.launch {
+                            val result = app.authRepository.renameFamily(newName)
+                            busy = false
+                            if (result == null) {
+                                renaming = false
+                                families = app.authRepository.households()
+                            } else {
+                                error = result
+                            }
+                        }
+                    },
+                ) { Text(if (busy) "Saving..." else "Save") }
+            },
+            dismissButton = { TextButton(enabled = !busy, onClick = { renaming = false; error = null }) { Text("Cancel") } },
+        )
     }
 
     if (!joining) return

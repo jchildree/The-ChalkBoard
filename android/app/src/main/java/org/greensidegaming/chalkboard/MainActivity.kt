@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import org.greensidegaming.chalkboard.ui.onboarding.OnboardingScreen
+import org.greensidegaming.chalkboard.ui.onboarding.TourScreen
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.greensidegaming.chalkboard.ui.AppShell
@@ -83,9 +84,16 @@ class MainActivity : ComponentActivity() {
                             null -> Unit
                             false -> OnboardingScreen(onDone = { scope.launch { prefs.setOnboardingDone() } })
                             true -> {
-                                // A new family means a fresh app shell, so nothing from the last one lingers.
-                                val familyId by (application as ChalkboardApp).tokenStore.householdId.collectAsState(initial = null)
-                                androidx.compose.runtime.key(familyId) { AppShell(onLogout = { authViewModel.logout() }) }
+                                val tourPending by prefs.tourPending.collectAsState(initial = null)
+                                when (tourPending) {
+                                    null -> Unit
+                                    true -> TourScreen(onDone = { scope.launch { prefs.setTourDone() } })
+                                    false -> {
+                                        // A new family means a fresh app shell, so nothing from the last one lingers.
+                                        val familyId by (application as ChalkboardApp).tokenStore.householdId.collectAsState(initial = null)
+                                        androidx.compose.runtime.key(familyId) { AppShell(onLogout = { authViewModel.logout() }) }
+                                    }
+                                }
                             }
                         }
                     } else {

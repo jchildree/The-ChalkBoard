@@ -11,6 +11,7 @@ import org.greensidegaming.chalkboard.data.remote.CreateInviteRequest
 import org.greensidegaming.chalkboard.data.remote.AuthResponse
 import org.greensidegaming.chalkboard.data.remote.HouseholdDto
 import org.greensidegaming.chalkboard.data.remote.JoinHouseholdRequest
+import org.greensidegaming.chalkboard.data.remote.RenameHouseholdRequest
 import org.greensidegaming.chalkboard.data.remote.SwitchHouseholdRequest
 import org.greensidegaming.chalkboard.data.remote.LoginRequest
 import org.greensidegaming.chalkboard.data.remote.SignupRequest
@@ -122,6 +123,21 @@ class AuthRepository(
         api.myHouseholds().body()?.households ?: emptyList()
     } catch (_: Exception) {
         emptyList()
+    }
+
+    /** Admins fix a family name that was mistyped at signup. Null on success, else a message. */
+    suspend fun renameFamily(name: String): String? {
+        val response = try {
+            api.renameHousehold(RenameHouseholdRequest(name.trim()))
+        } catch (_: Exception) {
+            return "Could not reach the server."
+        }
+        return when {
+            response.isSuccessful -> null
+            response.code() == 400 -> "Enter a family name."
+            response.code() == 403 -> "Only a family admin can rename the family."
+            else -> "Could not rename the family (${response.code()})."
+        }
     }
 
     /** Joins another family with an invite code and switches to it. Null on success, else a message. */

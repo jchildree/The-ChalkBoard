@@ -28,6 +28,7 @@ private object Keys {
     val DINNER_TIME = intPreferencesKey("dinner_time_minutes")
     val CLEARED_EVENTS = stringSetPreferencesKey("cleared_events")
     val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+    val TOUR_DONE = booleanPreferencesKey("tour_done")
     val CLEARED_REMINDERS = stringSetPreferencesKey("cleared_reminders")
     val ALTITUDE_FEET = intPreferencesKey("altitude_feet")
     val ALTITUDE_ASKED = booleanPreferencesKey("altitude_asked")
@@ -62,6 +63,9 @@ fun greetingName(choice: String, custom: String, displayName: String?): String =
     choice == GREETING_CUSTOM && custom.isNotBlank() -> custom.trim()
     else -> displayName?.trim()?.substringBefore(" ")?.takeIf { it.isNotEmpty() } ?: "there"
 }
+
+/** Only an explicit "false" means the tour is waiting; no stored value is someone from before the tour. */
+internal fun isTourPending(stored: Boolean?): Boolean = stored == false
 
 class SettingsPrefs(private val context: Context) {
 
@@ -99,7 +103,21 @@ class SettingsPrefs(private val context: Context) {
 
     val onboardingDone: Flow<Boolean> = context.settingsDataStore.data.map { it[Keys.ONBOARDING_DONE] ?: false }
 
-    suspend fun setOnboardingDone() { context.settingsDataStore.edit { it[Keys.ONBOARDING_DONE] = true } }
+    // A new signup finishes setup and then sees the intro tour once. People who set up before the tour
+    // existed have no stored value, which means "not pending".
+    suspend fun setOnboardingDone() {
+        context.settingsDataStore.edit {
+            it[Keys.ONBOARDING_DONE] = true
+            it[Keys.TOUR_DONE] = false
+        }
+    }
+
+    val tourPending: Flow<Boolean> = context.settingsDataStore.data.map { isTourPending(it[Keys.TOUR_DONE]) }
+
+    suspend fun setTourDone() { context.settingsDataStore.edit { it[Keys.TOUR_DONE] = true } }
+
+    /** Settings "Replay intro tour". */
+    suspend fun replayTour() { context.settingsDataStore.edit { it[Keys.TOUR_DONE] = false } }
 
     // Cleared on this phone only.
     // ponytail: old keys are never pruned; drop ones with no matching item if this grows.

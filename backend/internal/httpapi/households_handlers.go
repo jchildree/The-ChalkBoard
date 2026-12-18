@@ -100,3 +100,22 @@ func (s *Server) handleSwitchHousehold(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, sessionResponse{Token: sess.Token, UserID: sess.UserID, HouseholdID: sess.HouseholdID})
 }
+
+type renameHouseholdRequest struct {
+	Name string `json:"name"`
+}
+
+// handleRenameHousehold lets an admin fix a family name that was mistyped at signup.
+func (s *Server) handleRenameHousehold(w http.ResponseWriter, r *http.Request) {
+	p, _ := PrincipalFrom(r.Context())
+	var req renameHouseholdRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	name := strings.TrimSpace(req.Name)
+	if name == "" || len(name) > maxFieldLen {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "family name is required"})
+		return
+	}
+	memberResult(w, s.store.RenameHousehold(r.Context(), p.HouseholdID, name))
+}

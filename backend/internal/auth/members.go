@@ -194,3 +194,17 @@ func (s *Store) DisplayName(ctx context.Context, householdID, userID string) (st
 	})
 	return name, err
 }
+
+// RenameHousehold changes the family's name. RLS limits the update to the caller's own family.
+func (s *Store) RenameHousehold(ctx context.Context, householdID, name string) error {
+	return db.WithHousehold(ctx, s.pool, householdID, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, "UPDATE households SET name = $2 WHERE id = $1", householdID, name)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return ErrNotFound
+		}
+		return nil
+	})
+}

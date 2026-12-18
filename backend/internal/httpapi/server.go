@@ -159,6 +159,7 @@ func (s *Server) Router() http.Handler {
 	r.Get("/readyz", s.handleReady)
 	r.Get("/invite", s.handleInvitePage)
 	r.Get("/privacy", s.handlePrivacyPage)
+	r.Get("/guide", s.handleGuidePage)
 	r.Get("/delete-account", s.handleDeleteAccountPage)
 	r.With(s.authRL.Middleware).Post("/delete-account", s.handleDeleteAccountForm)
 	s.mountV1(r)
