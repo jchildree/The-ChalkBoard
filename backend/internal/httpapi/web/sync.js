@@ -18,3 +18,20 @@ export function localDate(d = new Date()) {
   const p = (n) => String(n).padStart(2, '0');
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
 }
+
+// "1.5 cup" / "2" / "" from a parsed quantity and unit.
+export function qtyText(q, unit) {
+  const n = q ? String(Math.round(q * 100) / 100) : '';
+  return [n, unit].filter(Boolean).join(' ');
+}
+
+// Appends lines ({name, quantity}) to the shared shopping list.
+export function addToShoppingList(lines) {
+  const ts = nowMs();
+  return sync('/shopping/list/sync', 'items', lines.map((l) => ({
+    id: uuid(), name: l.name, quantity: l.quantity || '', aisle: '', checked: false, updatedTs: ts, deleted: false, rowVersion: 0,
+  })));
+}
+
+// Query part of the hash route, e.g. "#/cookbook?id=abc" -> "abc" for get('id').
+export const hashParam = (k) => new URLSearchParams(location.hash.split('?')[1] || '').get(k);
