@@ -1,6 +1,6 @@
 # Plan 51: PWA Home and Calendar/tasks
 
-**Status:** not-started
+**Status:** built 2026-12-19 on feat/pwa-wave2; exercised in Chrome against a local stack (fresh DB); needs real-iPhone check (Plan 54). Tested: signup, Home, add/delete event, add/tick task, Home reflects both. Chores (days>0) are hidden; Google/device events are read-only.
 **Depends on:** Plan 50 committed
 **Owns:** `web/js/home.js`, `web/js/calendar.js`
 

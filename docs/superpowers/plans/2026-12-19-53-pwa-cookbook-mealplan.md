@@ -1,6 +1,6 @@
 # Plan 53: PWA Cookbook and meal plan
 
-**Status:** not-started
+**Status:** built 2026-12-19 on feat/pwa-wave2; exercised in Chrome against a local stack (fresh DB); needs real-iPhone check (Plan 54). Tested: list, search, Cooklang detail with scaling, add to shopping list, plan a recipe, custom meal, remove, week to shopping list, Home 'Tonight'. Plain recipes show text lines and do not scale. Pantry-aware aggregation (/shopping/aggregate) is not used.
 **Depends on:** Plan 50 committed
 **Owns:** `web/js/cookbook.js`, `web/js/mealplan.js`
 
