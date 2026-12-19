@@ -11,8 +11,8 @@ Today dashboard (tonight's dinner, reminders) and a calendar with events and tas
 ## Steps
 
 1. **Read first:** the calendar/task/event handlers and the Android DTOs, plus how Home gets tonight's dinner and reminders. Write down exact field names and routes before coding.
-2. Replace the stub route(s) for this area in `router.js` (one line each) and
-   implement the screens in the owned files only.
+2. Overwrite the stub module(s) you own with `render(container)` implementations.
+   Do not edit `router.js` or any other shared file.
 3. Online only: every action calls the API; failures show a clear message and
    a retry. No local cache, no queue.
 4. Respect roles: kids see only what the Android kid UI shows; hide, and rely

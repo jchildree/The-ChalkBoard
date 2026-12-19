@@ -33,8 +33,7 @@ app (PWA) that talks to the same Go API. No new framework, no build step.
 
 Plan 50 owns every shared file (`index.html`, `app.js`, `api.js`, `router.js`,
 `style.css`, `sw.js`, `manifest.webmanifest`, the Go embed handler). Wave 2
-plans only add their own modules and one line each in the route table that
-Plan 50 leaves as a stub per module.
+plans only overwrite their own stub modules.
 
 ### Wave 3
 
@@ -44,6 +43,6 @@ Plan 50 leaves as a stub per module.
 
 ## Collision rule
 
-Wave 2 plans must not edit Plan 50's files except their stub route line.
+Wave 2 plans must not edit Plan 50's files.
 Every Wave 2 plan starts by reading the matching Go handlers and Android DTOs;
 do not guess field names.

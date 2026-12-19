@@ -11,8 +11,8 @@ The shared shopping list and general lists: view, add, check off, remove.
 ## Steps
 
 1. **Read first:** the shopping aggregate and lists handlers, the Android DTOs, and the sync/merge policy so web edits do not clobber Android edits (last-write-wins fields and tombstones). Write down exact field names and routes before coding.
-2. Replace the stub route(s) for this area in `router.js` (one line each) and
-   implement the screens in the owned files only.
+2. Overwrite the stub module(s) you own with `render(container)` implementations.
+   Do not edit `router.js` or any other shared file.
 3. Online only: every action calls the API; failures show a clear message and
    a retry. No local cache, no queue.
 4. Respect roles: kids see only what the Android kid UI shows; hide, and rely
