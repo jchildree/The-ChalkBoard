@@ -157,6 +157,7 @@ func (s *Server) Router() http.Handler {
 
 	r.Get("/healthz", s.handleLive)
 	r.Get("/readyz", s.handleReady)
+	r.Get("/", s.handleLandingPage)
 	r.Get("/invite", s.handleInvitePage)
 	r.Get("/privacy", s.handlePrivacyPage)
 	r.Get("/guide", s.handleGuidePage)
