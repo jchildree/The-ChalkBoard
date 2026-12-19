@@ -1,0 +1,13 @@
+{
+  "name": "The Chalkboard",
+  "short_name": "Chalkboard",
+  "start_url": "/app/",
+  "scope": "/app/",
+  "display": "standalone",
+  "background_color": "#faf7ff",
+  "theme_color": "#5b3a9b",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

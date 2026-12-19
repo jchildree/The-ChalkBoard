@@ -7,12 +7,16 @@
 		header_up X-Real-IP {remote_host}
 		header_up -True-Client-IP
 	}
+	# The web app under /app/ needs its own scripts and styles; everything else
+	# (the API) keeps the lock-down policy.
+	@webapp path /app /app/*
+	header @webapp Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+	header ?Content-Security-Policy "default-src 'none'"
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
 		Referrer-Policy no-referrer
-		Content-Security-Policy "default-src 'none'"
 		-Server
 		-X-Powered-By
 	}
