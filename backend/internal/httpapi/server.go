@@ -158,7 +158,9 @@ func (s *Server) Router() http.Handler {
 	r.Get("/healthz", s.handleLive)
 	r.Get("/readyz", s.handleReady)
 	r.Get("/", s.handleLandingPage)
-	r.Get("/app", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/app/", http.StatusMovedPermanently) })
+	r.Get("/app", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/app/", http.StatusMovedPermanently)
+	})
 	r.Get("/app/*", s.handleWebApp)
 	r.Get("/invite", s.handleInvitePage)
 	r.Get("/privacy", s.handlePrivacyPage)
