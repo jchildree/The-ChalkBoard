@@ -1,6 +1,2 @@
-import { h } from '../dom.js';
-
-// Stub: replaced by the Wave 2 plan that owns this file.
-export function render(el) {
-  el.append(h('h2', null, 'Lists'), h('p', { class: 'muted' }, 'Coming soon.'));
-}
+// On Android, "Lists" opens the shopping list, so the web app shows the same screen.
+export { render } from './shopping.js';
