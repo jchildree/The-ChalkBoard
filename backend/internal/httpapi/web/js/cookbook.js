@@ -42,7 +42,7 @@ function detail(el, r) {
   const date = h('input', { id: 'plan-date', type: 'date', value: localDate() });
   const meal = h('select', { id: 'plan-meal' }, ['dinner', 'lunch', 'breakfast'].map((m) => h('option', { value: m }, m)));
 
-  el.append(
+  el.append(h('div', null,
     h('p', null, h('a', { href: '#/cookbook' }, '< All recipes')),
     h('h1', null, r.title),
     r.minutes ? h('p', { class: 'muted' }, r.minutes + ' minutes') : null,
@@ -76,6 +76,6 @@ function detail(el, r) {
         } catch (x) { msg.textContent = x.message; e.target.disabled = false; }
       },
     }, 'Add to meal plan'),
-    msg);
+    msg));
   draw();
 }

@@ -1,6 +1,6 @@
 # Plan 52: PWA Shopping and Lists
 
-**Status:** not-started
+**Status:** built 2026-12-19 on feat/pwa-wave2; exercised in Chrome against a local stack (fresh DB); needs real-iPhone check (Plan 54). Tested: add, check, remove, clear checked, aisle grouping. Android's 'Lists' opens the shopping list, so lists.js re-exports shopping.js and the tab bar has one Shopping tab. Kids get 403 on this route and do not see the tab.
 **Depends on:** Plan 50 committed
 **Owns:** `web/js/shopping.js`, `web/js/lists.js`
 

@@ -27,16 +27,16 @@ export async function render(el) {
   if (me.role === 'kid') tonight.remove();
   else dinner(tonight);
 
-  el.append(h('h2', null, 'Today'),
+  el.append(h('div', null, h('h2', null, 'Today'),
     todays.length
       ? todays.map((e) => h('div', { class: 'card row' }, h('span', null, e.title), h('span', { class: 'muted' }, time(e.starts_at))))
-      : h('p', { class: 'muted' }, 'Nothing on the calendar.'));
+      : h('p', { class: 'muted' }, 'Nothing on the calendar.')));
 
-  el.append(h('h2', null, 'To do'),
+  el.append(h('div', null, h('h2', null, 'To do'),
     open.length
       ? open.slice(0, 5).map((t) => h('div', { class: 'card' }, t.name))
       : h('p', { class: 'muted' }, 'All caught up.'),
-    h('p', null, h('a', { class: 'btn', href: '#/calendar' }, 'Open calendar')));
+    h('p', null, h('a', { class: 'btn', href: '#/calendar' }, 'Open calendar'))));
 }
 
 // Tonight's dinner: today's "dinner" meal-plan entry. recipeId is a recipe id or "custom:<name>".
