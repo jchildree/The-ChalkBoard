@@ -50,6 +50,6 @@ export async function render(el) {
   }
 
   el.append(h('div', null, h('h1', null, 'Family'),
-    h('p', null, h('a', { class: 'btn', href: '#/requests' }, 'Requests')), msg, body));
+    h('p', null, ['Requests', 'Pantry', 'Projects'].map((t) => h('a', { class: 'btn', href: '#/' + t.toLowerCase() }, t))), msg, body));
   await draw();
 }

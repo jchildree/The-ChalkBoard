@@ -11,6 +11,9 @@ export const routes = {
   '/lists': './js/lists.js',
   '/requests': './js/requests.js',
   '/family': './js/family.js',
+  '/pantry': './js/pantry.js',
+  '/projects': './js/projects.js',
+  '/import': './js/import.js',
 };
 const PUBLIC = ['/login', '/signup', '/join'];
 

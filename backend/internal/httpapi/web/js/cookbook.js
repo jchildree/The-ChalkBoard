@@ -40,7 +40,7 @@ function list(el, recipes) {
     out.replaceChildren(...(m.length ? m.map((r) => h('a', { class: 'card row', href: '#/cookbook?id=' + encodeURIComponent(r.id) },
       h('span', null, r.title), h('span', { class: 'muted' }, r.minutes ? r.minutes + ' min' : ''))) : [h('p', { class: 'muted' }, recipes.length ? 'No matches.' : 'No recipes yet. Add some in the Android app.')]));
   };
-  el.append(h('div', { class: 'row' }, h('h1', null, 'Cookbook'), h('a', { class: 'btn', href: '#/mealplan' }, 'Meal plan')),
+  el.append(h('div', { class: 'row' }, h('h1', null, 'Cookbook'), h('span', null, h('a', { class: 'btn', href: '#/import' }, 'Import'), ' ', h('a', { class: 'btn', href: '#/mealplan' }, 'Meal plan'))),
     h('label', { for: 'q' }, 'Search'), h('input', { id: 'q', type: 'search', oninput: (e) => draw(e.target.value) }), out);
   draw('');
 }
