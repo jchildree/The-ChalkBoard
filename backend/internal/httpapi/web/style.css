@@ -22,3 +22,6 @@ nav.tabs{display:flex;position:sticky;bottom:0;background:#fff;border-top:1px so
   padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs a{flex:1;text-align:center;padding:.7rem .2rem;min-height:44px;color:var(--ink);text-decoration:none;font-size:.85rem}
 nav.tabs a.on{color:var(--purple);font-weight:800;border-top:3px solid var(--purple);margin-top:-1px}
+
+.cook-step{font-size:1.4rem;line-height:1.5;margin:1rem 0}
+.cook-nav button{flex:1}

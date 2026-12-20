@@ -8,8 +8,28 @@ export async function render(el) {
   const recipes = (await sync('/recipes/sync', 'recipes')).filter((r) => !r.deleted);
   const id = hashParam('id');
   const r = id && recipes.find((x) => x.id === id);
+  if (r && hashParam('cook')) return cook(el, r, Number(hashParam('s')) || 0);
   if (r) return detail(el, r);
   list(el, recipes);
+}
+
+// Mirrors the Android renderStep: join step parts, scaling ingredient amounts.
+const SPACES = /\s+/g;
+function renderStep(parts, f) {
+  return parts.map((x) => {
+    if (x.kind === 'ingredient') {
+      const amt = x.quantity > 0 && (x.unit || x.quantity !== 1);
+      return amt ? [qtyText(x.quantity * f, x.unit), x.text].filter(Boolean).join(' ') : x.text;
+    }
+    if (x.kind === 'timer') return x.quantity > 0 ? qtyText(x.quantity, x.unit) : x.text;
+    return x.text;
+  }).join('').replace(SPACES, ' ').trim();
+}
+
+function stepsFor(r, f) {
+  const p = r.parsed;
+  if (p && p.step_parts && p.step_parts.length) return p.step_parts.map((x) => renderStep(x, f)).filter(Boolean);
+  return lines(r.steps);
 }
 
 function list(el, recipes) {
@@ -38,7 +58,8 @@ function detail(el, r) {
   const draw = () => ing.replaceChildren(...ingLines().map((i) => h('div', null, i.quantity ? i.quantity + ' ' : '', i.name)));
 
   const sv = h('strong', null, String(servings));
-  const steps = p && p.steps.length ? p.steps : lines(r.steps);
+  const stepList = h('ol');
+  const drawSteps = () => stepList.replaceChildren(...stepsFor(r, scale()).map((t) => h('li', null, t)));
   const date = h('input', { id: 'plan-date', type: 'date', value: localDate() });
   const meal = h('select', { id: 'plan-meal' }, ['dinner', 'lunch', 'breakfast'].map((m) => h('option', { value: m }, m)));
 
@@ -49,9 +70,9 @@ function detail(el, r) {
     r.description ? h('p', null, r.description) : null,
     base ? h('div', { class: 'row card' }, h('span', null, 'Servings'),
       h('span', null,
-        h('button', { type: 'button', 'aria-label': 'Fewer servings', onclick() { if (servings > 1) { servings--; sv.textContent = servings; draw(); } } }, '-'),
+        h('button', { type: 'button', 'aria-label': 'Fewer servings', onclick() { if (servings > 1) { servings--; sv.textContent = servings; draw(); drawSteps(); } } }, '-'),
         ' ', sv, ' ',
-        h('button', { type: 'button', 'aria-label': 'More servings', onclick() { servings++; sv.textContent = servings; draw(); } }, '+'))) : null,
+        h('button', { type: 'button', 'aria-label': 'More servings', onclick() { servings++; sv.textContent = servings; draw(); drawSteps(); } }, '+'))) : null,
     h('h2', null, 'Ingredients'), ing,
     h('button', {
       type: 'button',
@@ -61,7 +82,12 @@ function detail(el, r) {
         catch (x) { msg.textContent = x.message; e.target.disabled = false; }
       },
     }, 'Add to shopping list'),
-    h('h2', null, 'Steps'), h('ol', null, steps.map((s) => h('li', null, s))),
+    h('h2', null, 'Steps'),
+    stepsFor(r, 1).length
+      ? h('a', { class: 'btn', href: '#/cookbook?id=' + encodeURIComponent(r.id) + '&cook=1&s=' + servings,
+        onclick(e) { e.currentTarget.href = '#/cookbook?id=' + encodeURIComponent(r.id) + '&cook=1&s=' + servings; } }, 'Start cooking')
+      : h('p', { class: 'muted' }, 'No steps yet.'),
+    stepList,
     h('h2', null, 'Plan this'),
     h('label', { for: 'plan-date' }, 'Day'), date, h('label', { for: 'plan-meal' }, 'Meal'), meal,
     h('button', {
@@ -78,4 +104,46 @@ function detail(el, r) {
     }, 'Add to meal plan'),
     msg));
   draw();
+  drawSteps();
+}
+
+// Full-screen step-by-step view. Servings arrive in the hash (s=); 0 means as written.
+function cook(el, r, servings) {
+  const p = r.parsed;
+  const base = (p && p.servings) || 0;
+  const f = base && servings ? servings / base : 1;
+  const steps = stepsFor(r, f);
+  const ings = p && p.ingredients.length
+    ? p.ingredients.map((i) => [qtyText(i.quantity * f, i.unit), i.name].filter(Boolean).join(' '))
+    : lines(r.ingredients);
+  let i = 0;
+  const count = h('p', { class: 'muted', 'aria-live': 'polite' });
+  const text = h('p', { class: 'cook-step' });
+  const prev = h('button', { type: 'button', onclick() { i--; draw(); } }, 'Back');
+  const next = h('button', { type: 'button', onclick() { if (i === steps.length - 1) location.hash = '#/cookbook?id=' + encodeURIComponent(r.id); else { i++; draw(); } } }, 'Next');
+  const draw = () => {
+    count.textContent = 'Step ' + (i + 1) + ' of ' + steps.length;
+    text.textContent = steps[i];
+    prev.disabled = i === 0;
+    next.textContent = i === steps.length - 1 ? 'Done' : 'Next';
+  };
+  el.append(h('div', null,
+    h('p', null, h('a', { href: '#/cookbook?id=' + encodeURIComponent(r.id) }, '< Exit cooking')),
+    h('h1', null, r.title), count, text,
+    h('div', { class: 'row cook-nav' }, prev, next),
+    h('details', null, h('summary', null, 'Ingredients'), h('ul', null, ings.map((t) => h('li', null, t))))));
+  draw();
+  keepAwake();
+}
+
+// Keep the screen on while cooking (Safari 16.4+); released when the user leaves the screen.
+async function keepAwake() {
+  if (!('wakeLock' in navigator)) return;
+  let lock = null;
+  const get = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch (e) { /* denied: fine */ } };
+  const again = () => { if (document.visibilityState === 'visible') get(); };
+  const stop = () => { document.removeEventListener('visibilitychange', again); if (lock) lock.release(); };
+  document.addEventListener('visibilitychange', again);
+  window.addEventListener('hashchange', stop, { once: true });
+  await get();
 }
