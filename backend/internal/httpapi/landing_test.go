@@ -22,3 +22,24 @@ func TestLandingPage(t *testing.T) {
 		t.Fatalf("desktop: got %d", rec.Code)
 	}
 }
+
+func TestSiteStyles(t *testing.T) {
+	rec := httptest.NewRecorder()
+	(&Server{}).handleSiteCSS(rec, httptest.NewRequest(http.MethodGet, "/site.css", nil))
+	if rec.Code != http.StatusOK || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/css") || !strings.Contains(rec.Body.String(), "--lime-400") {
+		t.Fatalf("site.css: got %d %q", rec.Code, rec.Header().Get("Content-Type"))
+	}
+
+	rec = httptest.NewRecorder()
+	writePage(rec, http.StatusOK, "T", "<p>x</p>")
+	csp := rec.Header().Get("Content-Security-Policy")
+	if !strings.Contains(rec.Body.String(), `href="/site.css"`) || !strings.Contains(csp, "style-src 'self'") {
+		t.Fatalf("page must link the stylesheet and allow it: csp=%q", csp)
+	}
+	// No inline styles or scripts: the policy does not allow them.
+	for _, bad := range []string{"<style", " style=", "<script", "onclick="} {
+		if strings.Contains(rec.Body.String(), bad) || strings.Contains(landingBody, bad) {
+			t.Fatalf("page must not contain %q", bad)
+		}
+	}
+}

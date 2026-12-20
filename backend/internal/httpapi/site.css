@@ -1,0 +1,736 @@
+/* ==========================================================================
+   Greenside Gaming - shared stylesheet
+   Theme: dark evergreen with bright lime accents (see branding.html)
+
+   Sections
+     1. Design tokens
+     2. Base elements
+     3. Accessibility helpers
+     4. Site header + navigation
+     5. Page layouts (hero / reading page)
+     6. Typography
+     7. Cards
+     8. Buttons + chips
+     9. Page-specific pieces (Colosseum, branding, legal)
+    10. Site footer
+    11. Responsive + motion preferences
+   ========================================================================== */
+
+
+/* 1. Design tokens --------------------------------------------------------- */
+
+:root {
+  color-scheme: dark;
+
+  /* Brand palette */
+  --evergreen-950: #06110e;
+  --evergreen-900: #0a1a16;
+  --evergreen-800: #102a24;
+  --evergreen-700: #1a3d34;
+  --evergreen-600: #275548;
+  --lime-400: #b8f26a;
+  --lime-300: #d3fb9b;
+  --mist-100: #eaf4ee;
+  --mist-300: #c9dcd2;
+  --mist-500: #9fbbad;
+
+  /* Semantic roles - change these, not the palette, to retheme */
+  --page-bg: var(--evergreen-950);
+  --panel-bg: var(--evergreen-900);
+  --panel-bg-hover: var(--evergreen-800);
+  --border: var(--evergreen-700);
+  --border-strong: var(--evergreen-600);
+  --text: var(--mist-100);
+  --text-soft: var(--mist-300);
+  --text-muted: var(--mist-500);
+  --accent: var(--lime-400);
+  --accent-hover: var(--lime-300);
+  --on-accent: var(--evergreen-800);
+  --accent-glow: 0 0 0 1px rgb(184 242 106 / 0.35), 0 0 28px rgb(184 242 106 / 0.16);
+
+  /* Layout */
+  --content-width: 1160px;
+  --reading-width: 760px;
+  --gutter: clamp(16px, 4vw, 28px);
+  --header-height: 72px;
+  --radius-small: 10px;
+  --radius-large: 18px;
+
+  /* Type */
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+}
+
+
+/* 2. Base elements --------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  color: var(--text);
+  font: 16px/1.65 var(--font-body);
+  background-color: var(--page-bg);
+
+  /* Lime glow at the top + faint "holo-grid" - no images, no extra requests */
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% -8%, rgb(184 242 106 / 0.11), transparent 70%),
+    linear-gradient(rgb(184 242 106 / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(184 242 106 / 0.035) 1px, transparent 1px);
+  background-size: auto, 48px 48px, 48px 48px;
+}
+
+main {
+  flex: 1;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--accent-hover);
+}
+
+/* Keep in-page anchor targets clear of the sticky header */
+[id] {
+  scroll-margin-top: calc(var(--header-height) + 16px);
+}
+
+
+/* 3. Accessibility helpers ------------------------------------------------- */
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: var(--gutter);
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: var(--radius-small);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+
+/* 4. Site header + navigation ---------------------------------------------- */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid var(--border);
+  background: rgb(6 17 14 / 0.86);
+  backdrop-filter: blur(10px);
+}
+
+.site-header__inner {
+  max-width: var(--content-width);
+  min-height: var(--header-height);
+  margin: 0 auto;
+  padding: 14px var(--gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+
+.brand:hover {
+  color: var(--text);
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 900;
+  box-shadow: var(--accent-glow);
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+
+.site-nav a {
+  padding: 4px 0;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.site-nav a:hover {
+  color: var(--text);
+}
+
+.site-nav a[aria-current="page"] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+
+/* 5. Page layouts ---------------------------------------------------------- */
+
+/* Wide pages (app hub, app pages) */
+.hero,
+.page {
+  width: 100%;
+  margin: 0 auto;
+  padding: clamp(48px, 8vw, 88px) var(--gutter) 96px;
+}
+
+.hero {
+  max-width: var(--content-width);
+}
+
+/* Reading pages (legal, branding) keep a comfortable line length */
+.page {
+  max-width: calc(var(--reading-width) + 2 * var(--gutter));
+}
+
+.section {
+  margin-top: clamp(56px, 8vw, 88px);
+}
+
+
+/* 6. Typography ------------------------------------------------------------ */
+
+h1,
+h2,
+h3 {
+  color: var(--text);
+  line-height: 1.15;
+}
+
+h1 {
+  max-width: 18ch;
+  margin: 0 0 22px;
+  font-size: clamp(2.4rem, 7vw, 4.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+.page h1 {
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+}
+
+h2 {
+  margin: 0 0 18px;
+  font-size: clamp(1.5rem, 3vw, 1.9rem);
+  letter-spacing: -0.015em;
+}
+
+h3 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+
+p {
+  margin: 0 0 16px;
+}
+
+/* Small monospace label above headings - the "HUD" readout */
+.eyebrow {
+  margin: 0 0 14px;
+  color: var(--accent);
+  font: 700 12px/1.4 var(--font-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  content: "// ";
+  opacity: 0.55;
+}
+
+.lede {
+  max-width: 62ch;
+  margin: 0 0 20px;
+  color: var(--text-soft);
+  font-size: clamp(1.1rem, 2.2vw, 1.3rem);
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.updated {
+  color: var(--text-muted);
+  font: 13px/1.5 var(--font-mono);
+}
+
+
+/* 7. Cards ----------------------------------------------------------------- */
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 18px;
+  margin-top: 40px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 26px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-large);
+  background: var(--panel-bg);
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+/* HUD corner brackets that light up on hover / keyboard focus */
+.card::before,
+.card::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--accent);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.card::before {
+  top: 10px;
+  left: 10px;
+  border-right: 0;
+  border-bottom: 0;
+  border-top-left-radius: 6px;
+}
+
+.card::after {
+  right: 10px;
+  bottom: 10px;
+  border-left: 0;
+  border-top: 0;
+  border-bottom-right-radius: 6px;
+}
+
+.card:hover,
+.card:focus-within {
+  transform: translateY(-3px);
+  border-color: var(--border-strong);
+  background-color: var(--panel-bg-hover);
+  box-shadow: var(--accent-glow);
+}
+
+.card:hover::before,
+.card:hover::after,
+.card:focus-within::before,
+.card:focus-within::after {
+  opacity: 1;
+}
+
+.card h2 {
+  margin-bottom: 8px;
+  font-size: 1.3rem;
+}
+
+.card p {
+  flex: 1;
+  margin-bottom: 18px;
+  color: var(--text-muted);
+}
+
+/* Inline code (e.g. a filename) wraps instead of overflowing narrow cards */
+.card code {
+  color: var(--text-soft);
+  font: 0.9em var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.card-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--evergreen-800);
+  color: var(--accent);
+  font: 800 15px/1 var(--font-mono);
+  letter-spacing: 0.05em;
+}
+
+/* Numbered step badge (01, 02, 03) */
+.card-step {
+  margin-bottom: 18px;
+  color: var(--accent);
+  font: 700 13px/1 var(--font-mono);
+  letter-spacing: 0.12em;
+}
+
+
+/* 8. Buttons + chips ------------------------------------------------------- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  padding: 11px 18px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-small);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 800;
+  text-decoration: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.button:hover {
+  background: var(--accent-hover);
+  color: var(--on-accent);
+  box-shadow: var(--accent-glow);
+  transform: translateY(-1px);
+}
+
+.button--ghost {
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--accent);
+}
+
+.button--ghost:hover {
+  border-color: var(--accent);
+  background: rgb(184 242 106 / 0.08);
+  color: var(--accent-hover);
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 30px;
+}
+
+.chip {
+  padding: 3px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font: 600 11px/1.6 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.chip--live {
+  border-color: rgb(184 242 106 / 0.5);
+  color: var(--accent);
+}
+
+
+/* 9. Page-specific pieces -------------------------------------------------- */
+
+/* Breadcrumb (app pages) */
+.breadcrumb {
+  margin: 0 0 26px;
+  color: var(--text-muted);
+  font: 13px/1.5 var(--font-mono);
+}
+
+.breadcrumb a {
+  color: var(--text-muted);
+}
+
+.breadcrumb a:hover {
+  color: var(--accent);
+}
+
+/* Colosseum: download details + hero art */
+.download-meta {
+  margin: 14px 0 0;
+  color: var(--text-muted);
+  font: 13px/1.5 var(--font-mono);
+}
+
+.hero-media {
+  margin: 48px 0 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-large);
+  background: var(--panel-bg);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.45);
+}
+
+/* Callout used for "see the full policy" notes */
+.note {
+  margin-top: 28px;
+  padding: 18px 22px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-small) var(--radius-small) 0;
+  background: var(--panel-bg);
+  color: var(--text-soft);
+}
+
+.note p:last-child {
+  margin-bottom: 0;
+}
+
+/* Branding page */
+.brand-panel {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin-top: 40px;
+  padding: 30px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-large);
+  background: var(--panel-bg);
+}
+
+.brand-panel p {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+.brand-logo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 94px;
+  height: 94px;
+  border-radius: 22px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 50px;
+  font-weight: 900;
+  box-shadow: var(--accent-glow);
+}
+
+.swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.swatch {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--panel-bg);
+}
+
+.swatch__color {
+  height: 72px;
+}
+
+.swatch__label {
+  padding: 10px 14px;
+}
+
+.swatch__label strong {
+  display: block;
+  color: var(--text);
+}
+
+.swatch__label code {
+  color: var(--text-muted);
+  font: 13px/1.5 var(--font-mono);
+}
+
+/* Reading pages (legal, branding)
+   :where() keeps these defaults at low specificity, so helper classes
+   like .eyebrow, .muted and .updated still win on these pages. */
+:where(.page) h2 {
+  margin-top: 44px;
+  font-size: 1.4rem;
+}
+
+:where(.page) h3 {
+  margin-top: 30px;
+}
+
+:where(.page) p,
+:where(.page) li {
+  color: var(--text-soft);
+}
+
+:where(.page) ul {
+  margin: 0 0 16px;
+  padding-left: 1.25em;
+}
+
+:where(.page) li + li {
+  margin-top: 8px;
+}
+
+:where(.page) strong {
+  color: var(--text);
+}
+
+/* A heading directly under its eyebrow label sits tight against it */
+.eyebrow + h1,
+.eyebrow + h2 {
+  margin-top: 0;
+}
+
+/* Headings inside the brand panel don't need reading-page spacing */
+.brand-panel h2 {
+  margin-top: 0;
+}
+
+/* A second policy block on the same page (e.g. The Colosseum) */
+.policy-section {
+  margin-top: 64px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+
+/* 10. Site footer ---------------------------------------------------------- */
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  background: rgb(6 17 14 / 0.6);
+}
+
+.site-footer__inner {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 24px var(--gutter) 40px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 24px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+.footer-links a {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.footer-links a:hover {
+  color: var(--accent);
+}
+
+
+/* 11. Responsive + motion preferences -------------------------------------- */
+
+@media (max-width: 650px) {
+  /* The nav wraps on phones, so let the header scroll away instead of sticking */
+  .site-header {
+    position: static;
+  }
+
+  [id] {
+    scroll-margin-top: 16px;
+  }
+
+  .brand-panel {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .button-row .button {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+
+  .card:hover,
+  .card:focus-within,
+  .button:hover {
+    transform: none;
+  }
+}

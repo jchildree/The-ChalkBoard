@@ -43,11 +43,32 @@ func (s *Server) handleDeleteAccount(w http.ResponseWriter, r *http.Request) {
 func writePage(w http.ResponseWriter, status int, title, body string) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
+	// Own policy so the shared stylesheet loads; the proxy only adds its lock-down default when none is set.
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 	w.WriteHeader(status)
-	fmt.Fprintf(w, "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\">"+
-		"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>%[1]s</title></head>\n"+
-		"<body>\n<h1>%[1]s</h1>\n%s\n</body>\n</html>\n", title, body)
+	fmt.Fprintf(w, pageShell, title, body)
 }
+
+const pageShell = `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>%[1]s</title><link rel="stylesheet" href="/site.css"></head>
+<body>
+<header class="site-header"><div class="site-header__inner">
+<a class="brand" href="/"><span class="brand-mark">C</span>The Chalkboard</a>
+<nav class="site-nav"><a href="/app/">Web app</a><a href="/guide">Guide</a><a href="/privacy">Privacy</a></nav>
+</div></header>
+<main class="page">
+<h1>%[1]s</h1>
+%[2]s
+</main>
+<footer class="site-footer"><div class="site-footer__inner">
+<p>Greenside Gaming</p>
+<div class="footer-links"><a href="/guide">User guide</a><a href="/privacy">Privacy</a><a href="/delete-account">Delete account</a></div>
+</div></footer>
+</body>
+</html>
+`
 
 const deleteAccountTitle = "Delete your Chalkboard account"
 
