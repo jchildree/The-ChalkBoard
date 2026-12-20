@@ -4,7 +4,7 @@ import { currentPath, resolve } from './router.js';
 import { renderAuth } from './auth.js';
 
 const root = document.getElementById('app');
-const ADULT_TABS = [['/home', 'Home'], ['/calendar', 'Calendar'], ['/cookbook', 'Cookbook'], ['/shopping', 'Shopping'], ['/family', 'Family']];
+const ADULT_TABS = [['/home', 'Home'], ['/calendar', 'Calendar'], ['/cookbook', 'Cookbook'], ['/shopping', 'Shopping'], ['/family', 'More']];
 // Kids only get what the server allows them (calendar and tasks); the rest is adult-only.
 const KID_TABS = [...ADULT_TABS.slice(0, 2), ['/requests', 'Requests']];
 let role = null;
