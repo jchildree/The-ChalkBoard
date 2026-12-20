@@ -22,6 +22,12 @@ export async function render(el) {
 
   el.append(h('h1', null, 'Hi ' + (me.display_name || 'there')));
 
+  // Adults: nudge when family requests are waiting.
+  if (me.role !== 'kid') {
+    const pending = (await sync('/requests/sync', 'requests').catch(() => [])).filter((r) => !r.deleted && r.status === 'pending').length;
+    if (pending) el.append(h('p', null, h('a', { class: 'btn', href: '#/requests' }, pending + ' request' + (pending > 1 ? 's' : '') + ' waiting')));
+  }
+
   const tonight = h('div', { class: 'card' }, h('strong', null, 'Tonight'), h('div', { class: 'muted' }, 'Loading...'));
   el.append(tonight);
   if (me.role === 'kid') tonight.remove();

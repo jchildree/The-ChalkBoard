@@ -4,9 +4,9 @@ import { currentPath, resolve } from './router.js';
 import { renderAuth } from './auth.js';
 
 const root = document.getElementById('app');
-const ADULT_TABS = [['/home', 'Home'], ['/calendar', 'Calendar'], ['/cookbook', 'Cookbook'], ['/shopping', 'Shopping']];
+const ADULT_TABS = [['/home', 'Home'], ['/calendar', 'Calendar'], ['/cookbook', 'Cookbook'], ['/shopping', 'Shopping'], ['/family', 'Family']];
 // Kids only get what the server allows them (calendar and tasks); the rest is adult-only.
-const KID_TABS = ADULT_TABS.slice(0, 2);
+const KID_TABS = [...ADULT_TABS.slice(0, 2), ['/requests', 'Requests']];
 let role = null;
 
 async function logout() {
@@ -26,7 +26,7 @@ async function show() {
     try { role = (await api('/me')).role; } catch { return; } // a 401 already redirected to login
   }
   const TABS = role === 'kid' ? KID_TABS : ADULT_TABS;
-  // /mealplan and /lists are not tabs: they are reached from Cookbook and as an alias of Shopping.
+  // /mealplan, /lists and (for adults) /requests are not tabs: reached from Cookbook, Shopping alias, Family.
   if (role === 'kid' && !KID_TABS.some(([p]) => p === path)) { location.hash = '#/home'; return; }
 
   const main = h('main', null, 'Loading...');

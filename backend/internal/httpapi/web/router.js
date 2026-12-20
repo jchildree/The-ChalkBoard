@@ -9,6 +9,8 @@ export const routes = {
   '/mealplan': './js/mealplan.js',
   '/shopping': './js/shopping.js',
   '/lists': './js/lists.js',
+  '/requests': './js/requests.js',
+  '/family': './js/family.js',
 };
 const PUBLIC = ['/login', '/signup', '/join'];
 

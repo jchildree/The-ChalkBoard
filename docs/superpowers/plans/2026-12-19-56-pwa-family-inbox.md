@@ -1,8 +1,8 @@
 # Plan 56: PWA family, inbox and kid requests
 
-**Status:** not-started
+**Status:** built, API calls checked, UI not browser-tested
 **Depends on:** Plans 50-53 deployed
-**Owns:** web/js/family.js, inbox.js
+**Owns:** web/js/family.js, requests.js
 
 ## Scope
 
