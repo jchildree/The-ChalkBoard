@@ -18,7 +18,7 @@ func TestLandingPage(t *testing.T) {
 
 	rec = httptest.NewRecorder()
 	(&Server{}).handleLandingPage(rec, httptest.NewRequest(http.MethodGet, "/", nil))
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), playURL) {
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), playURL) || !strings.Contains(rec.Body.String(), `href="/app/"`) {
 		t.Fatalf("desktop: got %d", rec.Code)
 	}
 }
