@@ -8,7 +8,7 @@ export async function render(el) {
   const recipes = (await sync('/recipes/sync', 'recipes')).filter((r) => !r.deleted);
   const id = hashParam('id');
   const r = id && recipes.find((x) => x.id === id);
-  if (r && hashParam('cook')) return cook(el, r, Number(hashParam('s')) || 0);
+  if (r && hashParam('cook') && stepsFor(r, 1).length) return cook(el, r, Number(hashParam('s')) || 0);
   if (r) return detail(el, r);
   list(el, recipes);
 }
