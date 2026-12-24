@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 700 420">
+  <!--
+    The Greenside mech, drawn once and shown two ways.
+      mech-kit-lime.svg         parts on their runner, hanging from the page header
+      mech-kit-lime.svg#built   the finished build, holding its flag
+    Every part is centred on 0,0 and defined once in <defs>.
+  -->
+  <style>
+    .part { fill: #b8f26a }
+    .cut  { fill: #102a24 }
+    .seam { fill: none; stroke: #102a24; stroke-width: 3 }
+    .rail { fill: none; stroke: #b8f26a; stroke-width: 12; stroke-linejoin: round }
+    #built { display: none }
+    #built:target { display: inline }
+    #built:target ~ #runner { display: none }
+    .gate { fill: none; stroke: #b8f26a; stroke-width: 7 }
+  </style>
+  <defs>
+    <g id="head">
+      <path class="part" d="M-4-36v-16c-24 2-34-10-36-28c22-2 34 6 38 18c4-16 18-26 42-24c0 22-14 34-34 34v16h26l16 16v30l-18 20h-60l-18-20v-30l16-16z"/>
+      <path class="part" d="M-60-14h10v28h-10zM50-14h10v28h-10z"/>
+      <path class="cut" d="M-36-16h72v18l-9 9h-54l-9-9z"/>
+      <path class="part" d="M-20-12h9v17h-9zM11-12h9v17h-9z"/>
+      <path class="seam" d="M-16 21h32"/>
+    </g>
+    <g id="chest">
+      <path class="part" d="M-54-48h108l16 16v26l-26 54h-88l-26-54v-26z"/>
+      <circle class="cut" cy="-8" r="19"/>
+      <path class="part" d="M-3-20h16v7h-10v10h5v-4h7v11h-19v-24z"/>
+      <path class="seam" d="M-62-22h26M-60-13h22M62-22h-26M60-13h-22M-28 30h56"/>
+    </g>
+    <g id="hips">
+      <path class="part" d="M-40-18h80l8 14l-22 24h-52l-22-24z"/>
+      <path class="seam" d="M-12-18l12 24l12-24"/>
+    </g>
+    <g id="shoulder">
+      <path class="part" d="M-26-14l14-16h30l10 12v36l-16 12h-24l-14-14z"/>
+      <path class="seam" d="M-14 8h28"/>
+    </g>
+    <g id="forearm">
+      <path class="part" d="M-13-36h26l6 14v34l-8 8h-22l-8-8v-34z"/>
+      <path class="part" d="M-14 24h28v20l-6 6h-16l-6-6z"/>
+      <path class="seam" d="M-19-6h38M-4 36v14M5 36v14"/>
+    </g>
+    <g id="thigh">
+      <path class="part" d="M-17-26h34l4 10l-6 36h-30l-6-36z"/>
+    </g>
+    <g id="shin">
+      <path class="part" d="M-16-44h32l12 18l-4 46h-48l-4-46z"/>
+      <path class="part" d="M-26 24h52l14 14v10h-80v-10z"/>
+      <path class="seam" d="M-12-28l12 12l12-12M-20 6h40"/>
+    </g>
+    <g id="flag">
+      <path class="part" d="M-4-175h8v350h-8z"/>
+      <path class="part" d="M4-175l50 24l-50 26z"/>
+    </g>
+    <g id="booster">
+      <path class="part" d="M-46-40h32l8 14h12l8-14h32v52l-12 12h-20l-8-14h-12l-8 14h-20l-12-12z"/>
+      <path class="part" d="M-40 28h22l8 18h-38zM18 28h22l8 18h-38z"/>
+      <path class="seam" d="M-38-20h16M22-20h16M-38-8h16M22-8h16"/>
+    </g>
+  </defs>
+
+  <!-- Finished build -->
+  <g id="built" transform="translate(325 0)">
+    <use xlink:href="#flag" x="112" y="238"/>
+    <use xlink:href="#booster" transform="translate(0 150) scale(1.25 1)"/>
+    <use xlink:href="#thigh" x="-30" y="292"/>
+    <use xlink:href="#thigh" x="30" y="292"/>
+    <use xlink:href="#shin" x="-42" y="365"/>
+    <use xlink:href="#shin" x="42" y="365"/>
+    <use xlink:href="#hips" y="256"/>
+    <use xlink:href="#forearm" x="-100" y="234"/>
+    <use xlink:href="#forearm" x="112" y="234"/>
+    <use xlink:href="#shoulder" x="-94" y="162"/>
+    <use xlink:href="#shoulder" transform="translate(94 162) scale(-1 1)"/>
+    <use xlink:href="#chest" y="182"/>
+    <use xlink:href="#head" y="92"/>
+  </g>
+
+  <g id="runner">
+  <!-- Runner frame: starts above the picture so it meets the header rail -->
+  <path class="rail" d="M22-10v414h700M22 196h700M206-10v414M396-10v414M560-10v414"/>
+
+  <!-- Gates: the short sprues that hold each part to the frame -->
+  <path class="gate" d="M22 116h40M166 116h40M206 86h32M364 86h32M396 60h44M516 60h44M396 142h26M534 142h26M560 104h44M642 24v-34
+    M22 306h28M178 306h28M206 262h46M350 262h46M301 196v66M301 262v144M396 338h32M560 300h36M688 300h20"/>
+
+  <use xlink:href="#head" x="114" y="116"/>
+  <use xlink:href="#chest" x="301" y="98"/>
+  <use xlink:href="#hips" x="478" y="60"/>
+  <g transform="translate(478 142)">
+    <use xlink:href="#shoulder" x="-32"/>
+    <use xlink:href="#shoulder" transform="translate(32 0) scale(-1 1)"/>
+  </g>
+  <path class="gate" d="M642 10v94h-20M642 104h20"/>
+  <use xlink:href="#forearm" x="614" y="104"/>
+  <use xlink:href="#forearm" x="670" y="104"/>
+  <g transform="translate(114 300) scale(.94)">
+    <use xlink:href="#shin" x="-42"/>
+    <use xlink:href="#shin" x="42"/>
+  </g>
+  <use xlink:href="#thigh" x="264" y="262"/>
+  <use xlink:href="#thigh" x="338" y="262"/>
+  <use xlink:href="#flag" transform="translate(474 304) rotate(52) scale(.52)"/>
+  <use xlink:href="#booster" x="642" y="300"/>
+  </g>
+</svg>

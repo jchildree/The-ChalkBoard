@@ -41,29 +41,43 @@ func (s *Server) handleDeleteAccount(w http.ResponseWriter, r *http.Request) {
 
 // writePage sends a plain page. body is trusted HTML written in this package.
 func writePage(w http.ResponseWriter, status int, title, body string) {
+	writeShell(w, status, "no-store", renderPage("page", title, body))
+}
+
+// Own policy so the shared stylesheet, its embedded fonts and the artwork load;
+// the proxy only adds its lock-down default when none is set.
+const pageCSP = "default-src 'none'; style-src 'self'; img-src 'self'; font-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+
+// renderPage wraps trusted HTML in the shared shell. class is a layout from site.css.
+func renderPage(class, title, body string) []byte {
+	return []byte(fmt.Sprintf(pageShell, title, body, class))
+}
+
+func writeShell(w http.ResponseWriter, status int, cache string, page []byte) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	// Own policy so the shared stylesheet loads; the proxy only adds its lock-down default when none is set.
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+	w.Header().Set("Cache-Control", cache)
+	w.Header().Set("Content-Security-Policy", pageCSP)
 	w.WriteHeader(status)
-	fmt.Fprintf(w, pageShell, title, body)
+	_, _ = w.Write(page)
 }
 
 const pageShell = `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>%[1]s</title><link rel="stylesheet" href="/site.css"></head>
+<title>%[1]s</title><meta name="theme-color" content="#06110e">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/site.css"></head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header"><div class="site-header__inner">
 <a class="brand" href="/"><span class="brand-mark">C</span>The Chalkboard</a>
 <nav class="site-nav"><a href="/app/">Web app</a><a href="/guide">Guide</a><a href="/privacy">Privacy</a></nav>
 </div></header>
-<main class="page">
+<main id="main" class="%[3]s">
 <h1>%[1]s</h1>
 %[2]s
 </main>
 <footer class="site-footer"><div class="site-footer__inner">
-<p>Greenside Gaming</p>
+<p>&copy; 2026 Greenside Gaming</p>
 <div class="footer-links"><a href="/guide">User guide</a><a href="/privacy">Privacy</a><a href="/delete-account">Delete account</a></div>
 </div></footer>
 </body>
@@ -84,7 +98,7 @@ person an admin in the app under Family members.</li>
 <p><label>Email or username<br><input name="email" autocomplete="username" required></label></p>
 <p><label>Password<br><input name="password" type="password" autocomplete="current-password" required></label></p>
 <p><label><input name="confirm" type="checkbox" value="yes" required> I understand this cannot be undone</label></p>
-<p><button type="submit">Delete my account</button></p>
+<p><button class="button" type="submit">Delete my account</button></p>
 </form>
 <p><a href="/privacy">Privacy policy</a></p>`
 
