@@ -159,6 +159,8 @@ func (s *Server) Router() http.Handler {
 	r.Get("/readyz", s.handleReady)
 	r.Get("/", s.handleLandingPage)
 	r.Get("/site.css", s.handleSiteCSS)
+	r.Get("/mech-kit-lime.svg", serveSVG(mechSVG))
+	r.Get("/favicon.svg", serveSVG(faviconSVG))
 	r.Get("/app", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/app/", http.StatusMovedPermanently)
 	})

@@ -20,5 +20,5 @@ func (s *Server) handleLandingPage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, playURL, http.StatusFound)
 		return
 	}
-	writePage(w, http.StatusOK, "The Chalkboard", landingBody)
+	writeShell(w, http.StatusOK, "no-store", renderPage("hero", "The Chalkboard", landingBody))
 }

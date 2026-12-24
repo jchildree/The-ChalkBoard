@@ -26,14 +26,14 @@ func TestLandingPage(t *testing.T) {
 func TestSiteStyles(t *testing.T) {
 	rec := httptest.NewRecorder()
 	(&Server{}).handleSiteCSS(rec, httptest.NewRequest(http.MethodGet, "/site.css", nil))
-	if rec.Code != http.StatusOK || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/css") || !strings.Contains(rec.Body.String(), "--lime-400") {
+	if rec.Code != http.StatusOK || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/css") || !strings.Contains(rec.Body.String(), "--plastic") {
 		t.Fatalf("site.css: got %d %q", rec.Code, rec.Header().Get("Content-Type"))
 	}
 
 	rec = httptest.NewRecorder()
 	writePage(rec, http.StatusOK, "T", "<p>x</p>")
 	csp := rec.Header().Get("Content-Security-Policy")
-	if !strings.Contains(rec.Body.String(), `href="/site.css"`) || !strings.Contains(csp, "style-src 'self'") {
+	if !strings.Contains(rec.Body.String(), `href="/site.css"`) || !strings.Contains(csp, "style-src 'self'") || !strings.Contains(csp, "font-src data:") {
 		t.Fatalf("page must link the stylesheet and allow it: csp=%q", csp)
 	}
 	// No inline styles or scripts: the policy does not allow them.
