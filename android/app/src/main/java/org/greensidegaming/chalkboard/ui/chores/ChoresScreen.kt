@@ -1,5 +1,6 @@
 package org.greensidegaming.chalkboard.ui.chores
 
+import org.greensidegaming.chalkboard.ui.components.ChalkTopBar
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -69,8 +70,7 @@ fun ChoresScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ChalkChipButton(text = "Back", onClick = onBack, icon = Icons.AutoMirrored.Filled.ArrowBack)
-        Text(text = "Chores", style = MaterialTheme.typography.headlineMedium, color = ChalkInk)
+        ChalkTopBar(title = "Chores", onBack = onBack)
         if (viewer.isParent) {
             ChalkChipButton(text = "Add chore", onClick = { adding = true }, icon = Icons.Outlined.Add, modifier = Modifier.fillMaxWidth(), large = true)
         }

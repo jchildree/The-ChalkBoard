@@ -1,19 +1,10 @@
 package org.greensidegaming.chalkboard.ui.theme
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -131,112 +122,4 @@ internal fun PremiumTheme.typography(base: Typography): Typography {
         titleLarge = base.titleLarge.heading(),
         titleMedium = base.titleMedium.heading(),
     )
-}
-
-/** The page behind every screen: the theme's gradient, plus its artwork on a Plus theme. */
-fun Modifier.chalkBackdrop(): Modifier {
-    val theme = Appearance.premium
-    val painted = background(ChalkBackdropBrush)
-    return if (theme == null) painted else painted.drawBehind { drawMotif(theme) }
-}
-
-// Fixed grid with a repeating offset, so the art stays put between frames.
-private fun DrawScope.drawMotif(theme: PremiumTheme) {
-    val cell = 96.dp.toPx()
-    val unit = 14.dp.toPx()
-    val line = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
-    var row = 0
-    var y = cell / 3
-    while (y < size.height) {
-        var column = 0
-        var x = cell / 3 + if (row % 2 == 0) 0f else cell / 2
-        while (x < size.width) {
-            val at = Offset(x, y)
-            val kind = (row * 2 + column) % 3
-            when (theme.motif) {
-                Motif.CIRCUIT -> circuit(at, unit, kind, theme.motifColor, line)
-                Motif.HEARTS_AND_CATS -> when (kind) {
-                    0 -> cat(at, unit, theme.motifColor, line)
-                    1 -> heart(at, unit, theme.motifColor, null)
-                    else -> heart(at, unit * 0.6f, theme.motifColor, line)
-                }
-                Motif.CHALK_DOODLES -> when (kind) {
-                    0 -> star(at, unit, theme.motifColor, line)
-                    1 -> swirl(at, unit, theme.motifColor, line)
-                    else -> cross(at, unit * 0.6f, theme.motifColor, line)
-                }
-            }
-            x += cell
-            column++
-        }
-        y += cell * 0.75f
-        row++
-    }
-}
-
-private fun DrawScope.circuit(at: Offset, u: Float, kind: Int, color: Color, line: Stroke) {
-    val turn = if (kind == 1) -u else u
-    val corner = Offset(at.x + u * 1.5f, at.y)
-    val end = Offset(corner.x + u, corner.y + turn)
-    drawLine(color, at, corner, line.width)
-    drawLine(color, corner, end, line.width)
-    drawCircle(color, u * 0.18f, at)
-    drawCircle(color, u * 0.28f, end, style = line)
-}
-
-private fun DrawScope.heart(at: Offset, u: Float, color: Color, line: Stroke?) {
-    val path = Path().apply {
-        moveTo(at.x, at.y + u)
-        cubicTo(at.x - u * 1.6f, at.y - u * 0.1f, at.x - u * 0.6f, at.y - u * 1.3f, at.x, at.y - u * 0.35f)
-        cubicTo(at.x + u * 0.6f, at.y - u * 1.3f, at.x + u * 1.6f, at.y - u * 0.1f, at.x, at.y + u)
-        close()
-    }
-    if (line == null) drawPath(path, color) else drawPath(path, color, style = line)
-}
-
-private fun DrawScope.cat(at: Offset, u: Float, color: Color, line: Stroke) {
-    drawCircle(color, u, at, style = line)
-    for (side in listOf(-1f, 1f)) {
-        val ear = Path().apply {
-            moveTo(at.x + side * u * 0.95f, at.y - u * 0.3f)
-            lineTo(at.x + side * u * 0.85f, at.y - u * 1.35f)
-            lineTo(at.x + side * u * 0.25f, at.y - u * 0.95f)
-        }
-        drawPath(ear, color, style = line)
-        drawCircle(color, u * 0.12f, Offset(at.x + side * u * 0.35f, at.y - u * 0.15f))
-        for (tilt in listOf(0f, 0.35f)) {
-            drawLine(
-                color,
-                Offset(at.x + side * u * 0.45f, at.y + u * (0.25f + tilt * 0.4f)),
-                Offset(at.x + side * u * 1.4f, at.y + u * (0.05f + tilt)),
-                line.width,
-            )
-        }
-    }
-    drawCircle(color, u * 0.1f, Offset(at.x, at.y + u * 0.2f))
-}
-
-private fun DrawScope.star(at: Offset, u: Float, color: Color, line: Stroke) {
-    val path = Path().apply {
-        moveTo(at.x, at.y - u)
-        lineTo(at.x + u * 0.6f, at.y + u * 0.8f)
-        lineTo(at.x - u * 0.95f, at.y - u * 0.3f)
-        lineTo(at.x + u * 0.95f, at.y - u * 0.3f)
-        lineTo(at.x - u * 0.6f, at.y + u * 0.8f)
-        close()
-    }
-    drawPath(path, color, style = line)
-}
-
-private fun DrawScope.swirl(at: Offset, u: Float, color: Color, line: Stroke) {
-    for (i in 1..3) {
-        val r = u * i / 3f
-        val bounds = Rect(at, r)
-        drawArc(color, i * 140f, 250f, false, bounds.topLeft, bounds.size, style = line)
-    }
-}
-
-private fun DrawScope.cross(at: Offset, u: Float, color: Color, line: Stroke) {
-    drawLine(color, Offset(at.x - u, at.y - u), Offset(at.x + u, at.y + u), line.width)
-    drawLine(color, Offset(at.x - u, at.y + u), Offset(at.x + u, at.y - u), line.width)
 }

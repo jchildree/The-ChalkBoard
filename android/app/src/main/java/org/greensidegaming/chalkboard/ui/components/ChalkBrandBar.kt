@@ -35,6 +35,7 @@ fun ChalkBrandBar(
     onOpenChalky: () -> Unit,
     moreButton: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    chalkyModifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier
@@ -53,7 +54,7 @@ fun ChalkBrandBar(
             modifier = Modifier.weight(1f),
         )
         Box(
-            modifier = Modifier
+            modifier = chalkyModifier
                 .size(MinTapTarget)
                 .clip(CircleShape)
                 .border(BorderStroke(2.dp, ChalkOnMetal), CircleShape)

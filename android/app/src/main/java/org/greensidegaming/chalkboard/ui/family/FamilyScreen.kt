@@ -1,5 +1,6 @@
 package org.greensidegaming.chalkboard.ui.family
 
+import org.greensidegaming.chalkboard.ui.components.ChalkTopBar
 import org.greensidegaming.chalkboard.ChalkboardApp
 import androidx.compose.material3.OutlinedTextField
 import org.greensidegaming.chalkboard.BuildConfig
@@ -71,8 +72,7 @@ fun FamilyScreen(
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        ChalkChipButton(text = "Back", onClick = onBack, icon = Icons.AutoMirrored.Filled.ArrowBack)
-        Text(text = "Family members", style = MaterialTheme.typography.headlineMedium, color = ChalkInk)
+        ChalkTopBar(title = "Family members", onBack = onBack)
 
         state.message?.let {
             Text(text = it, style = MaterialTheme.typography.bodyMedium, color = ChalkPurpleText)

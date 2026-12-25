@@ -1,5 +1,8 @@
 package org.greensidegaming.chalkboard.ui.components
 
+import org.greensidegaming.chalkboard.ui.theme.ChalkboardTypography
+import org.greensidegaming.chalkboard.ui.theme.ChalkError
+import org.greensidegaming.chalkboard.ui.theme.CaveatFamily
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.FlowRow
@@ -115,14 +118,22 @@ fun ChalkChipButton(
     selected: Boolean = false,
     compact: Boolean = false,
     large: Boolean = false,
+    danger: Boolean = false,
 ) {
-    val content = if (onDark) Color.White else if (selected) ChalkOnPurple else ChalkPurple
+    val accent = if (danger) ChalkError else ChalkPurple
+    val content = if (onDark) Color.White else if (selected) ChalkOnPurple else accent
+    // Cursive headings are fine; cursive button labels are hard to read at this size.
+    val largeStyle = if (Appearance.premium?.headingFont == CaveatFamily) {
+        ChalkboardTypography.titleMedium
+    } else {
+        MaterialTheme.typography.titleMedium
+    }
     Surface(
         onClick = onClick,
         enabled = enabled,
         shape = RoundedCornerShape(22.dp),
         color = if (selected) ChalkPurple else if (onDark) Color.White.copy(alpha = 0.16f) else ChalkSurface,
-        border = BorderStroke(1.5.dp, if (onDark) Color.White else ChalkPurple),
+        border = BorderStroke(1.5.dp, if (onDark) Color.White else accent),
         shadowElevation = if (onDark) 0.dp else 2.dp,
         modifier = modifier.heightIn(min = if (large) 56.dp else MinTapTarget),
     ) {
@@ -134,7 +145,7 @@ fun ChalkChipButton(
             if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(if (compact) 16.dp else 18.dp))
             Text(
                 text = text,
-                style = (if (large) MaterialTheme.typography.titleMedium else if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge).copy(fontWeight = FontWeight.ExtraBold),
+                style = (if (large) largeStyle else if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge).copy(fontWeight = FontWeight.ExtraBold),
                 color = content,
                 textAlign = TextAlign.Center,
             )

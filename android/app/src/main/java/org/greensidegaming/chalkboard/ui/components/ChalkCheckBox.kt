@@ -21,7 +21,7 @@ import org.greensidegaming.chalkboard.ui.theme.ChalkPurple
 import org.greensidegaming.chalkboard.ui.theme.ChalkPurpleWash
 import org.greensidegaming.chalkboard.ui.theme.ChalkOnPurple
 
-/** Done marker: a soft rounded box that fills with a chunky round-capped white X when checked. */
+/** Done marker: a soft rounded box that fills with a chunky round-capped tick when checked. */
 @Composable
 fun ChalkCheckBox(
     checked: Boolean,
@@ -41,8 +41,9 @@ fun ChalkCheckBox(
         if (checked) {
             Canvas(modifier = Modifier.size(12.dp)) {
                 val w = 3.dp.toPx()
-                drawLine(ChalkOnPurple, Offset(0f, 0f), Offset(size.width, size.height), w, StrokeCap.Round)
-                drawLine(ChalkOnPurple, Offset(size.width, 0f), Offset(0f, size.height), w, StrokeCap.Round)
+                val knee = Offset(size.width * 0.36f, size.height * 0.86f)
+                drawLine(ChalkOnPurple, Offset(0f, size.height * 0.52f), knee, w, StrokeCap.Round)
+                drawLine(ChalkOnPurple, knee, Offset(size.width, size.height * 0.14f), w, StrokeCap.Round)
             }
         }
     }

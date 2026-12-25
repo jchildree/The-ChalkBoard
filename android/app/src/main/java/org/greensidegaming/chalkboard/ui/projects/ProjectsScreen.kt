@@ -1,5 +1,7 @@
 package org.greensidegaming.chalkboard.ui.projects
 
+import org.greensidegaming.chalkboard.ui.theme.ChalkError
+import org.greensidegaming.chalkboard.ui.components.PrimaryButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -84,22 +86,10 @@ fun ProjectsScreen(
             onLogout = onLogout,
         )
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = MinTapTarget)
-                .clip(RoundedCornerShape(22.dp))
-                .background(ChalkPurpleMid)
-                .clickable { showNewForm = !showNewForm }
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = if (showNewForm) "Cancel" else "Create Project / Vacation",
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = Color.White,
-            )
-        }
+        PrimaryButton(
+            text = if (showNewForm) "Cancel" else "Create Project / Vacation",
+            onClick = { showNewForm = !showNewForm },
+        )
         if (showNewForm) {
             NewProjectForm(onCreate = { name, kind, start, end, budget ->
                 viewModel.addProject(name, kind, start, end, budget)
@@ -183,7 +173,7 @@ fun ProjectsScreen(
             if (project.status != ProjectsViewModel.STATUS_ARCHIVED) {
                 ChalkChipButton(text = "Archive", onClick = { viewModel.setStatus(project, ProjectsViewModel.STATUS_ARCHIVED) }, modifier = Modifier.weight(1f), large = true)
             }
-            ChalkChipButton(text = "Delete", onClick = { confirmDelete = true }, modifier = Modifier.weight(1f), large = true)
+            ChalkChipButton(text = "Delete", onClick = { confirmDelete = true }, modifier = Modifier.weight(1f), large = true, danger = true)
         }
         if (confirmDelete) {
             AlertDialog(
@@ -194,7 +184,7 @@ fun ProjectsScreen(
                     TextButton(onClick = {
                         confirmDelete = false
                         viewModel.deleteProject(project)
-                    }) { Text("Delete") }
+                    }) { Text("Delete", color = ChalkError) }
                 },
                 dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
             )

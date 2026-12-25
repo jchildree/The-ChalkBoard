@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
-import org.greensidegaming.chalkboard.ui.theme.chalkBackdrop
+import org.greensidegaming.chalkboard.ui.theme.ChalkBackdrop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,7 +22,7 @@ fun AuthNavHost(
     val navController = rememberNavController()
     val state by viewModel.uiState.collectAsState()
 
-    Box(modifier = Modifier.fillMaxSize().chalkBackdrop()) {
+    ChalkBackdrop(modifier = Modifier.fillMaxSize()) {
     NavHost(navController = navController, startDestination = startDestination) {
         composable("login") {
             LoginScreen(
