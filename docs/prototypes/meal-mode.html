@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meal Mode tournament</title>
+<meta name="claude:search" content="Eight clickable mockups of a multi-recipe cooking mode, compared head to head in a bracket. Switch between phone and tablet size, run timers, pick winners and copy the result. A purple kitchen app prototype.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Caveat:wght@700&display=swap">
+<style>
+:root{--p:#5b3a9b;--wash:#eee6fa;--bg:#faf7ff;--ink:#2a2238;--line:#d9cfe8;--hot:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 Nunito,system-ui,sans-serif;background:#e7e1f2;color:var(--ink);padding:12px}
+h1,h2,h3{font-family:Caveat,cursive;color:var(--p);margin:0}
+button{font:inherit;font-weight:700;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:22px;background:#fff;color:var(--p);cursor:pointer}
+button.on,button.go{background:var(--p);border-color:var(--p);color:#fff}
+button:disabled{opacity:.45}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:0 auto 10px;max-width:940px}
+#frame{margin:0 auto;width:390px;max-width:100%;height:720px;background:var(--bg);border:8px solid var(--ink);border-radius:30px;overflow:hidden;display:flex;flex-direction:column;position:relative;container-type:inline-size}
+#frame.tablet{width:940px;height:640px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 10px}
+.head h2{font-size:26px}
+.timers{display:flex;gap:6px;overflow-x:auto;padding:0 10px 6px;flex:none}
+.timers button{white-space:nowrap;background:var(--ink);color:#fff;border-color:var(--ink)}
+.timers button.done{background:var(--hot);border-color:var(--hot)}
+#body{flex:1;overflow:auto;padding:0 10px 10px;min-height:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.step{font-size:20px;line-height:1.4;margin:8px 0}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.muted{color:#6d6385;font-size:13px}
+.wait{color:var(--hot);font-weight:800}
+.cols{display:grid;gap:10px;grid-template-columns:1fr}
+@container (min-width:700px){.cols{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:2fr 1fr}.step{font-size:23px}}
+.tabs{display:flex;gap:3px;align-items:flex-end}
+.tabs button{flex:1;border-radius:14px 14px 0 0;font-size:13px;padding:4px 6px;background:var(--wash)}
+.tabs button.on{background:#fff;color:var(--p);border-color:var(--line);border-bottom-color:#fff;min-height:54px}
+.folder{border-radius:0 0 14px 14px;margin-top:-1px}
+.deck{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory}
+.deck>div{flex:0 0 88%;min-width:0;scroll-snap-align:center}
+@container (min-width:700px){.deck>div{flex-basis:45%}}
+.tickets{display:flex;gap:8px;overflow-x:auto;padding:10px 2px;border-top:5px solid var(--ink);margin-bottom:10px}
+.tickets button{border-radius:2px 2px 10px 10px;min-width:104px;font-size:13px;background:#fff8dc;transform:rotate(-1deg)}
+.tickets button.on{background:var(--p);transform:none}
+.burners{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:6px 0 12px}
+.burners button{width:104px;height:104px;border-radius:50%;border:0;padding:8px;background:conic-gradient(var(--p) calc(var(--pc)*1%),var(--line) 0)}
+.burners span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:#fff;font-size:12px;line-height:1.2}
+.burners button.on span{background:var(--wash)}
+.dock{flex:none;border-top:1px solid var(--line);background:#fff}
+.dock button{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;display:flex;justify-content:space-between}
+.sheet{position:absolute;inset:auto 0 0 0;max-height:75%;overflow:auto;background:#fff;border-top:3px solid var(--p);border-radius:18px 18px 0 0;padding:14px;box-shadow:0 -8px 30px #0004;z-index:2}
+label{display:flex;gap:10px;align-items:center;min-height:44px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--p)}
+textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px}
+#judge{max-width:940px;margin:10px auto}
+</style>
+</head>
+<body>
+<div class="bar"><h1>Meal Mode tournament</h1></div>
+<div class="bar" id="match"></div>
+<div class="bar" id="controls"></div>
+<div id="frame"></div>
+<div id="judge"></div>
+<script>
+const RECIPES=[
+ {n:'Spaghetti sauce',i:['ground beef','onion','garlic','crushed tomatoes','basil'],s:[['Dice the onion and mince the garlic.',5],['Brown the beef with the onion.',8],['Add tomatoes and simmer.',20],['Season with basil and salt.',2]]},
+ {n:'Garlic bread',i:['baguette','butter','garlic','parsley'],s:[['Heat the oven to 400F.',8],['Mix butter, garlic and parsley. Spread on the split bread.',5],['Bake until golden.',10]]},
+ {n:'Caesar salad',i:['romaine','parmesan','croutons','dressing'],s:[['Wash and chop the romaine.',6],['Shave the parmesan.',3],['Toss with dressing and croutons.',2]]},
+ {n:'Brownies',i:['cocoa','butter','sugar','eggs','flour'],s:[['Melt butter and stir in cocoa and sugar.',5],['Beat in eggs, fold in flour.',5],['Bake at 350F.',25],['Cool before cutting.',15]]},
+ {n:'Roast broccoli',i:['broccoli','olive oil','lemon'],s:[['Cut florets and toss with oil.',5],['Roast until the edges char.',18],['Squeeze lemon over.',1]]}
+];
+const PLAN=[0,1,2];
+const DESIGNS=[
+ ['Folder tabs','One tab per dish, like file folders.'],
+ ['Swipe cards','Swipe sideways between dishes.'],
+ ['One timeline','Every step of every dish in one time order.'],
+ ['Split board','All dishes on screen at once.'],
+ ['Ticket rail','Diner order tickets on a rail.'],
+ ['Stove top','A burner per dish, ring shows progress.'],
+ ['Now playing','One dish large, the others docked below.'],
+ ['Kitchen coach','Tells you the single next thing to do.']
+];
+const KEY='meal-tourney';
+let T={w:[],notes:[]};
+try{T=JSON.parse(localStorage.getItem(KEY))||T}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(T))}catch(e){}};
+let S={dishes:[0,1,2],at:{},cur:0,timers:{},got:{},sheet:null,away:false,fast:true};
+let side=0,solo=null,tablet=false,deckX=0,lastDesign=-1;
+
+/* bracket: matches 0-3 quarterfinals, 4-5 semifinals, 6 final */
+function pair(m){return m<4?[m*2,m*2+1]:m===4?[T.w[0],T.w[1]]:m===5?[T.w[2],T.w[3]]:[T.w[4],T.w[5]]}
+const matchNo=()=>T.w.length;
+const roundName=m=>m<4?'Quarterfinal '+(m+1):m<6?'Semifinal '+(m-3):'Final';
+const design=()=>solo!==null?solo:matchNo()<7?pair(matchNo())[side]:T.w[6];
+
+/* shared cooking logic */
+const at=d=>S.at[d]||0;
+const done=d=>at(d)>=RECIPES[d].s.length;
+const left=d=>RECIPES[d].s.slice(at(d)).reduce((a,x)=>a+x[1],0);
+const longest=()=>Math.max(0,...S.dishes.map(left));
+const wait=d=>longest()-left(d);
+const timing=d=>done(d)?'Done':wait(d)>0?'<span class="wait">Can wait '+wait(d)+' min</span>':'Work on this now';
+const text=d=>done(d)?'All steps done.':RECIPES[d].s[at(d)][0];
+const pos=d=>done(d)?'Finished':'Step '+(at(d)+1)+' of '+RECIPES[d].s.length;
+const pct=d=>Math.round(100*at(d)/RECIPES[d].s.length);
+function cur(){if(!S.dishes.includes(S.cur))S.cur=S.dishes[0];return S.cur}
+const tkey=d=>d+'/'+at(d);
+function clock(k){const t=S.timers[k];const s=Math.max(0,Math.ceil((t.end-Date.now())/1000*(S.fast?30:1)));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+const b=(label,act,arg,cls)=>'<button class="'+(cls||'')+'" data-a="'+act+'" data-v="'+(arg??'')+'">'+label+'</button>';
+function controls(d){
+ if(done(d))return b('Start over','reset',d);
+ const k=tkey(d),m=RECIPES[d].s[at(d)][1];
+ return '<div class="row">'+b('Back','prev',d)+(S.timers[k]?b(clock(k)+' stop','stop',k):b('Timer '+m+' min','timer',d))+b('Done, next','next',d,'go')+'</div>';
+}
+const card=(d,extra)=>'<div class="card '+(extra||'')+'"><div class="row"><h3>'+RECIPES[d].n+'</h3><span class="muted">'+pos(d)+'</span></div><div class="muted">'+timing(d)+'</div><div class="step">'+text(d)+'</div>'+controls(d)+'</div>';
+function schedule(){
+ const out=[];
+ S.dishes.forEach(d=>{let t=wait(d);RECIPES[d].s.forEach((x,i)=>{if(i>=at(d)){out.push({d,i,t,text:x[0]});t+=x[1]}})});
+ return out.sort((a,b)=>a.t-b.t||left(b.d)-left(a.d));
+}
+
+const checklist=d=>'<div class="card"><div class="row"><h3>'+RECIPES[d].n+'</h3><span class="muted">'+at(d)+' of '+RECIPES[d].s.length+' done</span></div>'+RECIPES[d].s.map((x,i)=>'<label style="'+(i<at(d)?'text-decoration:line-through;opacity:.55':i===at(d)?'font-weight:800':'')+'"><input type="checkbox" data-s="'+d+':'+i+'"'+(i<at(d)?' checked':'')+'>'+x[0]+'</label>').join('')+'</div>';
+
+/* the eight contestants: each returns [body, dock] */
+const VIEWS=[
+ ()=>{const c=cur();return ['<div class="tabs">'+S.dishes.map(d=>b(RECIPES[d].n,'pick',d,d===c?'on':'')).join('')+'</div>'+card(c,'folder')]},
+ ()=>['<div class="deck">'+S.dishes.map(d=>'<div>'+card(d)+'</div>').join('')+'</div><p class="muted" style="text-align:center">Swipe sideways</p>'],
+ ()=>{const q=schedule();return [q.length?q.map((x,n)=>'<div class="card"><div class="row"><b>'+(x.t?'In '+x.t+' min':'Now')+'</b><span class="muted">'+RECIPES[x.d].n+'</span></div><div class="'+(n?'':'step')+'">'+x.text+'</div>'+(x.i===at(x.d)?controls(x.d):'')+'</div>').join(''):'<div class="card">Everything is ready.</div>']},
+ ()=>['<div class="cols">'+S.dishes.map(d=>card(d)).join('')+'</div>'],
+ ()=>{const c=cur();return ['<div class="tickets">'+S.dishes.map(d=>b(RECIPES[d].n+'<br>'+(done(d)?'UP!':left(d)+' min'),'pick',d,d===c?'on':'')).join('')+'</div><div class="cols two">'+card(c)+'<div class="card"><h3>Ticket</h3>'+RECIPES[c].s.map((x,i)=>'<div style="'+(i<at(c)?'text-decoration:line-through;opacity:.5':i===at(c)?'font-weight:800':'')+'">'+x[0]+'</div>').join('')+'</div></div>']},
+ ()=>{const c=cur();return ['<div class="burners">'+S.dishes.map(d=>'<button style="--pc:'+pct(d)+'" class="'+(d===c?'on':'')+'" data-a="pick" data-v="'+d+'"><span>'+RECIPES[d].n+'<br>'+(S.timers[tkey(d)]?clock(tkey(d)):done(d)?'Done':left(d)+' min')+'</span></button>').join('')+'</div>'+card(c)]},
+ ()=>{const c=cur();return [card(c),S.dishes.filter(d=>d!==c).map(d=>b('<span>'+RECIPES[d].n+' - '+pos(d)+'</span><span>'+(S.timers[tkey(d)]?clock(tkey(d)):timing(d))+'</span>','pick',d)).join('')]},
+ ()=>{const q=schedule().filter(x=>x.i===at(x.d));const f=q.find(x=>!S.timers[tkey(x.d)])||q[0];
+  const lists='<h3>Steps by recipe</h3><div class="cols">'+S.dishes.map(checklist).join('')+'</div>';
+  if(!f)return ['<div class="card">Dinner is ready.</div>'+lists];
+  return ['<div class="card" style="text-align:center"><div class="muted">Next thing to do</div><h2>'+RECIPES[f.d].n+'</h2><div class="step" style="font-size:28px">'+f.text+'</div>'+controls(f.d)+'</div><h3>Meanwhile</h3>'+q.filter(x=>x!==f).map(x=>'<div class="card row"><span><b>'+RECIPES[x.d].n+'</b><br><span class="muted">'+x.text+'</span></span>'+(S.timers[tkey(x.d)]?b(clock(tkey(x.d)),'stop',tkey(x.d)):b('Do this','timer',x.d))+'</div>').join('')+lists]}
+];
+
+function sheet(){
+ if(S.sheet==='food')return '<div class="sheet"><div class="row"><h2>All ingredients</h2>'+b('Close','sheet','')+'</div>'+S.dishes.map(d=>'<h3>'+RECIPES[d].n+'</h3>'+RECIPES[d].i.map(x=>'<label><input type="checkbox" data-g="'+d+':'+x+'"'+(S.got[d+':'+x]?' checked':'')+'>'+x+'</label>').join('')).join('')+'</div>';
+ if(S.sheet==='add')return '<div class="sheet"><div class="row"><h2>Add dishes</h2>'+b('Close','sheet','')+'</div>'+b("Load today's meal plan",'plan','','go')+RECIPES.map((r,d)=>'<label><input type="checkbox" data-d="'+d+'"'+(S.dishes.includes(d)?' checked':'')+'>'+r.n+'</label>').join('')+'</div>';
+ return '';
+}
+function frame(){
+ const f=document.getElementById('frame'),i=design();
+ const old=f.querySelector('.deck');if(old&&lastDesign===1)deckX=old.scrollLeft;
+ const y=f.querySelector('#body'),top=y&&lastDesign===i?y.scrollTop:0;
+ const sh=f.querySelector('.sheet'),shTop=sh?sh.scrollTop:0;
+ lastDesign=i;f.className=tablet?'tablet':'';
+ if(S.away){f.innerHTML='<div class="head"><h2>Cookbook</h2></div><div id="body">'+(S.dishes.length?'<div class="card row" style="background:var(--wash)"><b>Cooking '+S.dishes.length+' dishes</b>'+b('Back to cooking','back','','go')+'</div>':'')+RECIPES.map((r,d)=>'<div class="card row"><b>'+r.n+'</b>'+(S.dishes.includes(d)?'<span class="muted">In the session</span>':b('Cook this too','also',d))+'</div>').join('')+'</div>';return}
+ const v=S.dishes.length?VIEWS[i]():['<div class="card">No dishes yet. Tap Add.</div>'];
+ const live=Object.keys(S.timers).map(k=>{const [d]=k.split('/').map(Number),over=clock(k)==='0:00';return b(RECIPES[d].n+' '+(over?'DONE':clock(k)),'jump',d,over?'done':'')}).join('');
+ f.innerHTML='<div class="head">'+b('Leave','leave')+'<h2>'+DESIGNS[i][0]+'</h2><span>'+b('List','sheet','food')+' '+b('Add','sheet','add')+'</span></div>'+
+  '<div class="muted" style="padding:0 12px 6px">All ready in about '+longest()+' min</div>'+(live?'<div class="timers">'+live+'</div>':'')+
+  '<div id="body">'+v[0]+'</div>'+(v[1]?'<div class="dock">'+v[1]+'</div>':'')+sheet();
+ f.querySelector('#body').scrollTop=top;
+ const nd=f.querySelector('.deck');if(nd)nd.scrollLeft=deckX;
+ const ns=f.querySelector('.sheet');if(ns)ns.scrollTop=shTop;
+}
+function result(){
+ const names=i=>DESIGNS[i][0];
+ return 'Meal Mode winner: '+names(T.w[6])+'\n'+T.w.map((w,m)=>{const l=pair(m).find(x=>x!==w);return roundName(m)+': '+names(w)+' beat '+names(l)+(T.notes[m]?' | borrow: '+T.notes[m]:'')}).join('\n');
+}
+function chrome(){
+ const m=matchNo(),over=m>=7;
+ let h='';
+ if(solo!==null)h='<b>Previewing '+DESIGNS[solo][0]+'</b>'+b('Back to the match','solo','');
+ else if(!over){const p=pair(m);h='<b>'+roundName(m)+'</b>'+p.map((d,n)=>b((n?'B: ':'A: ')+DESIGNS[d][0],'side',n,side===n?'on':'')).join('')}
+ else h='<h2>Champion: '+DESIGNS[T.w[6]][0]+'</h2>';
+ document.getElementById('match').innerHTML=h;
+ document.getElementById('controls').innerHTML=b('Phone','size','0',tablet?'':'on')+b('Tablet','size','1',tablet?'on':'')+b(S.fast?'Timers 30x fast':'Timers real speed','fast')+b('Reset dishes','fresh');
+ let j='<div class="card"><div class="muted">'+DESIGNS[design()][1]+'</div>';
+ if(!over&&solo===null)j+='<p><textarea id="note" rows="2" placeholder="Anything the loser does that the winner should borrow?">'+(T.draft||'')+'</textarea></p>'+b(DESIGNS[design()][0]+' wins this match','win','','go')+' ';
+ if(m)j+=b('Undo last pick','undo');
+ if(over)j+='<p><textarea id="out" rows="9" readonly>'+result()+'</textarea></p>'+b('Copy result','copy','','go');
+ j+='</div><div class="card"><div class="muted">Preview any contestant</div>'+DESIGNS.map((d,i)=>b(d[0],'solo',i,solo===i?'on':'')).join(' ')+'</div>';
+ document.getElementById('judge').innerHTML=j;
+}
+function all(){chrome();frame()}
+
+const ACT={
+ pick:v=>S.cur=+v, jump:v=>{S.cur=+v;const el=document.querySelector('.deck');if(el){const n=S.dishes.indexOf(+v);deckX=el.children[n].offsetLeft-el.children[0].offsetLeft}lastDesign=-1},
+ next:v=>{delete S.timers[tkey(+v)];S.at[+v]=at(+v)+1}, prev:v=>S.at[+v]=Math.max(0,at(+v)-1), reset:v=>S.at[+v]=0,
+ timer:v=>S.timers[tkey(+v)]={end:Date.now()+RECIPES[+v].s[at(+v)][1]*60000/(S.fast?30:1)},
+ stop:v=>delete S.timers[v],
+ sheet:v=>S.sheet=v||null, plan:()=>{S.dishes=[...PLAN];S.sheet=null}, also:v=>S.dishes.push(+v),
+ leave:()=>{S.away=true;S.sheet=null}, back:()=>S.away=false,
+ side:v=>{side=+v;S.sheet=null}, size:v=>tablet=v==='1', solo:v=>solo=v===''?null:+v,
+ fast:()=>{S.fast=!S.fast;S.timers={}},
+ fresh:()=>{S={dishes:[0,1,2],at:{},cur:0,timers:{},got:{},sheet:null,away:false,fast:S.fast};deckX=0},
+ win:()=>{const m=matchNo();T.w.push(design());T.notes[m]=(T.draft||'').trim();T.draft='';side=0;save()},
+ undo:()=>{T.w.pop();T.notes.length=T.w.length;side=0;save()}
+};
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-a]');if(!t)return;
+ if(t.dataset.a==='copy'){const o=document.getElementById('out');o.select();navigator.clipboard?.writeText(o.value).then(()=>t.textContent='Copied',()=>t.textContent='Select the text and copy it');return}
+ ACT[t.dataset.a](t.dataset.v);all();
+});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.dataset.g){S.got[t.dataset.g]=t.checked}
+ else if(t.dataset.s){const [d,i]=t.dataset.s.split(':').map(Number);delete S.timers[tkey(d)];S.at[d]=t.checked?i+1:i;frame()}
+ else if(t.dataset.d){const d=+t.dataset.d;S.dishes=t.checked?[...S.dishes,d]:S.dishes.filter(x=>x!==d);frame()}
+});
+document.addEventListener('input',e=>{if(e.target.id==='note'){T.draft=e.target.value;save()}});
+/* repaint only while a timer runs, so scrolling is left alone otherwise */
+setInterval(()=>{if(Object.keys(S.timers).length&&!S.away&&!S.sheet)frame()},1000);
+all();
+</script>
+</body>
+</html>
