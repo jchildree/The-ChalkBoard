@@ -32,17 +32,22 @@ function stepsFor(r, f) {
   return lines(r.steps);
 }
 
+// Where the list was left, so coming back from a recipe lands on the same spot.
+let lastQuery = '', lastY = 0;
+
 function list(el, recipes) {
   const out = h('div');
   const draw = (q) => {
+    lastQuery = q;
     const m = recipes.filter((r) => r.title.toLowerCase().includes(q.toLowerCase()))
       .sort((a, b) => a.title.localeCompare(b.title));
-    out.replaceChildren(...(m.length ? m.map((r) => h('a', { class: 'card row', href: '#/cookbook?id=' + encodeURIComponent(r.id) },
+    out.replaceChildren(...(m.length ? m.map((r) => h('a', { class: 'card row', href: '#/cookbook?id=' + encodeURIComponent(r.id), onclick() { lastY = window.scrollY; } },
       h('span', null, r.title), h('span', { class: 'muted' }, r.minutes ? r.minutes + ' min' : ''))) : [h('p', { class: 'muted' }, recipes.length ? 'No matches.' : 'No recipes yet. Add some in the Android app.')]));
   };
   el.append(h('div', { class: 'row' }, h('h1', null, 'Cookbook'), h('span', null, h('a', { class: 'btn', href: '#/import' }, 'Import'), ' ', h('a', { class: 'btn', href: '#/mealplan' }, 'Meal plan'))),
-    h('label', { for: 'q' }, 'Search'), h('input', { id: 'q', type: 'search', oninput: (e) => draw(e.target.value) }), out);
-  draw('');
+    h('label', { for: 'q' }, 'Search'), h('input', { id: 'q', type: 'search', value: lastQuery, oninput: (e) => draw(e.target.value) }), out);
+  draw(lastQuery);
+  window.scrollTo(0, lastY);
 }
 
 function detail(el, r) {

@@ -13,6 +13,7 @@ import org.greensidegaming.chalkboard.data.cookbook.StepTimer
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material.icons.outlined.Casino
@@ -122,6 +123,8 @@ fun CookbookScreen(
     val viewModel: CookbookViewModel = viewModel(factory = CookbookViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
     var selectedId by remember { mutableStateOf<String?>(null) }
+    // Held here so it outlives the list while a recipe is open.
+    val listState = rememberLazyListState()
     var editing by remember { mutableStateOf(false) }
     var editingNew by remember { mutableStateOf(false) }
     var cooking by remember { mutableStateOf<RecipeEntity?>(null) }
@@ -278,6 +281,7 @@ fun CookbookScreen(
 
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),

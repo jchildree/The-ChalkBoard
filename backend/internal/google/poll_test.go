@@ -17,7 +17,7 @@ func TestMapEventTimedEvent(t *testing.T) {
 		End:     &calendar.EventDateTime{DateTime: end.Format(time.RFC3339)},
 	}
 
-	got := mapEvent(item)
+	got := mapEvent(item, time.UTC)
 	if got.ExternalID != "gcal-123" {
 		t.Fatalf("external id = %q", got.ExternalID)
 	}
@@ -41,8 +41,24 @@ func TestMapEventAllDayEvent(t *testing.T) {
 	}
 	want := time.Date(2026, 8, 8, 0, 0, 0, 0, time.UTC).UnixMilli()
 
-	got := mapEvent(item)
+	got := mapEvent(item, time.UTC)
 	if got.StartsAt != want {
+		t.Fatalf("all-day starts_at = %d, want %d", got.StartsAt, want)
+	}
+}
+
+func TestMapEventAllDayUsesCalendarZone(t *testing.T) {
+	loc, err := time.LoadLocation("America/Chicago")
+	if err != nil {
+		t.Fatal(err)
+	}
+	item := &calendar.Event{
+		Start: &calendar.EventDateTime{Date: "2026-12-25"},
+		End:   &calendar.EventDateTime{Date: "2026-12-26"},
+	}
+	want := time.Date(2026, 12, 25, 0, 0, 0, 0, loc).UnixMilli()
+
+	if got := mapEvent(item, loc); got.StartsAt != want {
 		t.Fatalf("all-day starts_at = %d, want %d", got.StartsAt, want)
 	}
 }
