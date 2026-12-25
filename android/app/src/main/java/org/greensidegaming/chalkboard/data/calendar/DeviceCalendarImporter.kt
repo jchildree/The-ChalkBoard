@@ -7,20 +7,36 @@ import android.provider.CalendarContract
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 private const val DAY_MS = 24L * 60 * 60 * 1000
 
 /** Maps one row of the phone's calendar to a read-only Chalkboard event. */
-internal fun deviceEvent(eventId: Long, title: String?, begin: Long, end: Long): CalendarEvent = CalendarEvent(
+internal fun deviceEvent(
+    eventId: Long,
+    title: String?,
+    begin: Long,
+    end: Long,
+    allDay: Boolean = false,
+    zone: ZoneId = ZoneId.systemDefault(),
+): CalendarEvent {
+    // All-day rows arrive as UTC midnight, which is the previous evening west of UTC: keep the date, not the instant.
+    fun local(ms: Long) = if (!allDay) ms else
+        Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
+    val starts = local(begin)
+    return CalendarEvent(
     id = "device-$eventId-$begin",
     title = title?.takeIf { it.isNotBlank() } ?: "(No title)",
-    titleTs = 0, startsAt = begin, startsAtTs = 0, endsAt = maxOf(end, begin), endsAtTs = 0,
+    titleTs = 0, startsAt = starts, startsAtTs = 0, endsAt = maxOf(local(end), starts), endsAtTs = 0,
     priority = 0, priorityTs = 0, kind = "normal", kindTs = 0,
     isAppointment = false, isAppointmentTs = 0, provider = "", providerTs = 0,
     driver = "", driverTs = 0, prepNotes = "", prepNotesTs = 0,
     autoShifted = false, autoShiftedTs = 0, deleted = false, deletedTs = 0,
     source = DEVICE_SOURCE, externalId = eventId.toString(), rowVersion = 0,
-)
+    )
+}
 
 const val DEVICE_SOURCE = "device"
 
@@ -50,10 +66,11 @@ class DeviceCalendarImporter(private val context: Context, private val dao: Cale
             CalendarContract.Instances.TITLE,
             CalendarContract.Instances.BEGIN,
             CalendarContract.Instances.END,
+            CalendarContract.Instances.ALL_DAY,
         )
         val out = ArrayList<CalendarEvent>()
         context.contentResolver.query(uri, projection, null, null, CalendarContract.Instances.BEGIN)?.use { c ->
-            while (c.moveToNext()) out += deviceEvent(c.getLong(0), c.getString(1), c.getLong(2), c.getLong(3))
+            while (c.moveToNext()) out += deviceEvent(c.getLong(0), c.getString(1), c.getLong(2), c.getLong(3), allDay = c.getInt(4) == 1)
         }
         return out
     }

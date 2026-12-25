@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"time"
+	_ "time/tzdata"
 
 	"golang.org/x/oauth2"
 	"google.golang.org/api/calendar/v3"
@@ -106,7 +107,7 @@ func (p *Poller) pollAccount(ctx context.Context, a Account, now int64) error {
 			return err
 		}
 		for _, item := range resp.Items {
-			events = append(events, mapEvent(item))
+			events = append(events, mapEvent(item, calendarZone(resp.TimeZone)))
 		}
 		if resp.NextPageToken == "" {
 			break
@@ -117,18 +118,28 @@ func (p *Poller) pollAccount(ctx context.Context, a Account, now int64) error {
 	return p.sync.UpsertGoogleEvents(ctx, a.HouseholdID, now, events)
 }
 
-func mapEvent(item *calendar.Event) syncengine.GoogleEvent {
+// calendarZone is the zone all-day dates are read in; UTC if Google sends none.
+func calendarZone(name string) *time.Location {
+	loc, err := time.LoadLocation(name)
+	if err != nil {
+		log.Printf("google poll: time zone %q: %v", name, err)
+		return time.UTC
+	}
+	return loc
+}
+
+func mapEvent(item *calendar.Event, loc *time.Location) syncengine.GoogleEvent {
 	return syncengine.GoogleEvent{
 		ExternalID: item.Id,
 		Title:      item.Summary,
-		StartsAt:   parseGoogleTime(item.Start),
-		EndsAt:     parseGoogleTime(item.End),
+		StartsAt:   parseGoogleTime(item.Start, loc),
+		EndsAt:     parseGoogleTime(item.End, loc),
 	}
 }
 
 // parseGoogleTime returns epoch millis. Timed events carry DateTime (RFC3339);
-// all-day events carry Date (YYYY-MM-DD) instead.
-func parseGoogleTime(dt *calendar.EventDateTime) int64 {
+// all-day events carry Date (YYYY-MM-DD) instead, meaning midnight in loc.
+func parseGoogleTime(dt *calendar.EventDateTime, loc *time.Location) int64 {
 	if dt == nil {
 		return 0
 	}
@@ -138,7 +149,7 @@ func parseGoogleTime(dt *calendar.EventDateTime) int64 {
 		}
 	}
 	if dt.Date != "" {
-		if t, err := time.Parse("2006-01-02", dt.Date); err == nil {
+		if t, err := time.ParseInLocation("2006-01-02", dt.Date, loc); err == nil {
 			return t.UnixMilli()
 		}
 	}
