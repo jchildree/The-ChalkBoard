@@ -39,12 +39,13 @@ class SyncWorker(
         val tasksOk = app.syncRepository.syncTasks()
         val allergensOk = !adult || app.syncRepository.syncAllergens()
         val healthLogsOk = app.syncRepository.syncHealthLogs()
+        val favoritesOk = !adult || app.syncRepository.syncFavorites()
         val shoppingOk = !adult || runCatching { app.shoppingListRepository.sync() }.getOrDefault(false)
         val workoutsOk = runCatching { app.workoutRepository.sync() }.getOrDefault(false)
         val pantryOk = runCatching { app.pantryRepository.sync() }.getOrDefault(false)
         if (adult) runCatching { app.mealPlanRepository.sync() }
         org.greensidegaming.chalkboard.widget.updateWidgets(app)
-        val ok = shoppingOk && itemsOk && calendarOk && projectsOk && recipesOk && requestsOk && documentsOk && tasksOk && allergensOk && healthLogsOk && workoutsOk && pantryOk && filesOk
+        val ok = shoppingOk && itemsOk && calendarOk && projectsOk && recipesOk && requestsOk && documentsOk && tasksOk && allergensOk && healthLogsOk && workoutsOk && pantryOk && filesOk && favoritesOk
         // Signed out, everything fails; that is not a sync problem to report.
         if (app.tokenStore.token.first() != null) app.settingsPrefs.setSyncFailed(!ok)
         return ok

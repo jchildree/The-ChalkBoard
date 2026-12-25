@@ -57,6 +57,7 @@ data class CookbookUiState(
     val rows: List<RecipeRow> = emptyList(),
     val allRows: List<RecipeRow> = emptyList(),
     val pinnedId: String? = null,
+    val favoriteIds: Set<String> = emptySet(),
     val allAllergens: List<String> = emptyList(),
     val avoided: Set<String> = emptySet(),
     val hideFlagged: Boolean = false,
@@ -175,7 +176,7 @@ class CookbookViewModel(
             avoided = avoided,
             hideFlagged = hideFlagged,
         )
-    }.flowOn(Dispatchers.Default).stateIn(
+    }.combine(syncRepository.favoriteIds) { state, ids -> state.copy(favoriteIds = ids) }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = CookbookUiState(),
@@ -311,6 +312,10 @@ class CookbookViewModel(
             resolver.update(uri, values, null, null)
         }
         return uri
+    }
+
+    fun toggleFavorite(recipeId: String) {
+        viewModelScope.launch { syncRepository.toggleFavorite(recipeId) }
     }
 
     fun togglePin(recipeId: String) {

@@ -45,6 +45,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SwipeToDismissBox
@@ -125,6 +128,7 @@ fun CookbookScreen(
     var selectedId by remember { mutableStateOf<String?>(null) }
     // Held here so it outlives the list while a recipe is open.
     val listState = rememberLazyListState()
+    var favoritesOnly by rememberSaveable { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     var editingNew by remember { mutableStateOf(false) }
     var cooking by remember { mutableStateOf<RecipeEntity?>(null) }
@@ -252,6 +256,8 @@ fun CookbookScreen(
             onAltitude = viewModel::setAltitude,
             onSkipAltitude = viewModel::skipAltitudePrompt,
             pinned = state.pinnedId == selected.recipe.id,
+            favorite = selected.recipe.id in state.favoriteIds,
+            onToggleFavorite = { viewModel.toggleFavorite(selected.recipe.id) },
             isPlusActive = isPlusActive,
             onTogglePin = { viewModel.togglePin(selected.recipe.id) },
             onEdit = {
@@ -276,7 +282,7 @@ fun CookbookScreen(
     }
 
     val allergens = state.allAllergens
-    val visible = state.rows
+    val visible = if (favoritesOnly) state.rows.filter { it.recipe.id in state.favoriteIds } else state.rows
     var showMenu by remember { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -308,7 +314,8 @@ fun CookbookScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         ChalkChipButton(text = "Import", onClick = onNavigateImport, modifier = Modifier.weight(1f), large = true, compact = true)
-                        ChalkChipButton(text = "Dinner spinner", onClick = onOpenRandomizer, modifier = Modifier.weight(1.8f), large = true)
+                        ChalkChipButton(text = "Dinner spinner", onClick = onOpenRandomizer, modifier = Modifier.weight(1.6f), large = true, compact = true)
+                        ChalkChipButton(text = "Favorites", onClick = { favoritesOnly = !favoritesOnly }, modifier = Modifier.weight(1.2f), large = true, compact = true, selected = favoritesOnly)
                         Box {
                             IconButton(onClick = { showMenu = true }) {
                                 Icon(
@@ -401,7 +408,11 @@ fun CookbookScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = if (state.hideFlagged && state.avoided.isNotEmpty()) "No recipes match your filters." else "No recipes yet.",
+                            text = when {
+                                state.hideFlagged && state.avoided.isNotEmpty() -> "No recipes match your filters."
+                                favoritesOnly -> "No favorites yet. Tap the heart on a recipe."
+                                else -> "No recipes yet."
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = ChalkPurpleText,
                             modifier = Modifier.padding(16.dp),
@@ -432,7 +443,12 @@ fun CookbookScreen(
                         }
                     },
                 ) {
-                    RecipeCard(row = row, onClick = { selectedId = row.recipe.id })
+                    RecipeCard(
+                        row = row,
+                        onClick = { selectedId = row.recipe.id },
+                        favorite = row.recipe.id in state.favoriteIds,
+                        onToggleFavorite = { viewModel.toggleFavorite(row.recipe.id) },
+                    )
                 }
             }
         }
@@ -463,7 +479,7 @@ private fun AllergenChip(label: String, avoided: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun RecipeCard(row: RecipeRow, onClick: () -> Unit) {
+private fun RecipeCard(row: RecipeRow, onClick: () -> Unit, favorite: Boolean, onToggleFavorite: () -> Unit) {
     val recipe = row.recipe
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -524,7 +540,19 @@ private fun RecipeCard(row: RecipeRow, onClick: () -> Unit) {
                     }
                 }
             }
+            FavoriteHeart(favorite, onToggleFavorite)
         }
+    }
+}
+
+@Composable
+private fun FavoriteHeart(favorite: Boolean, onToggle: () -> Unit) {
+    IconButton(onClick = onToggle) {
+        Icon(
+            imageVector = if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+            contentDescription = if (favorite) "Remove from favorites" else "Add to favorites",
+            tint = ChalkPurple,
+        )
     }
 }
 
@@ -532,6 +560,8 @@ private fun RecipeCard(row: RecipeRow, onClick: () -> Unit) {
 internal fun RecipeDetail(
     row: RecipeRow,
     pinned: Boolean,
+    favorite: Boolean,
+    onToggleFavorite: () -> Unit,
     isPlusActive: Boolean = false,
     onTogglePin: () -> Unit,
     onEdit: () -> Unit,
@@ -579,7 +609,7 @@ internal fun RecipeDetail(
         )
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             RecipeTile(id = recipe.id, title = recipe.title, size = 72.dp, imageUrl = recipe.imageUrl)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = recipe.title,
                     style = MaterialTheme.typography.headlineMedium,
@@ -593,6 +623,7 @@ internal fun RecipeDetail(
                     color = ChalkPurple,
                 )
             }
+            FavoriteHeart(favorite, onToggleFavorite)
         }
         recipeSourceUrl(recipe.cookSource)?.let { src ->
             val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current

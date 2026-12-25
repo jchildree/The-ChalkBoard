@@ -14,6 +14,8 @@ import org.greensidegaming.chalkboard.data.calendar.CalendarSyncStateDao
 import org.greensidegaming.chalkboard.data.cookbook.CookbookConverters
 import org.greensidegaming.chalkboard.data.cookbook.DinnerPin
 import org.greensidegaming.chalkboard.data.cookbook.DinnerPinDao
+import org.greensidegaming.chalkboard.data.cookbook.Favorite
+import org.greensidegaming.chalkboard.data.cookbook.FavoriteDao
 import org.greensidegaming.chalkboard.data.cookbook.RecipeDao
 import org.greensidegaming.chalkboard.data.cookbook.RecipeEntity
 import org.greensidegaming.chalkboard.data.cookbook.RecipePendingMutationDao
@@ -76,7 +78,7 @@ import org.greensidegaming.chalkboard.data.health.WorkoutSyncState
 import org.greensidegaming.chalkboard.data.tasks.TaskDao
 import org.greensidegaming.chalkboard.data.tasks.TaskEntity
 
-internal const val DB_VERSION = 28
+internal const val DB_VERSION = 29
 
 @Database(
     entities = [
@@ -96,6 +98,7 @@ internal const val DB_VERSION = 28
         RecipePendingMutationEntity::class,
         RecipeSyncState::class,
         DinnerPin::class,
+        Favorite::class,
         CalendarEvent::class,
         CalendarPendingMutationEntity::class,
         CalendarSyncState::class,
@@ -144,6 +147,7 @@ abstract class ChalkboardDatabase : RoomDatabase() {
     abstract fun taskPendingMutationDao(): org.greensidegaming.chalkboard.data.tasks.TaskPendingMutationDao
     abstract fun taskSyncStateDao(): org.greensidegaming.chalkboard.data.tasks.TaskSyncStateDao
     abstract fun dinnerPinDao(): DinnerPinDao
+    abstract fun favoriteDao(): FavoriteDao
     abstract fun calendarEventDao(): CalendarEventDao
     abstract fun calendarPendingMutationDao(): CalendarPendingMutationDao
     abstract fun calendarSyncStateDao(): CalendarSyncStateDao
@@ -244,6 +248,12 @@ abstract class ChalkboardDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_28_29 = object : androidx.room.migration.Migration(28, 29) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `recipe_favorites` (`recipeId` TEXT NOT NULL, `favorite` INTEGER NOT NULL, `updatedTs` INTEGER NOT NULL, `pending` INTEGER NOT NULL, PRIMARY KEY(`recipeId`))")
+            }
+        }
+
         private val MIGRATION_27_28 = object : androidx.room.migration.Migration(27, 28) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `project_supply_items` ADD COLUMN `priceCents` INTEGER")
@@ -270,6 +280,7 @@ abstract class ChalkboardDatabase : RoomDatabase() {
                 MIGRATION_25_26,
                 MIGRATION_26_27,
                 MIGRATION_27_28,
+                MIGRATION_28_29,
             )
         }
 

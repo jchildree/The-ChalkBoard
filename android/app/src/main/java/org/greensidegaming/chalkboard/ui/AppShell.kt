@@ -460,6 +460,8 @@ fun AppShell(onLogout: () -> Unit) {
                 RecipeDetail(
                     row = row,
                     pinned = state.pinnedId == recipeId,
+                    favorite = recipeId in state.favoriteIds,
+                    onToggleFavorite = { cookbookViewModel.toggleFavorite(recipeId) },
                     onTogglePin = { cookbookViewModel.togglePin(recipeId) },
                     onEdit = {
                         navController.navigate(Tab.COOKBOOK.route) {
