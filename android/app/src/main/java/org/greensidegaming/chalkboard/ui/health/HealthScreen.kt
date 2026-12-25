@@ -92,7 +92,7 @@ fun HealthScreen(
     var tab by remember { mutableIntStateOf(0) }
 
     Column(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 0.dp)) {
+        Column(modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp)) {
             ChalkTopBar(
                 title = "Health",
                 onOpenChalky = onOpenChalky,
@@ -281,22 +281,38 @@ private fun WeightCard(weights: List<WeightEntry>, onLog: (Double) -> Unit) {
             val min = values.min()
             val span = (max - min).takeIf { it > 0.0 } ?: 1.0
 
+            // The last seven weigh-ins, each with its number and date so a short bar is not read as zero.
+            val day = java.text.SimpleDateFormat("M/d", java.util.Locale.getDefault())
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(80.dp),
+                    .height(136.dp),
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                chrono.forEach { entry ->
-                    val frac = ((entry.weightLbs - min) / span).toFloat().coerceIn(0.05f, 1f)
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(frac)
-                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                            .background(ChalkPurple),
-                    )
+                chrono.takeLast(7).forEach { entry ->
+                    val frac = ((entry.weightLbs - min) / span).toFloat()
+                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "${(entry.weightLbs * 10).roundToInt() / 10.0}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChalkInk,
+                            maxLines = 1,
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height((24 + 64 * frac).dp)
+                                .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                                .background(ChalkPurple),
+                        )
+                        Text(
+                            text = day.format(java.util.Date(entry.loggedAt)),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ChalkPurpleText,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -373,7 +389,7 @@ private fun WorkoutLogCard(
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ChalkChipButton(text = "Edit", onClick = { editing = entry }, modifier = Modifier.weight(1f), large = true)
-                    ChalkChipButton(text = "Delete", onClick = { onRemove(entry.id) }, modifier = Modifier.weight(1f), large = true)
+                    ChalkChipButton(text = "Delete", onClick = { onRemove(entry.id) }, modifier = Modifier.weight(1f), large = true, danger = true)
                 }
             }
         }

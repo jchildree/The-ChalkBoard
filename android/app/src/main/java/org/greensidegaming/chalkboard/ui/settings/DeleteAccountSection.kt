@@ -30,7 +30,7 @@ fun DeleteAccountSection() {
     var error by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf(false) }
 
-    ChalkChipButton(text = "Delete my account", onClick = { asking = true }, large = true)
+    ChalkChipButton(text = "Delete my account", onClick = { asking = true }, large = true, danger = true)
 
     if (!asking) return
     val close = {

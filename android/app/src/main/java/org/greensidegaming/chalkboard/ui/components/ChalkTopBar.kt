@@ -21,9 +21,9 @@ import org.greensidegaming.chalkboard.ui.theme.MinTapTarget
 @Composable
 fun ChalkTopBar(
     title: String,
-    onOpenChalky: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onLogout: () -> Unit,
+    onOpenChalky: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onLogout: () -> Unit = {},
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {

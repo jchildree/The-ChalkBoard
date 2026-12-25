@@ -1,5 +1,6 @@
 package org.greensidegaming.chalkboard.ui.more
 
+import org.greensidegaming.chalkboard.ui.components.ChalkTopBar
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -52,7 +53,7 @@ fun MoreScreen(
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(text = "More", style = MaterialTheme.typography.headlineMedium, color = ChalkInk)
+        ChalkTopBar(title = "More")
         if (!isKid) MoreRow("Lists", Icons.Outlined.Checklist, onOpenLists, Modifier.weight(1f))
         if (!isKid) MoreRow("Pantry", Icons.Outlined.Kitchen, onOpenPantry, Modifier.weight(1f))
         if (!isKid) MoreRow("Documents", Icons.Outlined.Description, onOpenDocuments, Modifier.weight(1f))

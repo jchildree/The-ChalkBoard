@@ -144,9 +144,9 @@ fun HomeScreen(
         )
 
         if (!isKid) {
-            DinnerSpinnerCard(onClick = onOpenRandomizer)
-
             TonightCard(dinner = tonight, dinnerTime = dinnerTime, onDinnerTime = viewModel::setDinnerTime, onViewRecipe = { id -> onViewRecipe(id) }, onSwap = onOpenRandomizer)
+
+            DinnerSpinnerStrip(onClick = onOpenRandomizer)
         }
 
         SectionLabel("KEEP AN EYE ON")
@@ -280,7 +280,7 @@ private fun PillButton(
 }
 
 @Composable
-private fun DinnerSpinnerCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun DinnerSpinnerStrip(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -288,41 +288,13 @@ private fun DinnerSpinnerCard(onClick: () -> Unit, modifier: Modifier = Modifier
             .background(Brush.linearGradient(listOf(ChalkPurpleMid, ChalkPurpleDeep)))
             .clickable(onClick = onClick)
             .heightIn(min = MinTapTarget)
-            .padding(20.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .clip(RoundedCornerShape(50))
-                .background(Color.White),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Refresh,
-                contentDescription = null,
-                tint = ChalkPurpleDeep,
-                modifier = Modifier.size(32.dp),
-            )
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "WHAT'S FOR DINNER",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-                color = Color.White.copy(alpha = 0.85f),
-            )
-            Text(
-                text = "Spin for tonight",
-                style = MaterialTheme.typography.titleLarge,
-                color = Color.White,
-            )
-            Text(
-                text = "Tap or shake to pick a recipe at random",
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.9f),
-            )
-        }
+        Icon(Icons.Filled.Refresh, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+        Text(text = "Spin for tonight", style = MaterialTheme.typography.titleMedium, color = Color.White, modifier = Modifier.weight(1f))
+        Text(text = "tap or shake", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.9f))
     }
 }
 

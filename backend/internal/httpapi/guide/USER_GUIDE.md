@@ -79,14 +79,13 @@ Roles are enforced on the server, not just hidden in the UI.
 | Calendar | Events, tasks/reminders, Meal Plan segment |
 | Health   | Weight, Walks, Workouts, Stats |
 
-**More** (button beside the bar) lists: **Lists**, **Pantry**,
+**More** (the button at the top right) lists: **Lists**, **Pantry**,
 **Documents**, **Family projects**, **Family members**, **Settings**,
 and **Log out**. Kids see Home, Calendar, Health and More, with only
 **Family projects**, **Settings** and **Log out** inside More.
 
-**Top bar** (every screen except Settings, Chalky, and login): back button
-on sub-screens, the **C** button (open Chalky), the **gear** (Settings), and
-**Logout**.
+**Top bar:** Chalky's face (open Chalky) and **More**. Sub-screens have a
+**Back** button beside their title.
 
 **Tip:** tapping the tab you are already on jumps back to that tab's top
 level.
@@ -99,7 +98,7 @@ level.
 - **Tonight card:** shows dinner (for example "Tonight - 7:15 dinner").
   **View recipe** opens it in the Cookbook (shown only when the meal has a
   linked recipe). **Swap** picks a different one.
-- **What's for dinner? Spin for tonight:** tap, or shake your phone, to pick
+- **Spin for tonight** (the strip under the Tonight card): tap, or shake your phone, to pick
   a recipe at random. See section 7.4.
 - **Keep an eye on:** low-stock pantry items and requests waiting for a
   grown-up. **Clear** removes one; **Clear all reminders** removes them all.
@@ -155,18 +154,21 @@ Chalky is part of ChalkBoard Plus. See section 10.
   (section 11). Recipes with an avoided allergen show a warning.
 
 ### 7.2 Add and edit
-- **Add recipe**: **Title**, **Description**, **Minutes**, **Cuisine**,
+- **Add recipe** (the button at the bottom right): **Title**, **Description**, **Minutes**, **Cuisine**,
   **Protein**, **Ingredients** (one per line), **Steps** (one per line),
   **Allergens** (one per line), then **Save**.
 - Allergen names are normalized to: milk, egg, peanut, tree_nut, soy, wheat,
   fish, shellfish, sesame.
 - **Edit** and **Delete** are on the recipe page.
-- **Export Cookbook** makes a PDF of your recipes.
+- The three-dot button beside the Cookbook title holds **Import a recipe**,
+  **Dinner spinner**, **Meal Mode: cook several** and **Export Cookbook**
+  (a PDF of your recipes).
+- **Favorites** is the first filter pill above your recipes.
 - **In pantry:** a check mark appears beside each ingredient you have enough
   of. Counted items (3 eggs) need that many; measured items (2 cups) need one.
 
 ### 7.3 Import
-Tap **Import**:
+Open the three-dot button and tap **Import a recipe**:
 - **From URL**: paste a recipe link. The app reads the site's recipe data.
   Most big recipe sites work. If a site has no readable recipe data, Chalky
   can try, but that needs ChalkBoard Plus. Needs internet.
@@ -247,9 +249,9 @@ question about meals, tasks, or the calendar and Chalky answers using your
 household context. Chalky is an AI assistant: check important details such
 as allergens and dates yourself. Chalky needs internet.
 
-## 11. Settings (gear icon)
+## 11. Settings
 
-Open it from the gear icon or **More > Settings**.
+Open it from **More > Settings**.
 
 - **ChalkBoard Plus:** your plan. An admin can **Subscribe** for the whole
   family, **Manage in Google Play**, or enter a **founder code**.

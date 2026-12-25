@@ -1,5 +1,6 @@
 package org.greensidegaming.chalkboard.ui.documents
 
+import org.greensidegaming.chalkboard.ui.components.ChalkTopBar
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,8 +56,7 @@ fun DocumentsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onNew: () -> U
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        ChalkChipButton(text = "Back", onClick = onBack, icon = Icons.AutoMirrored.Filled.ArrowBack)
-        Text(text = "Documents", style = MaterialTheme.typography.headlineMedium, color = ChalkInk)
+        ChalkTopBar(title = "Documents", onBack = onBack)
         ChalkChipButton(text = "New document", onClick = onNew, icon = Icons.Outlined.Add, modifier = Modifier.fillMaxWidth(), large = true)
         ChalkTextField(value = query, onValueChange = { query = it }, label = "Search title or description")
 

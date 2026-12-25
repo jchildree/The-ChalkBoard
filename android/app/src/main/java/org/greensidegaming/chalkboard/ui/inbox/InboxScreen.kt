@@ -295,7 +295,6 @@ private fun ArtCard(
         ) {
             Column(
                 modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
@@ -305,19 +304,16 @@ private fun ArtCard(
                         letterSpacing = 1.sp,
                     ),
                     color = ChalkPurple,
-                    textAlign = TextAlign.Center,
                 )
                 Text(
                     text = headline,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = ChalkInk,
-                    textAlign = TextAlign.Center,
                 )
                 Text(
                     text = hint,
                     style = MaterialTheme.typography.labelSmall,
                     color = ChalkPurpleText,
-                    textAlign = TextAlign.Center,
                 )
             }
             Image(

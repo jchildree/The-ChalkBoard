@@ -1,5 +1,6 @@
 package org.greensidegaming.chalkboard.ui.settings
 
+import org.greensidegaming.chalkboard.ui.components.ChalkTopBar
 import org.greensidegaming.chalkboard.openPrivacyPolicy
 import org.greensidegaming.chalkboard.LaunchFlags
 import org.greensidegaming.chalkboard.ui.components.pickDinnerTime
@@ -110,17 +111,7 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        ChalkChipButton(
-            text = "Back",
-            onClick = onBack,
-            icon = Icons.AutoMirrored.Filled.ArrowBack,
-        )
-
-        Text(
-            text = "Settings",
-            style = MaterialTheme.typography.headlineMedium,
-            color = ChalkInk,
-        )
+        ChalkTopBar(title = "Settings", onBack = onBack)
 
         if (LaunchFlags.PLUS) {
             SectionLabel("CHALKBOARD PLUS")

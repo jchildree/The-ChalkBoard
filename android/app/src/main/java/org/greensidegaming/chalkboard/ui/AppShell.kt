@@ -42,6 +42,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.runtime.mutableStateMapOf
+import org.greensidegaming.chalkboard.ui.onboarding.TourFocus
+import org.greensidegaming.chalkboard.ui.onboarding.TourOverlay
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,7 +88,7 @@ import org.greensidegaming.chalkboard.ui.settings.SettingsScreen
 import org.greensidegaming.chalkboard.ui.shopping.ShoppingScreen
 import org.greensidegaming.chalkboard.ui.components.ChalkBrandBar
 import org.greensidegaming.chalkboard.ui.more.MoreScreen
-import org.greensidegaming.chalkboard.ui.theme.chalkBackdrop
+import org.greensidegaming.chalkboard.ui.theme.ChalkBackdrop
 import org.greensidegaming.chalkboard.ui.theme.ChalkMetalBrush
 import org.greensidegaming.chalkboard.ui.theme.ChalkMetalIndicator
 import org.greensidegaming.chalkboard.ui.theme.ChalkOnMetal
@@ -91,13 +98,13 @@ import org.greensidegaming.chalkboard.widget.DEST_SHOPPING
 import org.greensidegaming.chalkboard.widget.DEST_TASKS
 import org.greensidegaming.chalkboard.widget.WIDGET_DEST
 
-private enum class Tab(val route: String, val label: String, @DrawableRes val icon: Int) {
-    INBOX("inbox", "Family", R.drawable.nav_inbox),
-    COOKBOOK("cookbook", "Cookbook", R.drawable.nav_cookbook),
-    HOME("home", "Home", R.drawable.nav_home),
-    CALENDAR("calendar", "Calendar", R.drawable.nav_calendar),
-    HEALTH("health", "Health", R.drawable.nav_health),
-    MORE("more", "More", R.drawable.nav_more),
+private enum class Tab(val route: String, val label: String, @DrawableRes val icon: Int, val tour: TourFocus) {
+    INBOX("inbox", "Family", R.drawable.nav_inbox, TourFocus.FAMILY),
+    COOKBOOK("cookbook", "Cookbook", R.drawable.nav_cookbook, TourFocus.COOKBOOK),
+    HOME("home", "Home", R.drawable.nav_home, TourFocus.HOME),
+    CALENDAR("calendar", "Calendar", R.drawable.nav_calendar, TourFocus.CALENDAR),
+    HEALTH("health", "Health", R.drawable.nav_health, TourFocus.HEALTH),
+    MORE("more", "More", R.drawable.nav_more, TourFocus.MORE),
 }
 
 // Unselected icons: desaturate and lift to light silver with dark outlines so they read against the purple bar.
@@ -132,7 +139,7 @@ private val overlayRoutes = setOf("settings", "chalky")
 private val cookbookRoutes = setOf("pantry", "meal-mode")
 
 @Composable
-fun AppShell(onLogout: () -> Unit) {
+fun AppShell(onLogout: () -> Unit, showTour: Boolean = false, onTourDone: () -> Unit = {}) {
     val navController = rememberNavController()
     val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as org.greensidegaming.chalkboard.ChalkboardApp
     val role by app.authRepository.role.collectAsState(initial = null)
@@ -192,11 +199,17 @@ fun AppShell(onLogout: () -> Unit) {
         }
     }
 
+    // Where each button sits, so the tour can circle the real one.
+    val tourAnchors = remember { mutableStateMapOf<TourFocus, Rect>() }
+    fun Modifier.tourAnchor(focus: TourFocus) = onGloballyPositioned { tourAnchors[focus] = it.boundsInRoot() }
+
     val chalkyNav = { navController.navigate("chalky") }
     val settingsNav = { navController.navigate("settings") }
 
-    Box(modifier = Modifier.fillMaxSize().chalkBackdrop()) {
+    ChalkBackdrop(modifier = Modifier.fillMaxSize()) {
     Scaffold(
+        // A screen reader stays on the tour note instead of wandering the screen behind it.
+        modifier = if (showTour) Modifier.clearAndSetSemantics {} else Modifier,
         containerColor = Color.Transparent,
         topBar = {
             val entry by navController.currentBackStackEntryAsState()
@@ -204,9 +217,11 @@ fun AppShell(onLogout: () -> Unit) {
             androidx.compose.foundation.layout.Column {
             ChalkBrandBar(
                 onOpenChalky = chalkyNav,
+                chalkyModifier = Modifier.tourAnchor(TourFocus.CHALKY),
                 moreButton = {
                     Box(
                         modifier = Modifier
+                            .tourAnchor(TourFocus.MORE)
                             .size(MinTapTarget)
                             .clip(CircleShape)
                             .background(if (onMore) ChalkMetalIndicator else Color.Transparent)
@@ -246,7 +261,7 @@ fun AppShell(onLogout: () -> Unit) {
                     NavigationBarItem(
                         selected = selected,
                         onClick = { selectTab(tab.route) },
-                        modifier = Modifier.resetGestures { resetTab(tab.route) },
+                        modifier = Modifier.tourAnchor(tab.tour).resetGestures { resetTab(tab.route) },
                         icon = { Box(Modifier.size(40.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { Image(painterResource(tab.icon), contentDescription = tab.label, modifier = Modifier.requiredSize(50.dp), colorFilter = if (selected) hueFilter(Appearance.hueShift) else UnselectedNavFilter) } },
                         label = {
                             val d = LocalDensity.current
@@ -495,6 +510,20 @@ fun AppShell(onLogout: () -> Unit) {
             }
         }
         }
+    }
+    if (showTour) {
+        TourOverlay(
+            isKid = isKid,
+            anchors = tourAnchors,
+            onVisit = { focus ->
+                val tab = Tab.entries.firstOrNull { it.tour == focus && it != Tab.MORE }
+                selectTab(tab?.route ?: if (focus == TourFocus.MORE) Tab.MORE.route else Tab.HOME.route)
+            },
+            onDone = {
+                selectTab(Tab.HOME.route)
+                onTourDone()
+            },
+        )
     }
     }
 }

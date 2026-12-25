@@ -1,5 +1,8 @@
 package org.greensidegaming.chalkboard.ui.cookbook
 
+import org.greensidegaming.chalkboard.ui.components.ChalkRoundIconButton
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalView
@@ -294,7 +297,8 @@ fun CookbookScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+            // The bottom gap lets the last recipe scroll clear of the Add button.
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {
@@ -302,89 +306,54 @@ fun CookbookScreen(
                     modifier = Modifier.padding(bottom = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    ChalkTopBar(
-                        title = "Cookbook",
-                        onOpenChalky = onOpenChalky,
-                        onOpenSettings = onOpenSettings,
-                        onLogout = onLogout,
-                    )
-                    Text(
-                        text = "What's for dinner?",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = ChalkPurpleText,
-                    )
-                    org.greensidegaming.chalkboard.ui.pantry.CookbookTabs(pantrySelected = false, onRecipes = {}, onPantry = onShowPantry)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        ChalkChipButton(text = "Import", onClick = onNavigateImport, modifier = Modifier.weight(1f), large = true, compact = true)
-                        ChalkChipButton(text = "Dinner spinner", onClick = onOpenRandomizer, modifier = Modifier.weight(1.6f), large = true, compact = true)
-                        ChalkChipButton(text = "Favorites", onClick = { favoritesOnly = !favoritesOnly }, modifier = Modifier.weight(1.2f), large = true, compact = true, selected = favoritesOnly)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ChalkTopBar(title = "Cookbook", modifier = Modifier.weight(1f))
                         Box {
-                            IconButton(onClick = { showMenu = true }) {
-                                Icon(
-                                    imageVector = Icons.Default.MoreVert,
-                                    contentDescription = "More options",
-                                    tint = ChalkInk,
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = showMenu,
-                                onDismissRequest = { showMenu = false },
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text("Export Cookbook") },
-                                    onClick = {
-                                        showMenu = false
-                                        viewModel.exportCookbook()
-                                    },
-                                )
+                            ChalkRoundIconButton(icon = Icons.Default.MoreVert, description = "Cookbook tools", onClick = { showMenu = true })
+                            DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                                listOf<Pair<String, () -> Unit>>(
+                                    "Import a recipe" to onNavigateImport,
+                                    "Dinner spinner" to onOpenRandomizer,
+                                    "Meal Mode: cook several" to onOpenMealMode,
+                                    "Export Cookbook" to viewModel::exportCookbook,
+                                ).forEach { (label, action) ->
+                                    DropdownMenuItem(
+                                        text = { Text(label) },
+                                        onClick = {
+                                            showMenu = false
+                                            action()
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
+                    org.greensidegaming.chalkboard.ui.pantry.CookbookTabs(pantrySelected = false, onRecipes = {}, onPantry = onShowPantry)
 
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = MinTapTarget)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(ChalkPurple)
-                            .clickable {
-                                editingNew = true
-                                editing = true
-                            }
-                            .padding(vertical = 12.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "Add recipe",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = ChalkOnPurple,
+                    // A meal already on the stove stays one tap away, not buried in the menu.
+                    if (cookingNow.isNotEmpty()) {
+                        ChalkChipButton(
+                            text = "Back to cooking (${cookingNow.size})",
+                            onClick = onOpenMealMode,
+                            modifier = Modifier.fillMaxWidth(),
+                            selected = true,
                         )
                     }
 
-                    ChalkChipButton(
-                        text = if (cookingNow.isEmpty()) "Meal Mode: cook several" else "Back to cooking (${cookingNow.size})",
-                        onClick = onOpenMealMode,
-                        modifier = Modifier.fillMaxWidth(),
-                        selected = cookingNow.isNotEmpty(),
-                    )
-
-                    if (allergens.isNotEmpty()) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            allergens.forEach { allergen ->
-                                AllergenChip(
-                                    label = allergen,
-                                    avoided = allergen in state.avoided,
-                                    onClick = { viewModel.toggleAvoid(allergen) },
-                                )
-                            }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilterPill("Favorites", selected = favoritesOnly, onClick = { favoritesOnly = !favoritesOnly })
+                        allergens.forEach { allergen ->
+                            val avoided = allergen in state.avoided
+                            FilterPill(
+                                if (avoided) "no $allergen" else allergen,
+                                selected = avoided,
+                                onClick = { viewModel.toggleAvoid(allergen) },
+                            )
                         }
                     }
 
@@ -464,28 +433,39 @@ fun CookbookScreen(
                 }
             }
         }
+        ExtendedFloatingActionButton(
+            onClick = {
+                editingNew = true
+                editing = true
+            },
+            containerColor = ChalkPurple,
+            contentColor = ChalkOnPurple,
+            icon = { Icon(Icons.Default.Add, contentDescription = null) },
+            text = { Text("Add recipe", fontWeight = FontWeight.Bold) },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        )
         SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp),
         )
     }
 }
 
 @Composable
-private fun AllergenChip(label: String, avoided: Boolean, onClick: () -> Unit) {
+private fun FilterPill(text: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .heightIn(min = MinTapTarget)
             .clip(RoundedCornerShape(50))
-            .background(if (avoided) ChalkPurple else ChalkPurpleWash)
+            .background(if (selected) ChalkPurple else ChalkPurpleWash)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = if (avoided) "no $label" else label,
+            text = text,
             style = MaterialTheme.typography.labelMedium,
-            color = if (avoided) ChalkOnPurple else ChalkPurpleText,
+            color = if (selected) ChalkOnPurple else ChalkPurpleText,
         )
     }
 }
@@ -881,7 +861,7 @@ internal fun RecipeDetail(
                     .weight(1f)
                     .heightIn(min = MinTapTarget)
                     .clip(RoundedCornerShape(22.dp))
-                    .background(ChalkPurpleWash)
+                    .background(ChalkErrorWash)
                     .clickable(onClick = onDelete)
                     .padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center,
@@ -889,7 +869,7 @@ internal fun RecipeDetail(
                 Text(
                     text = "Delete",
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = ChalkPurple,
+                    color = ChalkError,
                 )
             }
         }

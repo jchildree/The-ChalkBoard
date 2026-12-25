@@ -1,6 +1,5 @@
 package org.greensidegaming.chalkboard.ui.onboarding
 
-import org.greensidegaming.chalkboard.data.settings.isTourPending
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -8,34 +7,21 @@ import org.junit.Test
 
 class TourCardsTest {
     @Test
-    fun hasEightCardsOneForEachTabAndTheBarsAndWelcome() {
-        assertEquals(8, tourCards.size)
-        val focuses = tourCards.map { it.focus }
-        assertTrue(focuses.containsAll(listOf(TourFocus.HOME, TourFocus.FAMILY, TourFocus.COOKBOOK, TourFocus.CALENDAR, TourFocus.HEALTH)))
+    fun adultsSeeEveryButtonOnce() {
+        assertEquals(TourFocus.entries.toList().sorted(), tourStops(isKid = false).map { it.focus }.sorted())
     }
 
     @Test
-    fun topBarCardSaysChalkyNeedsPlus() {
-        val top = tourCards.single { it.focus == TourFocus.TOP_BAR }
-        assertTrue(top.bullets.any { it.contains("Chalky") && it.contains("(Plus)") })
+    fun kidsSkipTheTabsTheyDoNotHave() {
+        val focuses = tourStops(isKid = true).map { it.focus }
+        assertFalse(TourFocus.FAMILY in focuses || TourFocus.COOKBOOK in focuses)
+        assertTrue(TourFocus.HOME in focuses && TourFocus.MORE in focuses)
     }
 
     @Test
-    fun familyCardSaysKidsAskAndAdultsApprove() {
-        val family = tourCards.single { it.focus == TourFocus.FAMILY }
-        assertTrue(family.bullets.any { it.contains("Kids ask") && it.contains("Adults approve") })
-    }
-
-    @Test
-    fun cardTextIsAscii() {
-        tourCards.flatMap { listOf(it.title) + it.bullets }.forEach { assertTrue(it, it.all { c -> c.code < 128 }) }
-    }
-
-    // Only a new signup (explicit false) or a Settings replay sees the tour; people from before it existed do not.
-    @Test
-    fun onlyAnExplicitFalseMeansTheTourIsPending() {
-        assertTrue(isTourPending(false))
-        assertFalse(isTourPending(true))
-        assertFalse(isTourPending(null))
+    fun copyIsPlainAscii() {
+        (tourStops(true) + tourStops(false)).forEach { stop ->
+            assertTrue(stop.title, (stop.title + stop.note).all { it.code < 128 })
+        }
     }
 }

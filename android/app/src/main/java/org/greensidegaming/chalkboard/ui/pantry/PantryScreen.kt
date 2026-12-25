@@ -1,5 +1,6 @@
 package org.greensidegaming.chalkboard.ui.pantry
 
+import org.greensidegaming.chalkboard.ui.components.SegmentedControl
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -63,26 +64,11 @@ import org.greensidegaming.chalkboard.ui.theme.ChalkOnPurple
 // Recipes | Pantry switch shared by the two Cookbook-section screens.
 @Composable
 fun CookbookTabs(pantrySelected: Boolean, onRecipes: () -> Unit, onPantry: () -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TabPill("Recipes", !pantrySelected, onRecipes, Modifier.weight(1f))
-        TabPill("Pantry", pantrySelected, onPantry, Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun TabPill(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .heightIn(min = MinTapTarget)
-            .clip(RoundedCornerShape(22.dp))
-            .background(if (selected) ChalkPurple else ChalkPurpleWash)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            color = if (selected) ChalkOnPurple else ChalkPurple,
+    Box(modifier) {
+        SegmentedControl(
+            selected = if (pantrySelected) 1 else 0,
+            options = listOf("Recipes", "Pantry"),
+            onSelect = { if (it == 0) onRecipes() else onPantry() },
         )
     }
 }

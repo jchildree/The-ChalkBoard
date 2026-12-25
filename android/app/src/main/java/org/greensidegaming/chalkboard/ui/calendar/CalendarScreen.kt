@@ -141,7 +141,7 @@ fun CalendarScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 0.dp),
+            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp),
         ) {
             ChalkTopBar(
                 title = "Calendar",
@@ -678,11 +678,11 @@ private fun AppointmentDetail(
                 val half = Modifier.weight(1f)
                 // Two at a time, so large labels are not clipped.
                 if (confirmDelete) {
-                    ChalkChipButton(text = "Delete for good", onClick = onDelete, modifier = half, large = true)
+                    ChalkChipButton(text = "Delete for good", onClick = onDelete, modifier = half, large = true, danger = true)
                     ChalkChipButton(text = "Keep", onClick = { confirmDelete = false }, modifier = half, large = true)
                 } else {
                     ChalkChipButton(text = if (editing) "Cancel edit" else "Edit", onClick = { editing = !editing }, modifier = half, large = true)
-                    ChalkChipButton(text = "Delete", onClick = { confirmDelete = true }, modifier = half, large = true)
+                    ChalkChipButton(text = "Delete", onClick = { confirmDelete = true }, modifier = half, large = true, danger = true)
                 }
             }
         }
