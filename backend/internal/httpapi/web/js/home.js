@@ -1,6 +1,7 @@
 import { h } from '../dom.js';
 import { api } from '../api.js';
 import { sync, localDate } from '../sync.js';
+import { load as loadMeal } from './mealmode.js';
 
 const dayBounds = () => {
   const s = new Date(); s.setHours(0, 0, 0, 0);
@@ -21,6 +22,7 @@ export async function render(el) {
   const open = tasks.filter((t) => !t.deleted && !t.done && !(t.days > 0));
 
   el.append(h('h1', null, 'Hi ' + (me.display_name || 'there')));
+  if (me.role !== 'kid' && loadMeal().dishes.length) el.append(h('p', null, h('a', { class: 'btn', href: '#/mealmode' }, 'Back to cooking')));
 
   // Adults: nudge when family requests are waiting.
   if (me.role !== 'kid') {

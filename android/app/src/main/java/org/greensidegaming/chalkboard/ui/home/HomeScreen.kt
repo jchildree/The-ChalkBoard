@@ -85,6 +85,7 @@ fun HomeScreen(
     onAddTask: () -> Unit,
     onPlanMeal: () -> Unit,
     onAddEvent: () -> Unit,
+    onOpenMealMode: () -> Unit,
     isKid: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -111,6 +112,7 @@ fun HomeScreen(
     val dinnerTime by viewModel.dinnerTime.collectAsState()
     val reminders by viewModel.reminders.collectAsState()
     var remindersExpanded by remember { mutableStateOf(false) }
+    val cookingNow by (LocalContext.current.applicationContext as ChalkboardApp).mealStore.dishes.collectAsState()
     val name by viewModel.greetingName.collectAsState()
     val greeting = remember(name) { greetingFor(LocalTime.now().hour, name) }
 
@@ -127,6 +129,14 @@ fun HomeScreen(
             onOpenSettings = onOpenSettings,
             onLogout = onLogout,
         )
+        if (cookingNow.isNotEmpty() && !isKid) {
+            org.greensidegaming.chalkboard.ui.components.ChalkChipButton(
+                text = "Back to cooking (${cookingNow.size})",
+                onClick = onOpenMealMode,
+                modifier = Modifier.fillMaxWidth(),
+                selected = true,
+            )
+        }
         Text(
             text = "Ready to tackle the day together.",
             style = MaterialTheme.typography.bodyMedium,

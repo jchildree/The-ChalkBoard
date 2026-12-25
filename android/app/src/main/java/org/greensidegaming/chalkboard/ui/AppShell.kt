@@ -129,7 +129,7 @@ private val moreRoutes = setOf("more", "shopping", "projects", "settings", "fami
 // Screens reached from the Cookbook tab keep Cookbook highlighted.
 private val overlayRoutes = setOf("settings", "chalky")
 
-private val cookbookRoutes = setOf("pantry")
+private val cookbookRoutes = setOf("pantry", "meal-mode")
 
 @Composable
 fun AppShell(onLogout: () -> Unit) {
@@ -286,6 +286,7 @@ fun AppShell(onLogout: () -> Unit) {
                     onAddTask = { selectTab(Tab.CALENDAR.route) },
                     onPlanMeal = { selectTab(Tab.CALENDAR.route) },
                     onAddEvent = { selectTab(Tab.CALENDAR.route) },
+                    onOpenMealMode = { navController.navigate("meal-mode") { launchSingleTop = true } },
                     isKid = isKid,
                 )
             }
@@ -369,6 +370,15 @@ fun AppShell(onLogout: () -> Unit) {
                     onNavigateImport = { navController.navigate("import-recipe") },
                     onShowPantry = { navController.navigate("pantry") { launchSingleTop = true } },
                     onOpenRandomizer = { navController.navigate("randomizer") },
+                    onOpenMealMode = { navController.navigate("meal-mode") { launchSingleTop = true } },
+                    onOpenChalky = chalkyNav,
+                    onOpenSettings = settingsNav,
+                    onLogout = onLogout,
+                )
+            }
+            composable("meal-mode") {
+                org.greensidegaming.chalkboard.ui.cookbook.MealModeScreen(
+                    onBack = { navController.popBackStack() },
                     onOpenChalky = chalkyNav,
                     onOpenSettings = settingsNav,
                     onLogout = onLogout,
@@ -472,6 +482,10 @@ fun AppShell(onLogout: () -> Unit) {
                     },
                     onDelete = { cookbookViewModel.deleteRecipe(recipeId); navController.popBackStack() },
                     onStartCooking = { factor -> cookFactor = factor; cooking = true },
+                    onCookToo = { factor ->
+                        app.mealStore.add(recipeId, factor)
+                        navController.navigate("meal-mode") { launchSingleTop = true }
+                    },
                     onAddMissing = cookbookViewModel::addToShoppingList,
                     onBack = { navController.popBackStack() },
                     onOpenChalky = chalkyNav,

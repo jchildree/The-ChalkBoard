@@ -5,7 +5,8 @@ const KEY = 'chalkboard.session';
 export const session = {
   get() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } },
   set(s) { localStorage.setItem(KEY, JSON.stringify(s)); },
-  clear() { localStorage.removeItem(KEY); },
+  // The meal being cooked belongs to whoever is signing out.
+  clear() { localStorage.removeItem(KEY); localStorage.removeItem('chalkboard.meal'); },
 };
 
 export async function api(path, { method = 'GET', body } = {}) {

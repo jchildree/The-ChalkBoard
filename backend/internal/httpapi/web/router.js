@@ -7,6 +7,7 @@ export const routes = {
   '/calendar': './js/calendar.js',
   '/cookbook': './js/cookbook.js',
   '/mealplan': './js/mealplan.js',
+  '/mealmode': './js/mealmode.js',
   '/shopping': './js/shopping.js',
   '/lists': './js/lists.js',
   '/requests': './js/requests.js',

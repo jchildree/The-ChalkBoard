@@ -13,6 +13,7 @@ import org.greensidegaming.chalkboard.data.cookbook.StepTimer
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
+import org.greensidegaming.chalkboard.ChalkboardApp
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyRow
@@ -118,6 +119,7 @@ fun CookbookScreen(
     onNavigateImport: () -> Unit = {},
     onShowPantry: () -> Unit = {},
     onOpenRandomizer: () -> Unit = {},
+    onOpenMealMode: () -> Unit = {},
     onOpenChalky: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onLogout: () -> Unit = {},
@@ -129,6 +131,8 @@ fun CookbookScreen(
     // Held here so it outlives the list while a recipe is open.
     val listState = rememberLazyListState()
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
+    val mealStore = (LocalContext.current.applicationContext as ChalkboardApp).mealStore
+    val cookingNow by mealStore.dishes.collectAsState()
     var editing by remember { mutableStateOf(false) }
     var editingNew by remember { mutableStateOf(false) }
     var cooking by remember { mutableStateOf<RecipeEntity?>(null) }
@@ -271,6 +275,7 @@ fun CookbookScreen(
                 stepIndex = 0
             },
             onShareToCommunity = { viewModel.publishToCommunity(selected.recipe.id) },
+            onCookToo = { factor -> mealStore.add(selected.recipe.id, factor); onOpenMealMode() },
             onAddMissing = viewModel::addToShoppingList,
             onBack = { selectedId = null },
             onOpenChalky = onOpenChalky,
@@ -358,6 +363,13 @@ fun CookbookScreen(
                             color = ChalkOnPurple,
                         )
                     }
+
+                    ChalkChipButton(
+                        text = if (cookingNow.isEmpty()) "Meal Mode: cook several" else "Back to cooking (${cookingNow.size})",
+                        onClick = onOpenMealMode,
+                        modifier = Modifier.fillMaxWidth(),
+                        selected = cookingNow.isNotEmpty(),
+                    )
 
                     if (allergens.isNotEmpty()) {
                         Row(
@@ -568,6 +580,7 @@ internal fun RecipeDetail(
     onDelete: () -> Unit,
     onStartCooking: (Double) -> Unit,
     onShareToCommunity: () -> Unit = {},
+    onCookToo: (Double) -> Unit,
     altitudeFeet: Int? = null,
     altitudeAsked: Boolean = true,
     onAltitude: (Int) -> Unit = {},
@@ -673,6 +686,8 @@ internal fun RecipeDetail(
                 color = if (pinned) ChalkPurpleText else ChalkOnPurple,
             )
         }
+
+        ChalkChipButton(text = "Cook this too", onClick = { onCookToo(servingsFactor) }, modifier = Modifier.fillMaxWidth())
 
         val parsed = recipe.parsed
         val detailSteps = effectiveSteps(recipe, servingsFactor)
@@ -1421,6 +1436,11 @@ internal fun effectiveSteps(recipe: RecipeEntity, factor: Double = 1.0): List<St
         return if (parsed.stepParts.size == parsedSteps.size) parsed.stepParts.map { renderStep(it, factor) } else parsedSteps
     }
     return recipe.steps
+}
+
+internal fun ingredientLines(recipe: RecipeEntity, factor: Double): List<String> {
+    val parsed = recipe.parsed
+    return if (parsed != null && parsed.ingredients.isNotEmpty()) scaleParsed(parsed, factor).ingredients.map(::formatIngredient) else recipe.ingredients
 }
 
 private fun formatQty(value: Double): String =
