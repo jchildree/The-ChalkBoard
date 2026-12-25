@@ -1,6 +1,7 @@
 import { h } from '../dom.js';
 import { sync, nowMs, uuid, localDate, qtyText, addToShoppingList, hashParam } from '../sync.js';
 import { api } from '../api.js';
+import { load as loadMeal, addDish } from './mealmode.js';
 
 const lines = (s) => (s || '').split('\n').map((x) => x.trim()).filter(Boolean);
 
@@ -27,7 +28,7 @@ function renderStep(parts, f) {
   }).join('').replace(SPACES, ' ').trim();
 }
 
-function stepsFor(r, f) {
+export function stepsFor(r, f) {
   const p = r.parsed;
   if (p && p.step_parts && p.step_parts.length) return p.step_parts.map((x) => renderStep(x, f)).filter(Boolean);
   return lines(r.steps);
@@ -35,11 +36,11 @@ function stepsFor(r, f) {
 
 // This person's hearts by recipe id. null when they could not be loaded: then no hearts show.
 let favorites = null;
-const isFavorite = (id) => !!(favorites && favorites.get(id)?.favorite);
+export const isFavorite = (id) => !!(favorites && favorites.get(id)?.favorite);
 const sendFavorites = async (rows) => new Map((await api('/household/favorites/sync', { method: 'POST', body: { favorites: rows } }))
   .favorites.map((f) => [f.recipe_id, f]));
 
-async function loadFavorites() {
+export async function loadFavorites() {
   try { favorites = await sendFavorites([]); } catch { favorites = null; }
 }
 
@@ -71,6 +72,13 @@ function heart(id, msg, after) {
 // Where the list was left, so coming back from a recipe lands on the same spot.
 let lastQuery = '', lastY = 0, favoritesOnly = false;
 
+export function ingredientLines(r, factor) {
+  const p = r.parsed;
+  return p && p.ingredients.length
+    ? p.ingredients.map((i) => ({ name: i.name, quantity: qtyText(i.quantity * factor, i.unit) }))
+    : lines(r.ingredients).map((t) => ({ name: t, quantity: '' }));
+}
+
 function list(el, recipes) {
   const out = h('div');
   const msg = h('div', { class: 'err', role: 'alert' });
@@ -90,6 +98,7 @@ function list(el, recipes) {
       type: 'button', class: 'toggle', 'aria-pressed': String(favoritesOnly),
       onclick(e) { favoritesOnly = !favoritesOnly; e.currentTarget.setAttribute('aria-pressed', String(favoritesOnly)); draw(lastQuery); },
     }, 'Favorites') : null,
+    ' ', h('a', { class: 'btn', href: '#/mealmode' }, loadMeal().dishes.length ? 'Back to cooking' : 'Meal Mode'),
     msg, h('label', { for: 'q' }, 'Search'), h('input', { id: 'q', type: 'search', value: lastQuery, oninput: (e) => draw(e.target.value) }), out);
   draw(lastQuery);
   window.scrollTo(0, lastY);
@@ -102,9 +111,7 @@ function detail(el, r) {
   const msg = h('div', { class: 'err', role: 'alert' });
   const ing = h('div');
   const scale = () => (base ? servings / base : 1);
-  const ingLines = () => (p && p.ingredients.length
-    ? p.ingredients.map((i) => ({ name: i.name, quantity: qtyText(i.quantity * scale(), i.unit) }))
-    : lines(r.ingredients).map((t) => ({ name: t, quantity: '' })));
+  const ingLines = () => ingredientLines(r, scale());
   const draw = () => ing.replaceChildren(...ingLines().map((i) => h('div', null, i.quantity ? i.quantity + ' ' : '', i.name)));
 
   const sv = h('strong', null, String(servings));
@@ -137,6 +144,7 @@ function detail(el, r) {
       ? h('a', { class: 'btn', href: '#/cookbook?id=' + encodeURIComponent(r.id) + '&cook=1&s=' + servings,
         onclick(e) { e.currentTarget.href = '#/cookbook?id=' + encodeURIComponent(r.id) + '&cook=1&s=' + servings; } }, 'Start cooking')
       : h('p', { class: 'muted' }, 'No steps yet.'),
+    ' ', h('button', { type: 'button', class: 'toggle', onclick() { addDish(r.id, base ? servings : 0); location.hash = '#/mealmode'; } }, 'Cook this too'),
     stepList,
     h('h2', null, 'Plan this'),
     h('label', { for: 'plan-date' }, 'Day'), date, h('label', { for: 'plan-meal' }, 'Meal'), meal,
@@ -187,7 +195,7 @@ function cook(el, r, servings) {
 }
 
 // Keep the screen on while cooking (Safari 16.4+); released when the user leaves the screen.
-async function keepAwake() {
+export async function keepAwake() {
   if (!('wakeLock' in navigator)) return;
   let lock = null;
   const get = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch (e) { /* denied: fine */ } };
