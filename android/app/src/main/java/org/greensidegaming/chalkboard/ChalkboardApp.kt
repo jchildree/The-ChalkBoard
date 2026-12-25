@@ -115,6 +115,7 @@ class ChalkboardApp : Application() {
             walkPendingDao = database.walkPendingMutationDao(),
             weightPendingDao = database.weightPendingMutationDao(),
             healthLogsSyncStateDao = database.healthLogsSyncStateDao(),
+            favoriteDao = database.favoriteDao(),
             onLocalMutation = { SyncWorker.syncNow(this) },
         )
     }

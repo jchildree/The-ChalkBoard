@@ -13,6 +13,12 @@ import org.greensidegaming.chalkboard.data.calendar.CalendarSyncRequest
 import org.greensidegaming.chalkboard.data.calendar.CalendarSyncState
 import org.greensidegaming.chalkboard.data.calendar.CalendarSyncStateDao
 import org.greensidegaming.chalkboard.data.cookbook.RecipeDao
+import org.greensidegaming.chalkboard.data.cookbook.Favorite
+import org.greensidegaming.chalkboard.data.cookbook.FavoriteDao
+import org.greensidegaming.chalkboard.data.cookbook.FavoriteDto
+import org.greensidegaming.chalkboard.data.cookbook.FavoritesDto
+import org.greensidegaming.chalkboard.data.cookbook.serverWins
+import kotlinx.coroutines.flow.map
 import org.greensidegaming.chalkboard.data.cookbook.RecipeDto
 import org.greensidegaming.chalkboard.data.cookbook.RecipeEntity
 import org.greensidegaming.chalkboard.data.cookbook.RecipePendingMutationDao
@@ -130,6 +136,7 @@ class SyncRepository(
     private val walkPendingDao: WalkPendingMutationDao,
     private val weightPendingDao: WeightPendingMutationDao,
     private val healthLogsSyncStateDao: HealthLogsSyncStateDao,
+    private val favoriteDao: FavoriteDao,
     private val now: () -> Long = { System.currentTimeMillis() },
     private val onLocalMutation: () -> Unit = {},
 ) : PendingMutationCleaner {
@@ -872,6 +879,29 @@ class SyncRepository(
         val remote = response.allergens.split("\n").filter { it.isNotBlank() }.toSet()
         allergenPrefs.applyRemote(remote, response.updatedTs)
         allergenPendingDao.clearAll()
+        return true
+    }
+
+    val favoriteIds: Flow<Set<String>> get() = favoriteDao.observeIds().map { it.toSet() }
+
+    suspend fun toggleFavorite(recipeId: String) {
+        val current = favoriteDao.find(recipeId)
+        // Past the value it replaces, so a phone with a slow clock still wins with its own tap.
+        val ts = maxOf(now(), (current?.updatedTs ?: 0) + 1)
+        favoriteDao.upsert(listOf(Favorite(recipeId, current?.favorite != true, ts, pending = true)))
+        onLocalMutation()
+    }
+
+    suspend fun syncFavorites(): Boolean {
+        val pending = favoriteDao.getAll().filter { it.pending }
+        val response = try {
+            val resp = api.syncFavorites(FavoritesDto(pending.map { FavoriteDto(it.recipeId, it.favorite, it.updatedTs) }))
+            if (!resp.isSuccessful) return false
+            resp.body() ?: return false
+        } catch (e: Exception) {
+            return false
+        }
+        favoriteDao.upsert(serverWins(favoriteDao.getAll(), response.favorites))
         return true
     }
 

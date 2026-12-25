@@ -117,6 +117,7 @@ func (s *Server) mountV1(r chi.Router) {
 				r.Put("/shopping/aisles", s.handlePutAisles)
 				r.Post("/shopping/aisles/learn", s.handleLearnAisle)
 				r.Post("/household/allergens/sync", s.handleAllergensSync)
+				r.Post("/household/favorites/sync", s.handleFavoritesSync)
 				r.Post("/prices", s.handlePricesRecord)
 				r.Get("/prices", s.handlePricesList)
 				r.Get("/meal-plan/sync", s.handleMealPlanSyncGet)

@@ -6,6 +6,7 @@ const lines = (s) => (s || '').split('\n').map((x) => x.trim()).filter(Boolean);
 
 export async function render(el) {
   const recipes = (await sync('/recipes/sync', 'recipes')).filter((r) => !r.deleted);
+  await loadFavorites();
   const id = hashParam('id');
   const r = id && recipes.find((x) => x.id === id);
   if (r && hashParam('cook') && stepsFor(r, 1).length) return cook(el, r, Number(hashParam('s')) || 0);
@@ -32,20 +33,64 @@ function stepsFor(r, f) {
   return lines(r.steps);
 }
 
+// This person's hearts by recipe id. null when they could not be loaded: then no hearts show.
+let favorites = null;
+const isFavorite = (id) => !!(favorites && favorites.get(id)?.favorite);
+const sendFavorites = async (rows) => new Map((await api('/household/favorites/sync', { method: 'POST', body: { favorites: rows } }))
+  .favorites.map((f) => [f.recipe_id, f]));
+
+async function loadFavorites() {
+  try { favorites = await sendFavorites([]); } catch { favorites = null; }
+}
+
+function heart(id, msg, after) {
+  if (!favorites) return null;
+  const b = h('button', { type: 'button', class: 'heart' });
+  const paint = () => {
+    const on = isFavorite(id);
+    b.textContent = on ? '\u2665' : '\u2661';
+    b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', on ? 'Remove from favorites' : 'Add to favorites');
+  };
+  b.addEventListener('click', async () => {
+    const before = favorites.get(id);
+    const row = { recipe_id: id, favorite: !before?.favorite, updated_ts: Math.max(nowMs(), (before?.updated_ts || 0) + 1) };
+    favorites.set(id, row);
+    b.disabled = true; msg.textContent = ''; paint();
+    try { favorites = await sendFavorites([row]); } catch (x) {
+      if (before) favorites.set(id, before); else favorites.delete(id);
+      msg.textContent = x.message;
+    }
+    b.disabled = false; paint();
+    if (after) after();
+  });
+  paint();
+  return b;
+}
+
 // Where the list was left, so coming back from a recipe lands on the same spot.
-let lastQuery = '', lastY = 0;
+let lastQuery = '', lastY = 0, favoritesOnly = false;
 
 function list(el, recipes) {
   const out = h('div');
+  const msg = h('div', { class: 'err', role: 'alert' });
   const draw = (q) => {
     lastQuery = q;
-    const m = recipes.filter((r) => r.title.toLowerCase().includes(q.toLowerCase()))
+    const m = recipes.filter((r) => r.title.toLowerCase().includes(q.toLowerCase()) && (!favoritesOnly || isFavorite(r.id)))
       .sort((a, b) => a.title.localeCompare(b.title));
-    out.replaceChildren(...(m.length ? m.map((r) => h('a', { class: 'card row', href: '#/cookbook?id=' + encodeURIComponent(r.id), onclick() { lastY = window.scrollY; } },
-      h('span', null, r.title), h('span', { class: 'muted' }, r.minutes ? r.minutes + ' min' : ''))) : [h('p', { class: 'muted' }, recipes.length ? 'No matches.' : 'No recipes yet. Add some in the Android app.')]));
+    const empty = !recipes.length ? 'No recipes yet. Add some in the Android app.'
+      : favoritesOnly && !q ? 'No favorites yet. Tap the heart on a recipe.' : 'No matches.';
+    out.replaceChildren(...(m.length ? m.map((r) => h('div', { class: 'card row' },
+      h('a', { class: 'row grow', href: '#/cookbook?id=' + encodeURIComponent(r.id), onclick() { lastY = window.scrollY; } },
+        h('span', null, r.title), h('span', { class: 'muted' }, r.minutes ? r.minutes + ' min' : '')),
+      heart(r.id, msg, () => { if (favoritesOnly) draw(lastQuery); }))) : [h('p', { class: 'muted' }, empty)]));
   };
   el.append(h('div', { class: 'row' }, h('h1', null, 'Cookbook'), h('span', null, h('a', { class: 'btn', href: '#/import' }, 'Import'), ' ', h('a', { class: 'btn', href: '#/mealplan' }, 'Meal plan'))),
-    h('label', { for: 'q' }, 'Search'), h('input', { id: 'q', type: 'search', value: lastQuery, oninput: (e) => draw(e.target.value) }), out);
+    favorites ? h('button', {
+      type: 'button', class: 'toggle', 'aria-pressed': String(favoritesOnly),
+      onclick(e) { favoritesOnly = !favoritesOnly; e.currentTarget.setAttribute('aria-pressed', String(favoritesOnly)); draw(lastQuery); },
+    }, 'Favorites') : null,
+    msg, h('label', { for: 'q' }, 'Search'), h('input', { id: 'q', type: 'search', value: lastQuery, oninput: (e) => draw(e.target.value) }), out);
   draw(lastQuery);
   window.scrollTo(0, lastY);
 }
@@ -70,7 +115,7 @@ function detail(el, r) {
 
   el.append(h('div', null,
     h('p', null, h('a', { href: '#/cookbook' }, '< All recipes')),
-    h('h1', null, r.title),
+    h('div', { class: 'row' }, h('h1', null, r.title), heart(r.id, msg)),
     r.minutes ? h('p', { class: 'muted' }, r.minutes + ' minutes') : null,
     r.description ? h('p', null, r.description) : null,
     base ? h('div', { class: 'row card' }, h('span', null, 'Servings'),

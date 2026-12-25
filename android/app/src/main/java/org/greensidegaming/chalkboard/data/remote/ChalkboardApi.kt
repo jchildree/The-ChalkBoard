@@ -90,6 +90,9 @@ interface ChalkboardApi {
     @POST("v1/household/allergens/sync")
     suspend fun syncAllergens(@Body request: AllergensDto): Response<AllergensDto>
 
+    @POST("v1/household/favorites/sync")
+    suspend fun syncFavorites(@Body request: org.greensidegaming.chalkboard.data.cookbook.FavoritesDto): Response<org.greensidegaming.chalkboard.data.cookbook.FavoritesDto>
+
     @POST("v1/health/logs/sync")
     suspend fun syncHealthLogs(@Body request: HealthLogsSyncRequest): Response<HealthLogsSyncResponse>
 
