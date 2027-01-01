@@ -4,6 +4,14 @@ import org.greensidegaming.chalkboard.data.cookbook.RecipeEntity
 import org.greensidegaming.chalkboard.data.cookbook.allergen.avoidedInRecipe
 import kotlin.random.Random
 
+// Library recipes carry their category in `cuisine`. These are not a dinner on their own.
+private val NOT_DINNER = setOf(
+    "desserts", "dessert", "cookies & bars", "breads", "bread",
+    "beverages", "beverage", "drinks", "sauces & dressings", "sides",
+)
+
+fun isDinnerDish(category: String): Boolean = category.trim().lowercase() !in NOT_DINNER
+
 // Never returns a recipe containing an avoided allergen. Prefers recipes not in
 // usedIds and falls back to repeats only when every safe recipe is already used.
 fun pickSpin(

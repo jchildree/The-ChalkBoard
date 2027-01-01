@@ -18,6 +18,7 @@ import org.greensidegaming.chalkboard.data.cookbook.presentCooktimes
 import org.greensidegaming.chalkboard.data.cookbook.presentCuisines
 import org.greensidegaming.chalkboard.data.cookbook.presentProteins
 import org.greensidegaming.chalkboard.data.cookbook.spin
+import org.greensidegaming.chalkboard.data.mealplan.isDinnerDish
 import org.greensidegaming.chalkboard.data.sync.SyncRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -69,7 +70,7 @@ class RandomizerViewModel(
     private val onPinned: suspend (String) -> Unit = {},
 ) : ViewModel() {
 
-    private val recipes: StateFlow<List<RecipeEntity>> = syncRepository.recipes.stateIn(
+    private val recipes: StateFlow<List<RecipeEntity>> = syncRepository.recipes.map { all -> all.filter { isDinnerDish(it.cuisine) } }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = emptyList(),

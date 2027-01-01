@@ -1,6 +1,6 @@
 package org.greensidegaming.chalkboard.ui.cookbook
 
-import org.greensidegaming.chalkboard.ui.components.ChalkRoundIconButton
+import org.greensidegaming.chalkboard.data.cookbook.matchesSearch
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.core.app.NotificationManagerCompat
@@ -26,7 +26,6 @@ import androidx.compose.material.icons.outlined.FileDownload
 import org.greensidegaming.chalkboard.ui.components.ChalkChipButton
 import org.greensidegaming.chalkboard.ui.components.ChalkTextButton
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -52,7 +51,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -64,10 +62,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,7 +70,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -134,6 +127,8 @@ fun CookbookScreen(
     // Held here so it outlives the list while a recipe is open.
     val listState = rememberLazyListState()
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf("") }
     val mealStore = (LocalContext.current.applicationContext as ChalkboardApp).mealStore
     val cookingNow by mealStore.dishes.collectAsState()
     var editing by remember { mutableStateOf(false) }
@@ -144,32 +139,6 @@ fun CookbookScreen(
     var pendingDelete by remember { mutableStateOf<RecipeEntity?>(null) }
 
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-
-    LaunchedEffect(Unit) {
-        viewModel.exportEvents.collect { event ->
-            when (event) {
-                is ExportEvent.Saved -> {
-                    val result = snackbarHostState.showSnackbar(
-                        message = "Cookbook saved to Downloads",
-                        actionLabel = "Open",
-                        duration = SnackbarDuration.Long,
-                    )
-                    if (result == SnackbarResult.ActionPerformed) {
-                        val intent = Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(event.uri, "application/pdf")
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        }
-                        context.startActivity(intent)
-                    }
-                }
-                ExportEvent.Error -> {
-                    snackbarHostState.showSnackbar("Export failed")
-                }
-            }
-        }
-    }
 
     val selected = state.rows.firstOrNull { it.recipe.id == selectedId }
 
@@ -290,7 +259,10 @@ fun CookbookScreen(
     }
 
     val allergens = state.allAllergens
-    val visible = if (favoritesOnly) state.rows.filter { it.recipe.id in state.favoriteIds } else state.rows
+    val visible = state.rows.filter {
+        (!favoritesOnly || it.recipe.id in state.favoriteIds) && matchesSearch(it.recipe, query, category)
+    }
+    val categories = state.rows.map { it.recipe.cuisine }.filter { it.isNotBlank() }.distinct().sorted()
     var showMenu by remember { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -306,39 +278,27 @@ fun CookbookScreen(
                     modifier = Modifier.padding(bottom = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ChalkTopBar(title = "Cookbook", modifier = Modifier.weight(1f))
-                        Box {
-                            ChalkRoundIconButton(icon = Icons.Default.MoreVert, description = "Cookbook tools", onClick = { showMenu = true })
-                            DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                                listOf<Pair<String, () -> Unit>>(
-                                    "Import a recipe" to onNavigateImport,
-                                    "Dinner spinner" to onOpenRandomizer,
-                                    "Meal Mode: cook several" to onOpenMealMode,
-                                    "Export Cookbook" to viewModel::exportCookbook,
-                                ).forEach { (label, action) ->
-                                    DropdownMenuItem(
-                                        text = { Text(label) },
-                                        onClick = {
-                                            showMenu = false
-                                            action()
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    ChalkTopBar(title = "Cookbook")
                     org.greensidegaming.chalkboard.ui.pantry.CookbookTabs(pantrySelected = false, onRecipes = {}, onPantry = onShowPantry)
 
-                    // A meal already on the stove stays one tap away, not buried in the menu.
-                    if (cookingNow.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ChalkChipButton(text = "Spin dinner", onClick = onOpenRandomizer, modifier = Modifier.weight(1f))
+                        // A meal already on the stove is called out, so it is easy to get back to.
                         ChalkChipButton(
-                            text = "Back to cooking (${cookingNow.size})",
+                            text = if (cookingNow.isEmpty()) "Cook several" else "Back to cooking (${cookingNow.size})",
                             onClick = onOpenMealMode,
-                            modifier = Modifier.fillMaxWidth(),
-                            selected = true,
+                            modifier = Modifier.weight(1f),
+                            selected = cookingNow.isNotEmpty(),
                         )
                     }
+
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text("Search recipes or ingredients") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
 
                     Row(
                         modifier = Modifier
@@ -346,6 +306,9 @@ fun CookbookScreen(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        if (categories.isNotEmpty()) {
+                            CycleChip("Category", category, listOf("") + categories, { category = it })
+                        }
                         FilterPill("Favorites", selected = favoritesOnly, onClick = { favoritesOnly = !favoritesOnly })
                         allergens.forEach { allergen ->
                             val avoided = allergen in state.avoided
@@ -390,6 +353,7 @@ fun CookbookScreen(
                     ) {
                         Text(
                             text = when {
+                                query.isNotBlank() || category.isNotEmpty() -> "No recipes match your search."
                                 state.hideFlagged && state.avoided.isNotEmpty() -> "No recipes match your filters."
                                 favoritesOnly -> "No favorites yet. Tap the heart on a recipe."
                                 else -> "No recipes yet."
@@ -433,21 +397,32 @@ fun CookbookScreen(
                 }
             }
         }
-        ExtendedFloatingActionButton(
-            onClick = {
-                editingNew = true
-                editing = true
-            },
-            containerColor = ChalkPurple,
-            contentColor = ChalkOnPurple,
-            icon = { Icon(Icons.Default.Add, contentDescription = null) },
-            text = { Text("Add recipe", fontWeight = FontWeight.Bold) },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        )
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp),
-        )
+        Box(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
+            ExtendedFloatingActionButton(
+                onClick = { showMenu = true },
+                containerColor = ChalkPurple,
+                contentColor = ChalkOnPurple,
+                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                text = { Text("Add recipe", fontWeight = FontWeight.Bold) },
+            )
+            DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                DropdownMenuItem(
+                    text = { Text("Write a recipe") },
+                    onClick = {
+                        showMenu = false
+                        editingNew = true
+                        editing = true
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Import a recipe") },
+                    onClick = {
+                        showMenu = false
+                        onNavigateImport()
+                    },
+                )
+            }
+        }
     }
 }
 

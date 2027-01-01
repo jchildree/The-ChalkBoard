@@ -365,7 +365,7 @@ private fun CommunityTab(
 }
 
 @Composable
-private fun CycleChip(
+internal fun CycleChip(
     label: String,
     value: String,
     options: List<String>,

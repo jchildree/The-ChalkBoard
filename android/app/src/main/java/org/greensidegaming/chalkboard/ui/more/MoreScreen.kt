@@ -1,6 +1,18 @@
 package org.greensidegaming.chalkboard.ui.more
 
 import org.greensidegaming.chalkboard.ui.components.ChalkTopBar
+import org.greensidegaming.chalkboard.ui.cookbook.CookbookViewModel
+import org.greensidegaming.chalkboard.ui.cookbook.ExportEvent
+import android.content.Intent
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -47,6 +59,30 @@ fun MoreScreen(
     isKid: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    val cookbook: CookbookViewModel = viewModel(factory = CookbookViewModel.Factory)
+    val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(Unit) {
+        cookbook.exportEvents.collect { event ->
+            when (event) {
+                is ExportEvent.Saved -> {
+                    val result = snackbar.showSnackbar(
+                        message = "Cookbook saved to Downloads",
+                        actionLabel = "Open",
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(event.uri, "application/pdf")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(intent)
+                    }
+                }
+                ExportEvent.Error -> snackbar.showSnackbar("Export failed")
+            }
+        }
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -57,12 +93,14 @@ fun MoreScreen(
         if (!isKid) MoreRow("Lists", Icons.Outlined.Checklist, onOpenLists, Modifier.weight(1f))
         if (!isKid) MoreRow("Pantry", Icons.Outlined.Kitchen, onOpenPantry, Modifier.weight(1f))
         if (!isKid) MoreRow("Documents", Icons.Outlined.Description, onOpenDocuments, Modifier.weight(1f))
+        if (!isKid) MoreRow("Export cookbook", Icons.Outlined.PictureAsPdf, cookbook::exportCookbook, Modifier.weight(1f))
         MoreRow("Family projects", Icons.Outlined.AccountTree, onOpenProjects, Modifier.weight(1f))
         if (!isKid) MoreRow("Family members", Icons.Outlined.Group, onOpenFamily, Modifier.weight(1f))
         MoreRow("Settings", Icons.Outlined.Settings, onOpenSettings, Modifier.weight(1f))
         MoreRow("Log out", Icons.AutoMirrored.Outlined.Logout, onLogout, Modifier.weight(1f))
         // Kids have fewer rows; keep theirs the same height as everyone else.
-        if (isKid) Spacer(Modifier.weight(4f))
+        if (isKid) Spacer(Modifier.weight(5f))
+        SnackbarHost(snackbar)
     }
 }
 
