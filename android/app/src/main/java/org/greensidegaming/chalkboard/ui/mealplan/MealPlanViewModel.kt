@@ -12,6 +12,7 @@ import org.greensidegaming.chalkboard.data.cookbook.RecipeEntity
 import org.greensidegaming.chalkboard.data.mealplan.MealPlanEntry
 import org.greensidegaming.chalkboard.data.cookbook.allergen.AllergenPrefs
 import org.greensidegaming.chalkboard.data.mealplan.MealPlanRepository
+import org.greensidegaming.chalkboard.data.mealplan.isDinnerDish
 import org.greensidegaming.chalkboard.data.mealplan.pickSpin
 import org.greensidegaming.chalkboard.data.shopping.AggregateResponse
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -113,7 +114,9 @@ class MealPlanViewModel(
         viewModelScope.launch {
             _note.value = null
             val used = plannedRecipeIds(date.with(java.time.DayOfWeek.MONDAY))
-            val pick = pickSpin(recipeDao.getAll(), avoidedAllergens(), used, random)
+            val all = recipeDao.getAll()
+            val recipes = if (mealType == "dinner") all.filter { isDinnerDish(it.cuisine) } else all
+            val pick = pickSpin(recipes, avoidedAllergens(), used, random)
             if (pick == null) {
                 _note.value = NO_SAFE_RECIPE
                 return@launch
@@ -132,7 +135,7 @@ class MealPlanViewModel(
                 .filter { it.mealType == "dinner" }
                 .map { it.plannedDate }
                 .toSet()
-            val recipes = recipeDao.getAll()
+            val recipes = recipeDao.getAll().filter { isDinnerDish(it.cuisine) }
             val avoided = avoidedAllergens()
             var added = 0
             var blocked = false

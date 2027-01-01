@@ -70,7 +70,7 @@ function heart(id, msg, after) {
 }
 
 // Where the list was left, so coming back from a recipe lands on the same spot.
-let lastQuery = '', lastY = 0, favoritesOnly = false;
+let lastQuery = '', lastCategory = '', lastY = 0, favoritesOnly = false;
 
 export function ingredientLines(r, factor) {
   const p = r.parsed;
@@ -82,9 +82,14 @@ export function ingredientLines(r, factor) {
 function list(el, recipes) {
   const out = h('div');
   const msg = h('div', { class: 'err', role: 'alert' });
+  const select = h('select', { id: 'cat', onchange: (e) => { lastCategory = e.target.value; draw(lastQuery); } },
+    h('option', { value: '' }, 'Any'),
+    [...new Set(recipes.map((r) => r.cuisine).filter(Boolean))].sort().map((c) => h('option', { value: c }, c)));
   const draw = (q) => {
     lastQuery = q;
-    const m = recipes.filter((r) => r.title.toLowerCase().includes(q.toLowerCase()) && (!favoritesOnly || isFavorite(r.id)))
+    const n = q.trim().toLowerCase();
+    const m = recipes.filter((r) => [r.title, ...ingredientLines(r, 1).map((i) => i.name)].some((t) => t.toLowerCase().includes(n))
+      && (!lastCategory || r.cuisine === lastCategory) && (!favoritesOnly || isFavorite(r.id)))
       .sort((a, b) => a.title.localeCompare(b.title));
     const empty = !recipes.length ? 'No recipes yet. Add some in the Android app.'
       : favoritesOnly && !q ? 'No favorites yet. Tap the heart on a recipe.' : 'No matches.';
@@ -99,7 +104,9 @@ function list(el, recipes) {
       onclick(e) { favoritesOnly = !favoritesOnly; e.currentTarget.setAttribute('aria-pressed', String(favoritesOnly)); draw(lastQuery); },
     }, 'Favorites') : null,
     ' ', h('a', { class: 'btn', href: '#/mealmode' }, loadMeal().dishes.length ? 'Back to cooking' : 'Meal Mode'),
-    msg, h('label', { for: 'q' }, 'Search'), h('input', { id: 'q', type: 'search', value: lastQuery, oninput: (e) => draw(e.target.value) }), out);
+    msg, h('label', { for: 'q' }, 'Search'), h('input', { id: 'q', type: 'search', value: lastQuery, oninput: (e) => draw(e.target.value) }),
+    h('label', { for: 'cat' }, 'Category'), select, out);
+  select.value = lastCategory;
   draw(lastQuery);
   window.scrollTo(0, lastY);
 }
